@@ -113,6 +113,7 @@ struct Item {
     bool corrupted = false, mirrored = false;
     std::vector<Stat> stats;
     bool byLevel = false;       // the item level is part of its worth: normal and magic gear and jewels
+    bool exactBase = false;     // rare and magic gear: only among the same base; everything else always is
     bool crafting = false;      // a normal or magic base, priced as something to craft on
     int  prefixes = -1, suffixes = -1;   // how many it has; -1 = not known
     std::array<int, 3> defences{};   // the base's own armour, evasion and energy shield
@@ -131,6 +132,7 @@ inline uint64_t ItemKey(const Item& item) {
     std::string all = item.base + '\n' + item.name + '\n' + std::to_string(static_cast<int>(item.rarity)) +
                       (item.corrupted ? "c" : "") + (item.mirrored ? "m" : "");
     if (item.byLevel) all += "\nilvl" + std::to_string((std::min)(item.itemLevel, 82));
+    if (item.exactBase) all += "\nbase";   // each way of searching keeps its own price
     if (item.rarity != Rarity::Unique) for (const std::string& p : parts) all += '\n' + p;
     uint64_t h = 1469598103934665603ull;
     for (const unsigned char c : all) { h ^= c; h *= 1099511628211ull; }
@@ -350,7 +352,7 @@ inline std::string ComposeQuery(const Item& item, const std::string& category, c
         q["type"] = item.base;
         f["type_filters"]["filters"]["rarity"]["option"] = item.rarity == Rarity::Magic ? "magic" : "normal";
     } else if (gear) {
-        if (extra.sameBase) q["type"] = item.base;
+        if (extra.sameBase || item.exactBase) q["type"] = item.base;
         f["type_filters"]["filters"]["category"]["option"] = category;
         f["type_filters"]["filters"]["rarity"]["option"] = item.rarity == Rarity::Magic ? "magic" : "nonunique";
         static constexpr const char* names[] = { "ar", "ev", "es" };

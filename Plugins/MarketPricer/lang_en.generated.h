@@ -72,6 +72,8 @@ inline constexpr PluginSDK::I18n::Entry kPluginLangEn[] = {
     { "market_empty", "Count empty prefixes and suffixes of rares" },
     { "market_empty_tip", "Compares a rare only with items that have at least as many free prefixes and suffixes. Not for corrupted or mirrored items. When nobody sells one like it, the last try leaves this and the item level out." },
     { "market_enabled", "Look up items on the trade site by itself" },
+    { "market_exact_base", "Compare only with the same base" },
+    { "market_exact_base_tip", "On: a rare Spectral Kris is compared only with other Spectral Krises.\nOff: with all daggers that have similar modifiers.\nFor rare and magic gear and jewellery. Everything else is always compared with the same base. Fewer sellers match, so more items may stay without a price." },
     { "market_expedition", "Expedition rewards" },
     { "market_forget", "Clear all saved prices" },
     { "market_gap", "Pause between two searches" },

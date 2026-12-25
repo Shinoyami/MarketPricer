@@ -128,6 +128,10 @@ int main(int argc, char** argv) try {
     // A real rare has six modifiers at most: free slots never push one out of the search
     { Item r = ring; r.prefixes = 2; r.suffixes = 2; r.stats = { S("base_maximum_life", "+80 to maximum Life", 80), S("base_maximum_mana", "+90 to maximum Mana", 90), S("base_item_found_rarity_+%", "18% increased Rarity of Items found", 18), S("base_fire_damage_resistance_%", "+40% to Fire Resistance", 40) };
       const std::string one = BuildSearch(r, "accessory.ring", t, o).body; CHECK(json::parse(one)["query"]["stats"][0]["filters"].size() == 6); CHECK(Has(one, "pseudo_total_life") && Has(one, "pseudo_total_elemental_resistance") && Has(one, "empty_prefix") && Has(one, "empty_suffix")); }
+    // Only among the same base, when asked to: in every search, with a price of its own
+    { Item k = boots; k.base = "Spectral Kris"; k.defences = {}; Item m = k; m.rarity = Rarity::Magic; m.stats = { S("base_item_found_rarity_+%", "18% increased Rarity of Items found", 18) };
+      const auto types = [&](const Item& i, const char* c) { const Search s = BuildSearch(i, c, t, o); std::vector<std::string> all = s.wider; all.push_back(s.body); size_t with = 0; for (const auto& one : all) if (json::parse(one)["query"].value("type", "") == i.base) ++with; return std::pair{ with, all.size() }; };
+      for (Item i : { k, m }) for (const char* c : { "weapon.dagger", "armour.boots", "accessory.ring" }) { i.exactBase = false; CHECK(types(i, c).first == 0); const uint64_t off = ItemKey(i); i.exactBase = true; const auto [with, all] = types(i, c); CHECK(with == all && all >= 2); CHECK(ItemKey(i) != off); } }
     { TypeTable ty; CHECK(!ty.Load("{}")); CHECK(ty.Load(*ReadWhole(argv[4]))); Item i; i.base = "Exalted Orb"; CHECK(ty.Knows(i)); i.base = "Fireball"; CHECK(!ty.Knows(i)); i.base = "Quest Thing"; CHECK(!ty.Knows(i));
       i.rarity = Rarity::Unique; i.name = "Headhunter"; CHECK(ty.Knows(i)); }
     Item junk; junk.base = "Emerald Ring"; junk.rarity = Rarity::Rare; junk.stats = { S("base_maximum_mana", "+20 to maximum Mana", 20) };
