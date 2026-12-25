@@ -4,7 +4,7 @@ A PoE Fixer plugin for Path of Exile 2. It shows prices on dropped items, in the
 
 ## Install
 
-1. In PoE Fixer open **Plugins > Plugin Manager > Add from GitHub** and enter `https://github.com/Shinoyami/MarketPricer`. New versions then show up there as updates.
+1. In PoE Fixer open **Plugins > Plugin Manager > Add from GitHub** and enter `https://github.com/Shinoyami/MarketPricer`. New versions then show up there as updates; with automatic installing turned on in PoE Fixer's plugin update settings they install by themselves.
    By hand instead: close PoE Fixer and extract `MarketPricer.zip` from the [latest release](https://github.com/Shinoyami/MarketPricer/releases/latest) into its folder.
 2. Turn on **Market Pricer** and turn off **Ninja Pricer**: both together would draw the same prices twice.
 3. In the **Market** tab, choose your league if it is not the current softcore one.
@@ -25,7 +25,14 @@ A PoE Fixer plugin for Path of Exile 2. It shows prices on dropped items, in the
 
 The trade site allows about 30 searches in 5 minutes per connection. The plugin uses 80% of that and pauses at least 2 seconds between two items: the first few are quick, a long list runs at about one item every 12 seconds. The Ritual window comes first, then shops, Expedition, inventory, ground and stash.
 
-A price belongs to the item itself, so it stays when the item moves. Prices are saved in `config/market` and searched again after 48 hours if the item is still seen.
+A price belongs to the item itself, so it stays when the item moves. Prices are saved in `config/market` and searched again after 24 hours, and after each update of the plugin, if the item is still seen. **Clear all saved prices** in the Market tab starts over.
+
+## How rares are compared
+
+- Fire, cold and lightning resistance as one total, the base's own included.
+- Weapons by damage per second: the total, and the elemental (fire, cold and lightning together) or the physical part, whichever is larger.
+- Damage added to attacks on rings, gloves and quivers: any of physical, fire, cold and lightning counts.
+- Armour, evasion and energy shield by the item's totals.
 
 ## Build
 

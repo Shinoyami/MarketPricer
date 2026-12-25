@@ -6,6 +6,7 @@ Dear ImGui - Copyright (c) 2014-2026 Omar Cornut
 JSON for Modern C++ - Copyright (c) 2013-2025 Niels Lohmann
 stb_image - Copyright (c) 2017 Sean Barrett
 The list of base types in data/bases.txt, made from Exiled Exchange 2 / Awakened PoE Trade - Copyright (c) 2020 Alexander Drozdov
+The weapon values in data/weapons.txt, made from the game data export of RePoE (https://repoe-fork.github.io)
 
 MIT License
 

@@ -163,6 +163,10 @@ public:
     }
     bool Loaded() const { return !m_text.empty(); }
     size_t Size() const { return m_text.size(); }
+    std::string IdOf(const std::string& group, const std::string& text) const {
+        const auto it = m_byText.find(group + '\n' + text);
+        return it == m_byText.end() ? std::string() : it->second;
+    }
 
     std::optional<Entry> Find(const Stat& s) const {
         std::vector<std::vector<std::string>> tries{ { s.key } };
@@ -221,6 +225,28 @@ private:
     std::unordered_set<std::string> m_types, m_names;
 };
 
+// What a weapon base hits for by itself.
+struct Weapon { double low = 0, high = 0, attackMs = 0; };
+
+// Weapon base -> its damage and speed, from data/weapons.txt.
+class WeaponTable {
+public:
+    void Load(std::istream& in) {
+        for (std::string line; std::getline(in, line);) {
+            const size_t bar = line.find('|');
+            Weapon w;
+            if (line.empty() || line[0] == '#' || bar == std::string::npos) continue;
+            if (std::sscanf(line.c_str() + bar, "|%lf|%lf|%lf", &w.low, &w.high, &w.attackMs) == 3 && w.attackMs > 0) m_weapons[line.substr(0, bar)] = w;
+        }
+    }
+    const Weapon* Find(const std::string& base) const {
+        const auto it = m_weapons.find(base);
+        return it == m_weapons.end() ? nullptr : &it->second;
+    }
+private:
+    std::unordered_map<std::string, Weapon> m_weapons;
+};
+
 // Base type -> trade category ("accessory.ring"), from data/bases.txt.
 class BaseTable {
 public:
@@ -266,7 +292,7 @@ inline int StatWeight(std::string_view t) {
         "increased Physical Damage", "Elemental Damage with Attacks", "to maximum Energy Shield", "increased maximum Energy Shield", "increased Energy Shield",
         "also applies to Elemental" };
     static constexpr std::string_view good[] = { "maximum Life", "Resistance", "to Strength", "to Dexterity", "to Intelligence", "Attributes",
-        "maximum Mana", "Damage", "Armour", "Evasion", "Leech", "Cooldown", "Deflection", "Runic Ward", "Mana Regeneration" };
+        "maximum Mana", "Damage", "damage to Attacks", "Armour", "Evasion", "Leech", "Cooldown", "Deflection", "Runic Ward", "Mana Regeneration" };
     for (const auto n : nothing) if (Has(t, n)) return 0;
     for (const auto k : key) if (Has(t, k)) return 4;
     for (const auto b : best) if (Has(t, b)) return 3;
@@ -300,6 +326,11 @@ struct SearchOptions {
 struct Extra {
     std::array<int, 3> defences{};   // at least this much armour, evasion, energy shield; 0 = any
     bool sameBase = false;
+    int dps = 0, physical = 0, elemental = 0;   // a weapon's damage per second at least; 0 = any
+    // Damage added to attacks: `lines` of these four stats, each at least `least`, one of them at least `most`.
+    std::vector<std::string> added;
+    double least = 0, most = 0;
+    int lines = 0;
 };
 
 inline std::string ComposeQuery(const Item& item, const std::string& category, const std::vector<Filter>& filters, int missing,
@@ -322,6 +353,9 @@ inline std::string ComposeQuery(const Item& item, const std::string& category, c
         static constexpr const char* names[] = { "ar", "ev", "es" };
         for (size_t i = 0; i < 3; ++i)
             if (extra.defences[i] > 0) f["equipment_filters"]["filters"][names[i]]["min"] = extra.defences[i];
+        if (extra.dps > 0) f["equipment_filters"]["filters"]["dps"]["min"] = extra.dps;
+        if (extra.physical > 0) f["equipment_filters"]["filters"]["pdps"]["min"] = extra.physical;
+        if (extra.elemental > 0) f["equipment_filters"]["filters"]["edps"]["min"] = extra.elemental;
     } else {
         q["type"] = item.base;
         if (item.rarity == Rarity::Magic && IsModItem(category)) f["type_filters"]["filters"]["rarity"]["option"] = "magic";
@@ -345,6 +379,13 @@ inline std::string ComposeQuery(const Item& item, const std::string& category, c
     q["stats"] = json::array({ json{ { "type", "and" }, { "filters", all } } });
     if (const int need = static_cast<int>(some.size()) - missing; need > 0)
         q["stats"].push_back(json{ { "type", "count" }, { "filters", some }, { "value", { { "min", need } } } });
+    const auto anyOf = [&](double min, int need) {
+        json list = json::array();
+        for (const std::string& id : extra.added) list.push_back({ { "id", id }, { "value", { { "min", min } } } });
+        q["stats"].push_back(json{ { "type", "count" }, { "filters", list }, { "value", { { "min", need } } } });
+    };
+    if (extra.lines > 0) anyOf(extra.most, 1);
+    if (extra.lines > 1) anyOf(extra.least, extra.lines);
     return json{ { "query", q }, { "sort", { { "price", "asc" } } } }.dump(-1, ' ', false, json::error_handler_t::replace);
 }
 
@@ -359,7 +400,8 @@ inline std::optional<double> StatValue(const Stat& s) {
     return s.v0 < 0 && n[0] > 0 ? -n[0] : n[0];
 }
 
-inline Search BuildSearch(const Item& item, const std::string& category, const StatTable& table, const SearchOptions& o) {
+inline Search BuildSearch(const Item& item, const std::string& category, const StatTable& table, const SearchOptions& o,
+                          const Weapon* base = nullptr) {
     Search out;
     const bool gear = IsGear(category), mods = IsModItem(category);
     if (item.rarity == Rarity::Unique || item.crafting || (!gear && !mods)) {
@@ -367,6 +409,8 @@ inline Search BuildSearch(const Item& item, const std::string& category, const S
         return out;
     }
 
+    static const std::map<std::string, int> resist = { { "#% to Fire Resistance", 1 }, { "#% to Cold Resistance", 1 },
+        { "#% to Lightning Resistance", 1 }, { "#% to all Elemental Resistances", 3 } };
     struct Line { Filter f; double value = 0; };
     std::vector<Line> lines;
     double elemental = 0, life = 0;
@@ -378,16 +422,34 @@ inline Search BuildSearch(const Item& item, const std::string& category, const S
     const bool body = category.starts_with("armour") && (item.defences[0] > 0 || item.defences[1] > 0 || item.defences[2] > 0);
     const bool weapon = category.starts_with("weapon");
     bool physical = false;
+    // A weapon is bought for its damage per second: fire, cold and lightning add up, whatever the mix.
+    double addedPhysical = 0, morePhysical = 0, addedElemental = 0, faster = 0;
+    bool damage = false, best = false;
+    std::vector<double> toAttacks;   // damage added to attacks by a ring, gloves, a quiver
     for (const Stat& s : item.stats) {
-        if (s.implicit) continue;   // comes with the base: buyers look at the rolls
         const auto e = table.Find(s);
         if (!e) continue;
+        if (s.implicit) {   // comes with the base: buyers look at the rolls, but the site's totals count it
+            if (const auto v = StatValue(s); v && gear) {
+                if (const auto r = resist.find(e->text); r != resist.end()) elemental += r->second * *v;
+                else if (e->text == "# to maximum Life") life += *v;
+            }
+            continue;
+        }
         const std::optional<double> v = StatValue(s);
         int w = StatWeight(e->text);
         if (mods) w = (std::max)(w, 2);
         if (v && *v < 0) w = 0;      // a drawback is nothing to ask for
         if (w >= 2) score += w;
+        best = best || w >= 3;
         if (s.key.starts_with("local_")) {
+            if (weapon && base && v) {
+                const bool adds = e->text.starts_with("Adds # to # ");
+                if (e->text.starts_with("#% increased Physical Damage")) { morePhysical += *v; damage = true; continue; }
+                if (e->text.starts_with("#% increased Attack Speed")) { faster += *v; continue; }
+                if (adds && Has(e->text, "Physical")) { addedPhysical += *v; damage = true; continue; }
+                if (adds && (Has(e->text, "Fire") || Has(e->text, "Cold") || Has(e->text, "Lightning"))) { addedElemental += *v; damage = true; continue; }
+            }
             if (weapon && Has(e->text, "Physical Damage")) physical = true;
             if (body && v) {
                 static constexpr std::string_view kinds[] = { "Armour", "Evasion", "Energy Shield" };
@@ -398,9 +460,8 @@ inline Search BuildSearch(const Item& item, const std::string& category, const S
                 if (any) continue;
             }
         }
+        if (gear && !weapon && v && e->text.starts_with("Adds # to # ") && e->text.ends_with(" to Attacks")) { toAttacks.push_back(*v); continue; }
         if (gear && v) {
-            static const std::map<std::string, int> resist = { { "#% to Fire Resistance", 1 }, { "#% to Cold Resistance", 1 },
-                { "#% to Lightning Resistance", 1 }, { "#% to all Elemental Resistances", 3 } };
             if (const auto r = resist.find(e->text); r != resist.end()) { elemental += r->second * *v; ++elementalLines; continue; }
             if (e->text == "# to maximum Life") { life += *v; hasLife = true; continue; }
         }
@@ -414,13 +475,15 @@ inline Search BuildSearch(const Item& item, const std::string& category, const S
     if (elementalLines) lines.push_back({ { "pseudo.pseudo_total_elemental_resistance", 0, true, 2 }, elemental });
     if (hasLife) lines.push_back({ { "pseudo.pseudo_total_life", 0, true, 2 }, life });
 
-    const bool best = std::any_of(lines.begin(), lines.end(), [](const Line& l) { return l.f.weight >= 3; });
-    if (lines.empty() || (gear && o.skipWeak && !best && score < 4)) { out.weak = true; return out; }
+    const bool bulk = body || damage || faster > 0 || !toAttacks.empty();   // asked for by its totals
+    if ((lines.empty() && !bulk) || (gear && o.skipWeak && !best && score < 4)) { out.weak = true; return out; }
     // The lines that say little only when nothing better is there.
     if (std::any_of(lines.begin(), lines.end(), [](const Line& l) { return l.f.weight >= 2; }))
         std::erase_if(lines, [](const Line& l) { return l.f.weight < 2; });
     std::stable_sort(lines.begin(), lines.end(), [](const Line& a, const Line& b) { return a.f.weight > b.f.weight; });
-    if (lines.size() > 6) lines.resize(6);
+    // Without a login the site refuses a search with too many stats; these sizes it takes.
+    const size_t most = toAttacks.empty() ? 6 : toAttacks.size() > 1 ? 3 : 4;
+    if (lines.size() > most) lines.resize(most);
 
     std::array<double, 3> total{};
     if (body)
@@ -430,6 +493,24 @@ inline Search BuildSearch(const Item& item, const std::string& category, const S
     const auto compose = [&](double percent, int missing, bool sameBase) {
         Extra extra;
         extra.sameBase = sameBase;
+        const double part = (100 - percent) / 100;
+        if (weapon && base) {
+            const double speed = 1000 / base->attackMs * (1 + faster / 100);
+            // The site counts the physical damage with 20% quality, the elemental as it is.
+            const double pdps = ((base->low + base->high) / 2 + addedPhysical) * (1 + morePhysical / 100) * 1.2 * speed, edps = addedElemental * speed;
+            if (damage) {
+                extra.dps = static_cast<int>((pdps + edps) * part);
+                // What it is mostly made of too: modifiers of attacks and skills use one kind.
+                (edps > pdps ? extra.elemental : extra.physical) = static_cast<int>((std::max)(edps, pdps) * part);
+            }
+        }
+        if (!toAttacks.empty()) {
+            for (const char* kind : { "Physical Damage", "Fire damage", "Cold damage", "Lightning damage" })
+                if (const std::string id = table.IdOf("explicit", std::string("Adds # to # ") + kind + " to Attacks"); !id.empty()) extra.added.push_back(id);
+            extra.lines = extra.added.empty() ? 0 : missing > 0 ? 1 : static_cast<int>(toAttacks.size());
+            extra.most = Below(*std::max_element(toAttacks.begin(), toAttacks.end()), percent);
+            extra.least = Below(*std::min_element(toAttacks.begin(), toAttacks.end()), percent);
+        }
         for (size_t i = 0; i < 3; ++i) extra.defences[i] = static_cast<int>(total[i] * (100 - percent) / 100);
         std::vector<Filter> filters;
         for (const Line& l : lines) {
@@ -595,6 +676,7 @@ struct Price {
     bool    atLeast = false;  // from a wider search: the item is better than what it was compared with
     int64_t time = 0;         // when it was searched, unix seconds
     std::string label;        // for the list in the settings
+    bool    old = false;      // searched by another version of the plugin: shown, and searched again
 };
 
 class Cache {
@@ -612,7 +694,7 @@ public:
     // Old enough to be searched again, once the item is seen. An item nobody offers is asked for sooner.
     static bool Stale(const Price& p, int64_t now, int64_t hours) {
         const int64_t keep = p.state == State::NoListings ? (std::min<int64_t>)(hours, 12) : hours;
-        return now - p.time >= keep * 3600 || p.time > now + 3600;
+        return p.old || now - p.time >= keep * 3600 || p.time > now + 3600;
     }
 
     void Prune(int64_t now, int64_t days = 14) {
@@ -625,28 +707,31 @@ public:
         std::erase_if(m_prices, [&](const auto& e) { return e.second.time < cut; });
     }
 
-    std::string Save(const std::string& league) const {
+    // `maker`: the version of the plugin. An update may compare items in another way, so each of its prices is
+    // searched again; the one from before shows until then.
+    std::string Save(const std::string& league, const std::string& maker = {}) const {
         json items = json::array();
         for (const auto& [key, p] : m_prices)
             if (p.state == State::Priced || p.state == State::NoListings)
-                items.push_back({ std::to_string(key), static_cast<int>(p.state), p.chaos, p.low, p.high, p.sellers, p.sure, p.atLeast, p.time, p.label });
+                items.push_back({ std::to_string(key), static_cast<int>(p.state), p.chaos, p.low, p.high, p.sellers, p.sure, p.atLeast, p.time, p.label, p.old ? std::string() : maker });
         return json{ { "version", 1 }, { "league", league }, { "items", items } }.dump(-1, ' ', false, json::error_handler_t::replace);
     }
     // False for a damaged file or another league's: the cache is empty then.
-    bool Load(const std::string& text, const std::string& league) {
+    bool Load(const std::string& text, const std::string& league, const std::string& maker = {}) {
         m_prices.clear();
         const json j = json::parse(text, nullptr, false);
         if (!j.is_object() || j.value("version", json(0)) != json(1) || j.value("league", json("")) != json(league) || !j.contains("items") ||
             !j["items"].is_array())
             return false;
         for (const json& e : j["items"]) {
-            if (!e.is_array() || e.size() != 10 || !e[0].is_string() || !e[1].is_number_integer() || !e[2].is_number() || !e[3].is_number() ||
+            if (!e.is_array() || (e.size() != 10 && e.size() != 11) || !e[0].is_string() || !e[1].is_number_integer() || !e[2].is_number() || !e[3].is_number() ||
                 !e[4].is_number() || !e[5].is_number_integer() || !e[6].is_boolean() || !e[7].is_boolean() || !e[8].is_number_integer() || !e[9].is_string())
                 continue;
             const int state = e[1];
             if (state != static_cast<int>(State::Priced) && state != static_cast<int>(State::NoListings)) continue;
             const uint64_t key = std::strtoull(e[0].get_ref<const std::string&>().c_str(), nullptr, 10);
-            if (key) m_prices[key] = { static_cast<State>(state), e[2], e[3], e[4], e[5], e[6], e[7], e[8], e[9] };
+            const std::string by = e.size() == 11 && e[10].is_string() ? e[10].get<std::string>() : std::string();
+            if (key) m_prices[key] = { static_cast<State>(state), e[2], e[3], e[4], e[5], e[6], e[7], e[8], e[9], by != maker };
         }
         return true;
     }

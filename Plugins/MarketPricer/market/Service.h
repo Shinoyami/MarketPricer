@@ -26,7 +26,8 @@ enum class Place : int { Ritual = 0, Shop = 1, Expedition = 2, Inventory = 3, Gr
 
 struct Settings {
     std::string league;          // "" = the current softcore league
-    int  hours = 48;             // a price is searched again after this
+    std::string version;         // of the plugin: after an update every price is searched again
+    int  hours = 24;             // a price is searched again after this
     int  gap = 2;                // seconds between two items at least
     int  share = 80;             // percent of the site's limits this plugin may use
     bool enabled = true;
@@ -79,6 +80,8 @@ public:
         : m_folder(std::move(folder)), m_send(std::move(send)), m_clock(std::move(clock)) {
         std::ifstream in(bases);
         m_bases.Load(in);
+        std::ifstream weapons(bases.parent_path() / "weapons.txt");
+        m_weapons.Load(weapons);
         if (const auto saved = ReadWhole(m_folder / "limits.json")) {
             const json j = json::parse(*saved, nullptr, false);
             if (j.is_object()) {
@@ -187,6 +190,12 @@ public:
             set = m_settings;
             rates = m_rates;
         }
+        bool unsaved;
+        {
+            std::lock_guard lock(m_mutex);
+            unsaved = m_dirty;
+        }
+        if (unsaved) SaveAll(false);   // cleared prices too, without a search after them
         m_searchLimit.SetShare(set.share);
         m_fetchLimit.SetShare(set.share);
         if (!set.enabled) return Next(now, 5);
@@ -206,7 +215,7 @@ public:
         Job job;
         if (!Pick(now, key, job)) return Next(now, 1);
         const bool known = m_types.Knows(*job.item);
-        const Search search = !known ? Search{ {}, {}, true } : BuildSearch(*job.item, m_bases.Category(job.item->base), m_table, set.search);
+        const Search search = !known ? Search{ {}, {}, true } : BuildSearch(*job.item, m_bases.Category(job.item->base), m_table, set.search, m_weapons.Find(job.item->base));
         if (search.weak) {
             std::lock_guard lock(m_mutex);
             m_weak.insert(key);
@@ -327,7 +336,7 @@ private:
             std::lock_guard lock(m_mutex);
             m_league = league;
             m_cache.Clear();
-            if (saved) m_cache.Load(*saved, league);
+            if (saved) m_cache.Load(*saved, league, set.version);
             m_cache.Prune(now);
             m_queue.clear();
             ++m_revision;
@@ -484,7 +493,7 @@ private:
             m_saved = now;
             if (m_dirty && !m_league.empty()) {
                 league = m_league;
-                prices = m_cache.Save(m_league);
+                prices = m_cache.Save(m_league, m_settings.version);
                 m_dirty = false;
             }
         }
@@ -500,6 +509,7 @@ private:
     Clock m_clock;
     bool m_ownSend = false;
     BaseTable m_bases;
+    WeaponTable m_weapons;
     HANDLE m_stop = CreateEventW(nullptr, TRUE, FALSE, nullptr);
     std::unique_ptr<Http> m_http;
     std::thread m_thread;

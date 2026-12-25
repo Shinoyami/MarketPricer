@@ -1,5 +1,6 @@
 // A stand-in for PoE Fixer: loads the built DLL, gives it made-up items and writes the frames as pictures.
-// Usage: host <MarketPricer folder> <output folder> <seconds>. It searches the real trade site for a few items.
+// Usage: host <MarketPricer folder> <output folder> <seconds>. It searches the real trade site for a few items
+// (unless the settings in the folder turn that off).
 #include "plugin_sdk/PluginSDK.h"
 #include "imgui/imgui.h"
 #include <algorithm>

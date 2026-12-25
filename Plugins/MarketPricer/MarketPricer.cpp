@@ -444,6 +444,7 @@ public:
         InvalidatePrices();
         ForgetInventoryRead();   // a grid read before the plugin was turned off
         m_Market = std::make_unique<Market::Service>(DirectoryPath() / "config" / "market", DirectoryPath() / "data" / "bases.txt");
+        m_MarketSettings.version = PluginSDK_GetInfo()->version;
         m_Market->Configure(m_MarketSettings);
         m_Market->Start();
         ctx()->Log.Info("[MarketPricer] Plugin enabled");
@@ -3392,7 +3393,7 @@ private:
         j["market"] = { { "enabled", m_MarketSettings.enabled }, { "league", m_MarketSettings.league }, { "places", m_MarketPlaces },
                         { "rares", m_MarketRares }, { "skipWeak", m_MarketSettings.search.skipWeak }, { "jewels", m_MarketJewels },
                         { "uniques", m_MarketUniques }, { "other", m_MarketOther }, { "bases", m_MarketBases },
-                        { "percentBelow", static_cast<int>(m_MarketSettings.search.percentBelow) }, { "hours", m_MarketSettings.hours },
+                        { "percentBelow", static_cast<int>(m_MarketSettings.search.percentBelow) }, { "refreshHours", m_MarketSettings.hours },
                         { "gap", m_MarketSettings.gap }, { "share", m_MarketSettings.share }, { "marks", m_MarketMarks }, { "totals", m_ShowTotals } };
         return j.dump(2);
     }
@@ -3503,7 +3504,7 @@ private:
             flag("enabled", m_MarketSettings.enabled); flag("rares", m_MarketRares); flag("skipWeak", m_MarketSettings.search.skipWeak);
             flag("jewels", m_MarketJewels); flag("uniques", m_MarketUniques); flag("other", m_MarketOther); flag("bases", m_MarketBases);
             flag("marks", m_MarketMarks); flag("totals", m_ShowTotals);
-            number("hours", m_MarketSettings.hours, 6, 168); number("gap", m_MarketSettings.gap, 2, 30); number("share", m_MarketSettings.share, 20, 90);
+            number("refreshHours", m_MarketSettings.hours, 6, 168); number("gap", m_MarketSettings.gap, 2, 30); number("share", m_MarketSettings.share, 20, 90);
             int percent = static_cast<int>(m_MarketSettings.search.percentBelow);
             number("percentBelow", percent, 0, 30);
             m_MarketSettings.search.percentBelow = percent;
@@ -3800,6 +3801,6 @@ extern "C" PLUGIN_API void DestroyPlugin(PluginSDK::Plugin* plugin) {
 POEFIXER_PLUGIN_INFO(
     "MarketPricer",
     "Market Pricer",
-    "0.1.0",
+    "0.1.1",
     "Shinoyami",
     "Shows prices on dropped items, in the inventory, the stash, the Ritual window, shops and Expedition rewards, and looks up rares on the trade site by itself.")

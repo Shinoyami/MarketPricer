@@ -129,7 +129,7 @@
   "tab_market": "Market",
   "total": "Total",
   "market_enabled": "Look up items on the trade site by itself",
-  "market_about": "Currency and most uniques have a price at once. Everything else, rares above all, is searched on the trade site one by one in the background. Prices are kept, also after a restart.",
+  "market_about": "Currency and most uniques have a price at once. Everything else, rares above all, is searched on the trade site one by one in the background. Prices are kept, also after a restart, and searched again after an update of the plugin.",
   "market_status": "Waiting: {waiting}   Known prices: {prices}   Searches since the start: {searches}",
   "market_now": "Now: {item}",
   "market_next": "Next search in {seconds} s",
@@ -159,6 +159,6 @@
   "market_marks": "Mark items without a price",
   "market_totals": "Show the total of the backpack and the open stash tab",
   "market_stop": "Clear the waiting list",
-  "market_forget": "Forget all market prices",
+  "market_forget": "Clear all saved prices",
   "market_legend": "~ is an estimate from what sellers ask. + means your item is better than the ones found. ? after a price means few sellers. Without a price: ... is waiting, ? means nobody sells one like it. No mark: worth next to nothing, or not looked up."
 }

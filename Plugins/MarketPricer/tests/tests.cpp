@@ -8,7 +8,8 @@ static int g_bad = 0, g_all = 0;
 
 static Stat S(const char* key, const char* text, float v0, float v1 = 0, bool imp = false) { return { key, text, v0, v1, imp }; }
 
-int main(int argc, char** argv) {
+int main(int argc, char** argv) try {
+    setvbuf(stdout, nullptr, _IONBF, 0);
     if (argc < 5) return 2;
     const std::string stats = *ReadWhole(argv[1]);
     StatTable t;
@@ -46,6 +47,24 @@ int main(int argc, char** argv) {
     }
     std::printf("real modifiers matched by text alone: %d of %d\n", byText, mods);
 
+    // Weapons: the site's own damage per second of real listings, from the base and the modifiers alone
+    WeaponTable weapons; { std::ifstream in(std::filesystem::path(argv[3]).parent_path() / "weapons.txt"); weapons.Load(in); }
+    CHECK(weapons.Find("Heavy Bow") && weapons.Find("Heavy Bow")->attackMs == 870); CHECK(!weapons.Find("Emerald Ring"));
+    for (int a = 5; a < argc; ++a) {
+        const json all = json::parse(*ReadWhole(argv[a]));
+        int same = 0, counted = 0;
+        for (const json& r : all) {
+            const json& i = r["item"]; Item w; w.base = i["baseType"]; w.rarity = Rarity::Rare;
+            if (!weapons.Find(w.base) || i.contains("runeMods")) continue;
+            for (const json& m : i["explicitMods"]) { Stat s; s.text = StripMarkup(m["description"].get<std::string>()); std::vector<double> nr; Template(s.text, &nr); s.key = "local_?"; s.v0 = nr.empty() ? 0.f : (float)nr[0]; s.v1 = nr.size() > 1 ? (float)nr[1] : 0.f; w.stats.push_back(s); }
+            SearchOptions exact; exact.percentBelow = 0; exact.skipWeak = false;
+            const json f = json::parse(BuildSearch(w, bases.Category(w.base), t, exact, weapons.Find(w.base)).body)["query"]["filters"]["equipment_filters"]["filters"];
+            const double mine = f["dps"]["min"], site = i["extended"]["dps"]; ++counted;
+            if (std::fabs(mine - site) <= site * 0.02) ++same; else std::printf("  %s: mine %.0f site %.1f\n", w.base.c_str(), mine, site);
+        }
+        std::printf("weapon damage per second as on the site: %d of %d\n", same, counted); CHECK(counted > 4 && same == counted);
+    }
+
     // Searches
     SearchOptions o;
     Item ring; ring.base = "Emerald Ring"; ring.rarity = Rarity::Rare;
@@ -73,6 +92,13 @@ int main(int argc, char** argv) {
     // A physical weapon: the same base first, any base last
     { Item bow; bow.base = "Heavy Bow"; bow.rarity = Rarity::Rare; bow.stats = { S("local_physical_damage_+%", "150% increased Physical Damage", 150), S("local_minimum_added_physical_damage", "Adds 20 to 40 Physical Damage", 20, 40) };
       const Search b = BuildSearch(bow, "weapon.bow", t, o); CHECK(json::parse(b.body)["query"]["type"] == "Heavy Bow"); CHECK(!json::parse(b.wider.back())["query"].contains("type")); }
+    // Damage added to attacks: any of the four kinds will do
+    { Item g; g.base = "Ruby Ring"; g.rarity = Rarity::Rare; g.stats = { S("attack_minimum_added_fire_damage", "Adds 10 to 20 Fire damage to Attacks", 10, 20), S("attack_minimum_added_cold_damage", "Adds 20 to 40 Cold damage to Attacks", 20, 40),
+          S("base_fire_damage_resistance_%", "+30% to Fire Resistance", 30), S("base_fire_damage_resistance_%", "+25% to Fire Resistance", 25, 0, true) };
+      const json st = json::parse(BuildSearch(g, "accessory.ring", t, o).body)["query"]["stats"]; CHECK(st.size() == 3);
+      CHECK(st[0]["filters"].size() == 1 && st[0]["filters"][0]["value"]["min"] == 49);   // the ring's own 25% counts
+      CHECK(st[1]["type"] == "count" && st[1]["filters"].size() == 4 && st[1]["value"]["min"] == 1 && st[1]["filters"][0]["value"]["min"] == 27);
+      CHECK(st[2]["value"]["min"] == 2 && st[2]["filters"][0]["value"]["min"] == 13); }
     { TypeTable ty; CHECK(!ty.Load("{}")); CHECK(ty.Load(*ReadWhole(argv[4]))); Item i; i.base = "Exalted Orb"; CHECK(ty.Knows(i)); i.base = "Fireball"; CHECK(!ty.Knows(i)); i.base = "Quest Thing"; CHECK(!ty.Knows(i));
       i.rarity = Rarity::Unique; i.name = "Headhunter"; CHECK(ty.Knows(i)); }
     Item junk; junk.base = "Emerald Ring"; junk.rarity = Rarity::Rare; junk.stats = { S("base_maximum_mana", "+20 to maximum Mana", 20) };
@@ -118,6 +144,13 @@ int main(int argc, char** argv) {
       CHECK(!Cache::Stale(*c.Find(7), 1000 + 47 * 3600, 48)); CHECK(Cache::Stale(*c.Find(7), 1000 + 48 * 3600, 48)); CHECK(Cache::Stale(*c.Find(8), 1000 + 12 * 3600, 48));
       c.Prune(1000 + 15 * 86400); CHECK(c.Size() == 0); }
 
+    // An update: every price shows and is due again, also one from before the versions were kept
+    { Cache c; Price p{ State::Priced, 5 }; p.time = 1000; c.Put(7, p); Cache d;
+      CHECK(d.Load(c.Save("L", "0.1.1"), "L", "0.1.1") && !Cache::Stale(*d.Find(7), 1001, 24)); CHECK(Cache::Stale(*d.Find(7), 1000 + 24 * 3600, 24));
+      CHECK(d.Load(c.Save("L", "0.1.1"), "L", "0.1.2") && d.Find(7)->chaos == 5 && Cache::Stale(*d.Find(7), 1001, 24));
+      CHECK(d.Load(d.Save("L", "0.1.2"), "L", "0.1.2") && Cache::Stale(*d.Find(7), 1001, 24));   // not searched yet: still due after a restart
+      CHECK(d.Load(R"({"version":1,"league":"L","items":[["7",2,5.0,5.0,5.0,3,true,false,1000,"Ring"]]})", "L", "0.1.1") && Cache::Stale(*d.Find(7), 1001, 24)); }
+
     // The whole service with a made-up site and clock
     const auto dir = std::filesystem::temp_directory_path() / "marketpricer_test"; std::filesystem::remove_all(dir);
     int64_t now = 2000000000; int searches = 0, fetches = 0, fail = 0; bool empty = false; std::vector<int64_t> when; std::string lastBody;
@@ -149,8 +182,8 @@ int main(int argc, char** argv) {
     {
         Service sv(dir, argv[3], site, clock); sv.SetRates({ rate.begin(), rate.end() });
         run(sv, 2); CHECK(sv.Look(key, item, Place::Stash).state == State::Priced); CHECK(searches == 1);   // after a restart too
-        now += 47 * 3600; CHECK(sv.Look(key, item, Place::Stash).state == State::Priced); run(sv, 5); CHECK(searches == 1);
-        now += 2 * 3600; const Price old = sv.Look(key, item, Place::Stash); CHECK(old.state == State::Priced);   // two days: old one shows
+        now += 23 * 3600; CHECK(sv.Look(key, item, Place::Stash).state == State::Priced); run(sv, 5); CHECK(searches == 1);
+        now += 2 * 3600; const Price old = sv.Look(key, item, Place::Stash); CHECK(old.state == State::Priced);   // a day: the old one shows
         run(sv, 30); CHECK(searches == 2);                                                                          // ... and is searched again
         fail = 429; Item r2 = ring; r2.stats[0].v0 = 81; const auto i2 = std::make_shared<Item>(r2);
         sv.Look(ItemKey(r2), i2, Place::Inventory); const int before = searches; run(sv, 100); CHECK(searches == before + 1);   // told to wait: waits
@@ -170,8 +203,22 @@ int main(int argc, char** argv) {
         fail = 1; Item r5 = ring; r5.stats[0].v0 = 83; sv.Look(ItemKey(r5), std::make_shared<Item>(r5), Place::Inventory); const int b5 = searches; run(sv, 600); CHECK(searches - b5 <= 6);
         fail = 0;
     }
+    {   // cleared: searched again, and gone from the file without waiting for a search
+        Service sv(dir, argv[3], site, clock); sv.SetRates({ rate.begin(), rate.end() }); run(sv, 2); CHECK(sv.GetStatus().prices > 100);
+        sv.Forget(); run(sv, 40); CHECK(sv.GetStatus().prices == 0);
+        bool gone = false; for (const auto& f : std::filesystem::directory_iterator(dir)) if (f.path().filename().string().starts_with("prices_")) gone = json::parse(*ReadWhole(f.path()))["items"].empty();
+        CHECK(gone); CHECK(sv.Look(key, item, Place::Stash).state == State::Waiting);
+    }
+    {   // the service after an update
+        { Service sv(dir, argv[3], site, clock); sv.SetRates({ rate.begin(), rate.end() }); run(sv, 2); sv.Look(key, item, Place::Stash); run(sv, 900); CHECK(sv.Look(key, item, Place::Stash).state == State::Priced); }
+        Service sv(dir, argv[3], site, clock); Settings next; next.version = "9.9.9"; sv.Configure(next); sv.SetRates({ rate.begin(), rate.end() }); run(sv, 2);
+        const int b = searches; CHECK(sv.Look(key, item, Place::Stash).state == State::Priced); run(sv, 900); CHECK(searches == b + 1);
+        sv.Look(key, item, Place::Stash); run(sv, 900); CHECK(searches == b + 1);
+    }
     { Service sv(dir, argv[3]); Settings off; off.enabled = false; sv.Configure(off); sv.Start(); const auto a = GetTickCount64(); sv.Stop(); CHECK(GetTickCount64() - a < 1000); }
     std::filesystem::remove_all(dir);
     std::printf("%d checks, %d failed\n", g_all, g_bad);
     return g_bad != 0;
 }
+
+catch (const std::exception& e) { std::printf("stopped: %s\n", e.what()); return 3; }
