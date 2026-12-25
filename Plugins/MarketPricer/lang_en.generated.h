@@ -147,6 +147,7 @@ inline constexpr PluginSDK::I18n::Entry kPluginLangEn[] = {
     { "overlay_sockets_hint", "(runes, soul cores, idols, ...)" },
     { "overlay_stash", "Show prices in stash" },
     { "overlay_tablets", "Show tablet prices" },
+    { "overlay_trial_keys", "Show Djinn Barya and Inscribed Ultimatum prices" },
     { "overlay_uncut_gems", "Show uncut gem prices" },
     { "overlay_waystones", "Show waystone prices" },
     { "position_bottom", "Bottom" },

@@ -77,6 +77,7 @@
   "overlay_uncut_gems": "Show uncut gem prices",
   "overlay_fragments": "Show fragment prices",
   "overlay_fragments_hint": "(boss and reliquary keys, breachstones, simulacrums, ...)",
+  "overlay_trial_keys": "Show Djinn Barya and Inscribed Ultimatum prices",
   "overlay_currency": "Show currency prices",
   "overlay_currency_hint": "(orbs, essences, omens, splinters, ...)",
   "overlay_sockets": "Show socket item prices",

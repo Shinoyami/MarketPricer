@@ -6,7 +6,7 @@
 #include <string>
 #include <string_view>
 
-enum class ItemKind { Other, Waystone, Tablet, Jewel, UncutGem, Fragment, Currency, Socket };
+enum class ItemKind { Other, Waystone, Tablet, Jewel, UncutGem, Fragment, TrialKey, Currency, Socket };
 
 inline ItemKind KindOfItem(std::string_view path, std::string_view priceCategory) {
     const auto in = [&](std::string_view folder) {
@@ -20,6 +20,8 @@ inline ItemKind KindOfItem(std::string_view path, std::string_view priceCategory
         for (const std::string_view one : { "items/mapfragments/", "items/pinnacle/", "items/ultimatum/trialmasterkey", "pinnaclekey",
                                             "items/currency/conquerors/", "vaalatlaskey" })
             if (in(one)) return ItemKind::Fragment;
+        // Djinn Barya, Inscribed Ultimatum
+        if (in("items/sanctum/sanctumkey") || in("items/ultimatum/ultimatumkey") || in("items/ultimatumkey")) return ItemKind::TrialKey;
         if (in("items/gems/")) return in("uncut") ? ItemKind::UncutGem : ItemKind::Other;
         if (in("items/soulcores/")) return ItemKind::Socket;     // runes, soul cores, idols, ...
         if (in("items/maps/")) return ItemKind::Waystone;
