@@ -21,6 +21,7 @@
 #include "lib/nlohmann/json.hpp"
 #include "RuneshapeLabel.h"
 #include "RunePanel.h"
+#include "ItemKind.h"
 #include "SettingsFile.h"
 #include "market/Sockets.h"
 #include "market/Service.h"
@@ -950,6 +951,22 @@ public:
 
         ImGui::Checkbox(I18n::TrId("overlay_stash"), &m_ShowOtherInventoryPrices);
 
+        // By what the item is, wherever it lies.
+        ImGui::Indent();
+        bool kinds = ImGui::Checkbox(I18n::TrId("overlay_waystones"), &m_ShowWaystonePrices);
+        kinds |= ImGui::Checkbox(I18n::TrId("overlay_tablets"), &m_ShowTabletPrices);
+        kinds |= ImGui::Checkbox(I18n::TrId("overlay_currency"), &m_ShowCurrencyPrices);
+        ImGui::SameLine();
+        ImGui::TextDisabled("%s", I18n::Tr("overlay_currency_hint"));
+        kinds |= ImGui::Checkbox(I18n::TrId("overlay_sockets"), &m_ShowSocketPrices);
+        ImGui::SameLine();
+        ImGui::TextDisabled("%s", I18n::Tr("overlay_sockets_hint"));
+        if (kinds) {
+            m_GroundTagsDirty = true;
+            if (m_Market) m_Market->ClearQueue();   // hidden items need no search; the others come back when seen
+        }
+        ImGui::Unindent();
+
         ImGui::Checkbox(I18n::TrId("overlay_ritual"), &m_ShowRitualPrices);
         ImGui::SameLine();
         ImGui::TextDisabled("%s", I18n::Tr("overlay_ritual_hint"));
@@ -1293,6 +1310,12 @@ private:
                 return std::tolower(static_cast<unsigned char>(a)) == b;
             })) return false;
         return std::isfinite(total) && total >= 0.001f && total >= m_MinimumPrices[currency];
+    }
+
+    // The switches of the Overlay Toggles tab for kinds of items. The Runeshape panel and window have their own.
+    bool ShowsKind(ItemKind kind) const {
+        return kind == ItemKind::Waystone ? m_ShowWaystonePrices : kind == ItemKind::Tablet ? m_ShowTabletPrices : kind == ItemKind::Currency ? m_ShowCurrencyPrices
+             : kind == ItemKind::Socket ? m_ShowSocketPrices : true;
     }
 
     // Every kept price is stale (a price revision, new rates, the older host's safety flush, a custom price
@@ -1642,6 +1665,7 @@ private:
         uint32_t entityId = 0;
         float wx = 0, wy = 0, wz = 0;
         std::string name;                  // "" until read
+        std::string path;                  // the item's metadata path, "" until read
         int nameFailures = 0;              // reads that found no name (GroundNameRetryDelay)
         std::chrono::steady_clock::time_point nameRetryAt{};
         int rarity = -1;                   // -1: not read
@@ -1757,6 +1781,9 @@ private:
         bool read = memo.identityKnown;
         if (price.found && !ReadGroundInner(address, r, unique)) read = false;
 
+        if (r.path.empty())
+            if (const auto inner = ctx()->Entities.GetWorldItemInner(address)) r.path = ctx()->Inventory.ReadItemPath(inner->Address);
+
         r.priced = true;
         r.readRetryAt = kNever;
         if (!read) {
@@ -1822,6 +1849,7 @@ private:
         for (const auto& entry : m_GroundResolveCache) {
             const GroundResolve& gr = entry.second;
             if (gr.epoch != m_GroundScanEpoch) continue;
+            if (!ShowsKind(KindOfItem(gr.path, gr.price.category))) continue;   // before its search too
             if (!gr.priceable) {
                 if (!gr.market.item || !MarketAt(Market::Place::Ground)) continue;
                 const Market::Price p = m_Market->Look(gr.market.key, gr.market.item, Market::Place::Ground);
@@ -1912,6 +1940,8 @@ private:
             // priced.
             const bool known = price.found && !(IsUniqueCategory(price.category) && item.Address && memo->rarity != 3);
             const int multiplier = (item.StackCount > 1) ? item.StackCount : 1;
+            const bool shown = ShowsKind(KindOfItem(item.Path, price.category));
+            if (!shown && !known) continue;   // not searched either
             Market::Price market;
             float chaos = price.chaos * multiplier;
             float displayValue = GetDisplayValue(price, m_DisplayCurrency) * multiplier;
@@ -1925,6 +1955,7 @@ private:
             }
             const bool priced = known || market.state == Market::State::Priced;
             if (priced) { total += chaos; ++pricedItems; }
+            if (!shown) continue;   // its worth still counts in the total
             if (priced ? !ShouldShowPrice(quote.IdentityName(displayName), displayValue) : !m_MarketMarks) continue;
 
             // Special stash tabs (currency, fragments, expedition, ...) place their cells freely, not on a
@@ -3366,6 +3397,10 @@ private:
         j["showRuneshapePrices"] = m_ShowRuneshapePrices;
         j["showRuneshapeWeights"] = m_ShowRuneshapeWeights;
         j["showItemIcons"] = m_ShowItemIcons;
+        j["showWaystonePrices"] = m_ShowWaystonePrices;
+        j["showTabletPrices"] = m_ShowTabletPrices;
+        j["showCurrencyPrices"] = m_ShowCurrencyPrices;
+        j["showSocketPrices"] = m_ShowSocketPrices;
         j["showRuneshapeWindow"] = m_ShowRuneshapeWindow;
         j["runeshapeWinX"] = m_RuneshapeWinX;
         j["runeshapeWinY"] = m_RuneshapeWinY;
@@ -3446,6 +3481,9 @@ private:
             m_ShowRuneshapeWeights = j["showRuneshapeWeights"].get<bool>();
         if (j.contains("showItemIcons") && j["showItemIcons"].is_boolean())
             m_ShowItemIcons = j["showItemIcons"].get<bool>();
+        for (const auto& [key, value] : { std::pair{ "showWaystonePrices", &m_ShowWaystonePrices }, { "showTabletPrices", &m_ShowTabletPrices }, { "showCurrencyPrices", &m_ShowCurrencyPrices },
+                                          { "showSocketPrices", &m_ShowSocketPrices } })
+            if (j.contains(key) && j[key].is_boolean()) *value = j[key].get<bool>();
         if (j.contains("showRuneshapeWindow") && j["showRuneshapeWindow"].is_boolean())
             m_ShowRuneshapeWindow = j["showRuneshapeWindow"].get<bool>();
         if (j.contains("runeshapeWinX") && j["runeshapeWinX"].is_number())
@@ -3550,6 +3588,7 @@ private:
     bool m_ShowItemContainerPrices = true;    // a chest's item window (War Spoils)
     bool m_ShowRuneshapePrices = true;        // the prices on the Runeshape Combinations panel
     bool m_ShowRuneshapeWeights = true;       // the rune weight of each combination
+    bool m_ShowWaystonePrices = true, m_ShowTabletPrices = true, m_ShowCurrencyPrices = true, m_ShowSocketPrices = true;   // ShowsKind
     bool m_ShowItemIcons = true;              // the item's icon left of its price
     bool m_HideWhenUnfocused = true;
     int m_HoldHotkey = 0;   // VK of the hold hotkey ("hideHotkey" in the file); 0 = unbound
@@ -3809,6 +3848,6 @@ extern "C" PLUGIN_API void DestroyPlugin(PluginSDK::Plugin* plugin) {
 POEFIXER_PLUGIN_INFO(
     "MarketPricer",
     "Market Pricer",
-    "0.1.7",
+    "0.1.8",
     "Shinoyami",
     "Shows prices on dropped items, in the inventory, the stash, the Ritual window, shops and Expedition rewards, and looks up rares on the trade site by itself.")

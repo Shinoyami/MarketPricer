@@ -33,6 +33,7 @@ static std::vector<Thing> g_items = {
     { 5003, 0, 640, 520, 1, 1, 1, "Ruby Ring", "Sol Knot", 2, 80, true, { { "base_item_found_rarity_+%", "28% increased Rarity of Items found", 28, 0 }, { "base_maximum_life", "+118 to maximum Life", 118, 0 }, { "base_fire_damage_resistance_%", "+41% to Fire Resistance", 41, 0 } } },
 };
 static const std::map<std::string, float> g_price = { { "Divine Orb", 60.f }, { "Exalted Orb", 0.05f }, { "Chaos Orb", 1.f }, { "Headhunter", 9000.f }, { "Orb of Annulment", 10.f } };
+static const char* PathOf(const Thing& t) { return std::strstr(t.base, "Orb") ? "Metadata/Items/Currency/SomeOrb" : "Metadata/Items/Weapons/SomeItem"; }
 static const Thing* Find(uintptr_t a) { if (a > 6000) a -= 1000; for (const Thing& t : g_items) if (t.at == a) return &t; return nullptr; }
 static uintptr_t A(const void* p) { return reinterpret_cast<uintptr_t>(p); }
 static size_t Give(const char* s, char* buf, size_t size) { const size_t n = std::strlen(s) + 1; if (buf && size >= n) std::memcpy(buf, s, n); return n; }
@@ -47,7 +48,7 @@ static const struct { int id; float x, y; int w, h; const char* name; } g_grids[
 static InventoryAbi Grid(int id) { InventoryAbi a{}; for (const auto& g : g_grids) if (g.id == id) { a.inventory_id = id; a.total_boxes_x = g.w; a.total_boxes_y = g.h; a.address = 1; a.grid_screen_x = g.x; a.grid_screen_y = g.y; a.cell_size = 50; a.grid_valid = 1; a.server_request_counter = 1; } return a; }
 static void Items(int id, PsdkInventoryItemVisitorFn cb, void* ud) {
     for (const Thing& t : g_items) if (t.inv == id && id) {
-        InventoryItemAbi i{}; i.address = t.at; i.slot_x = t.x; i.slot_y = t.y; i.width = t.w; i.height = t.h; i.stack_count = t.stack; i.path_addr = A(t.base); i.base_type_name_addr = A(t.base); i.unique_name_addr = A(t.name);
+        InventoryItemAbi i{}; i.address = t.at; i.slot_x = t.x; i.slot_y = t.y; i.width = t.w; i.height = t.h; i.stack_count = t.stack; i.path_addr = A(PathOf(t)); i.base_type_name_addr = A(t.base); i.unique_name_addr = A(t.name);
         if (!cb(&i, ud)) return;
     }
 }
@@ -74,7 +75,7 @@ static HostAbi Host() {
     h.inventory.read_item_stack_count = [](uintptr_t a) { const Thing* t = Find(a); return t ? t->stack : 0; };
     h.inventory.read_item_base_type_name = [](uintptr_t a, char* b, size_t n) { const Thing* t = Find(a); return t ? Give(t->base, b, n) : size_t{ 0 }; };
     h.inventory.read_item_unique_name = [](uintptr_t a, char* b, size_t n) { const Thing* t = Find(a); return t ? Give(t->name, b, n) : size_t{ 0 }; };
-    h.inventory.read_item_path = [](uintptr_t, char*, size_t) { return size_t{ 0 }; };
+    h.inventory.read_item_path = [](uintptr_t a, char* b, size_t n) { const Thing* t = Find(a); return t ? Give(PathOf(*t), b, n) : size_t{ 0 }; };
     h.inventory.read_item_mods_summary = [](uintptr_t a, ItemModsSummaryAbi* o) { const Thing* t = Find(a); if (!t || t->rarity < 0) return 0; *o = {}; o->valid = 1; o->rarity = t->rarity; o->item_level = t->ilvl; o->is_identified = t->identified; return 1; };
     h.inventory.enumerate_item_mods_by_entity = [](uintptr_t a, PsdkModVisitorFn cb, void* ud) { if (const Thing* t = Find(a)) for (const Mod& m : t->mods) { ModAbi o{}; o.generation_type = 1; o.value0 = m.v0; o.value1 = m.v1; o.name_addr = o.stat_key_addr = A(m.key); o.affix_name_addr = o.id_addr = A(""); if (!cb(&o, static_cast<PsdkModKind>(m.kind), ud)) return; } };
     h.read_item_base_stats = [](uintptr_t a, int32_t* o) { const Thing* t = Find(a); if (!t || !(t->def[0] + t->def[1] + t->def[2])) return 0; o[0] = t->def[0]; o[1] = t->def[1]; o[2] = t->def[2]; o[3] = 0; return 1; };

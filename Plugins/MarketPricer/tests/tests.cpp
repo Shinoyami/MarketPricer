@@ -5,6 +5,7 @@
 #include "../market/Service.h"
 #include "../market/Sockets.h"
 #include "../RunePanel.h"
+#include "../ItemKind.h"
 #include <cstdio>
 #include <iostream>
 using namespace Market;
@@ -153,6 +154,11 @@ int main(int argc, char** argv) try {
       i.rarity = Rarity::Magic; CHECK(needs(BuildSearch(i, "armour.boots", t, x).body) == 65); i.requiredLevel = 0; CHECK(needs(BuildSearch(i, "armour.boots", t, x).body) == 0);
       x.rareLevel = true; Item tab; tab.base = "Breach Tablet"; tab.rarity = Rarity::Rare; tab.itemLevel = 80; tab.requiredLevel = 60; tab.stats = { S("base_item_found_rarity_+%", "18% increased Rarity of Items found", 18) }; { const Search a = BuildSearch(tab, "map.tablet", t, x); CHECK(level(a.body) == 0 && needs(a.body) == 0); }
       tab.base = "Emerald"; { const Search a = BuildSearch(tab, "jewel", t, x); CHECK(level(a.body) == 80 && needs(a.body) == 60); } }
+    // Kinds of items, by the game's paths; without one by the price list's category
+    { for (const auto& [path, kind] : std::initializer_list<std::pair<const char*, ItemKind>>{ { "Metadata/Items/Maps/MapKeyTier15", ItemKind::Waystone }, { "Metadata/Items/TowerAugment/BreachAugment", ItemKind::Tablet }, { "Metadata/Items/Currency/CurrencyModValues", ItemKind::Currency },
+          { "Metadata/Items/Currency/OmenOnAnnulRemoveAbyssMod", ItemKind::Currency }, { "Metadata/Items/SoulCores/RuneFire", ItemKind::Socket }, { "Metadata/Items/Expedition/Expedition2Logbook", ItemKind::Other }, { "Metadata/Items/MapFragments/Breachstone", ItemKind::Other },
+          { "Metadata/Items/Weapons/OneHandWeapons/Daggers/FourDagger1", ItemKind::Other }, { "metadata/items/soulcores/runefire", ItemKind::Socket } }) CHECK(KindOfItem(path, "currency") == kind);
+      CHECK(KindOfItem("", "runes") == ItemKind::Socket && KindOfItem("", "currency") == ItemKind::Currency && KindOfItem("", "armour") == ItemKind::Other && KindOfItem("", "") == ItemKind::Other); }
     // The Runeshape panel, in made-up trees of both interfaces
     { struct Node { uintptr_t up = 0; std::vector<uintptr_t> down; std::string text; bool shown = true; float w = 300, h = 30; };
       std::vector<Node> n; const auto add = [&](uintptr_t up, std::string text = {}, float w = 300, float h = 30) { n.push_back({ up, {}, std::move(text), true, w, h }); const uintptr_t e = n.size() - 1; if (up) n[up].down.push_back(e); return e; };
