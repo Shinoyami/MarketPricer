@@ -956,6 +956,10 @@ public:
         bool kinds = ImGui::Checkbox(I18n::TrId("overlay_waystones"), &m_ShowWaystonePrices);
         kinds |= ImGui::Checkbox(I18n::TrId("overlay_tablets"), &m_ShowTabletPrices);
         kinds |= ImGui::Checkbox(I18n::TrId("overlay_jewels"), &m_ShowJewelPrices);
+        kinds |= ImGui::Checkbox(I18n::TrId("overlay_uncut_gems"), &m_ShowUncutGemPrices);
+        kinds |= ImGui::Checkbox(I18n::TrId("overlay_fragments"), &m_ShowFragmentPrices);
+        ImGui::SameLine();
+        ImGui::TextDisabled("%s", I18n::Tr("overlay_fragments_hint"));
         kinds |= ImGui::Checkbox(I18n::TrId("overlay_currency"), &m_ShowCurrencyPrices);
         ImGui::SameLine();
         ImGui::TextDisabled("%s", I18n::Tr("overlay_currency_hint"));
@@ -1315,7 +1319,8 @@ private:
 
     // The switches of the Overlay Toggles tab for kinds of items. The Runeshape panel and window have their own.
     bool ShowsKind(ItemKind kind) const {
-        return kind == ItemKind::Waystone ? m_ShowWaystonePrices : kind == ItemKind::Tablet ? m_ShowTabletPrices : kind == ItemKind::Jewel ? m_ShowJewelPrices : kind == ItemKind::Currency ? m_ShowCurrencyPrices
+        return kind == ItemKind::Waystone ? m_ShowWaystonePrices : kind == ItemKind::Tablet ? m_ShowTabletPrices : kind == ItemKind::Jewel ? m_ShowJewelPrices : kind == ItemKind::UncutGem ? m_ShowUncutGemPrices
+             : kind == ItemKind::Fragment ? m_ShowFragmentPrices : kind == ItemKind::Currency ? m_ShowCurrencyPrices
              : kind == ItemKind::Socket ? m_ShowSocketPrices : true;
     }
 
@@ -3401,6 +3406,8 @@ private:
         j["showWaystonePrices"] = m_ShowWaystonePrices;
         j["showTabletPrices"] = m_ShowTabletPrices;
         j["showJewelPrices"] = m_ShowJewelPrices;
+        j["showUncutGemPrices"] = m_ShowUncutGemPrices;
+        j["showFragmentPrices"] = m_ShowFragmentPrices;
         j["showCurrencyPrices"] = m_ShowCurrencyPrices;
         j["showSocketPrices"] = m_ShowSocketPrices;
         j["showRuneshapeWindow"] = m_ShowRuneshapeWindow;
@@ -3483,7 +3490,8 @@ private:
             m_ShowRuneshapeWeights = j["showRuneshapeWeights"].get<bool>();
         if (j.contains("showItemIcons") && j["showItemIcons"].is_boolean())
             m_ShowItemIcons = j["showItemIcons"].get<bool>();
-        for (const auto& [key, value] : { std::pair{ "showWaystonePrices", &m_ShowWaystonePrices }, { "showTabletPrices", &m_ShowTabletPrices }, { "showJewelPrices", &m_ShowJewelPrices }, { "showCurrencyPrices", &m_ShowCurrencyPrices },
+        for (const auto& [key, value] : { std::pair{ "showWaystonePrices", &m_ShowWaystonePrices }, { "showTabletPrices", &m_ShowTabletPrices }, { "showJewelPrices", &m_ShowJewelPrices }, { "showUncutGemPrices", &m_ShowUncutGemPrices },
+                                          { "showFragmentPrices", &m_ShowFragmentPrices }, { "showCurrencyPrices", &m_ShowCurrencyPrices },
                                           { "showSocketPrices", &m_ShowSocketPrices } })
             if (j.contains(key) && j[key].is_boolean()) *value = j[key].get<bool>();
         if (j.contains("showRuneshapeWindow") && j["showRuneshapeWindow"].is_boolean())
@@ -3590,7 +3598,7 @@ private:
     bool m_ShowItemContainerPrices = true;    // a chest's item window (War Spoils)
     bool m_ShowRuneshapePrices = true;        // the prices on the Runeshape Combinations panel
     bool m_ShowRuneshapeWeights = true;       // the rune weight of each combination
-    bool m_ShowWaystonePrices = true, m_ShowTabletPrices = true, m_ShowJewelPrices = true, m_ShowCurrencyPrices = true, m_ShowSocketPrices = true;   // ShowsKind
+    bool m_ShowWaystonePrices = true, m_ShowTabletPrices = true, m_ShowJewelPrices = true, m_ShowUncutGemPrices = true, m_ShowFragmentPrices = true, m_ShowCurrencyPrices = true, m_ShowSocketPrices = true;   // ShowsKind
     bool m_ShowItemIcons = true;              // the item's icon left of its price
     bool m_HideWhenUnfocused = true;
     int m_HoldHotkey = 0;   // VK of the hold hotkey ("hideHotkey" in the file); 0 = unbound
@@ -3850,6 +3858,6 @@ extern "C" PLUGIN_API void DestroyPlugin(PluginSDK::Plugin* plugin) {
 POEFIXER_PLUGIN_INFO(
     "MarketPricer",
     "Market Pricer",
-    "0.1.9",
+    "0.2.0",
     "Shinoyami",
     "Shows prices on dropped items, in the inventory, the stash, the Ritual window, shops and Expedition rewards, and looks up rares on the trade site by itself.")

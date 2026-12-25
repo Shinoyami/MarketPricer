@@ -6,7 +6,7 @@
 #include <string>
 #include <string_view>
 
-enum class ItemKind { Other, Waystone, Tablet, Jewel, Currency, Socket };
+enum class ItemKind { Other, Waystone, Tablet, Jewel, UncutGem, Fragment, Currency, Socket };
 
 inline ItemKind KindOfItem(std::string_view path, std::string_view priceCategory) {
     const auto in = [&](std::string_view folder) {
@@ -14,7 +14,13 @@ inline ItemKind KindOfItem(std::string_view path, std::string_view priceCategory
                    return std::tolower(static_cast<unsigned char>(a)) == b;
                }) != path.end();
     };
+    if (priceCategory == "fragments") return ItemKind::Fragment;
     if (in("items/")) {
+        // Boss keys, reliquary keys, breachstones, ...: the game keeps some of them in its currency folder.
+        for (const std::string_view one : { "items/mapfragments/", "items/pinnacle/", "items/ultimatum/trialmasterkey", "pinnaclekey",
+                                            "items/currency/conquerors/", "vaalatlaskey" })
+            if (in(one)) return ItemKind::Fragment;
+        if (in("items/gems/")) return in("uncut") ? ItemKind::UncutGem : ItemKind::Other;
         if (in("items/soulcores/")) return ItemKind::Socket;     // runes, soul cores, idols, ...
         if (in("items/maps/")) return ItemKind::Waystone;
         if (in("items/toweraugment/")) return ItemKind::Tablet;
@@ -24,6 +30,7 @@ inline ItemKind KindOfItem(std::string_view path, std::string_view priceCategory
     }
     if (priceCategory == "runes" || priceCategory == "idol" || priceCategory == "ultimatum") return ItemKind::Socket;
     if (priceCategory == "map") return ItemKind::Tablet;   // the list has its tablets there
+    if (priceCategory == "uncutgems") return ItemKind::UncutGem;
     if (priceCategory == "jewel") return ItemKind::Jewel;
     for (const std::string_view one : { "currency", "essences", "ritual", "delirium", "breach", "abyss" })
         if (priceCategory == one) return ItemKind::Currency;
