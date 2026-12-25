@@ -142,7 +142,17 @@ int main(int argc, char** argv) try {
       x.runeSockets = true; CHECK(x.Signature() != o.Signature()); { const Search a = BuildSearch(i, "armour.boots", t, x); CHECK(sockets(a.body) == 2 && sockets(a.wider.back()) == 0); } CHECK(sockets(BuildSearch(boots, "armour.boots", t, x).body) == 0);
       Item w; w.base = "Spectral Kris"; w.rarity = Rarity::Normal; w.crafting = w.byLevel = true; w.itemLevel = 81; w.sockets = 1; { const Search a = BuildSearch(w, "weapon.dagger", t, x); CHECK(sockets(a.body) == 1 && a.wider.size() == 1 && sockets(a.wider[0]) == 0 && Has(a.wider[0], "ilvl")); }
       w.rarity = Rarity::Unique; w.crafting = w.byLevel = false; w.name = "Some Name"; CHECK(sockets(BuildSearch(w, "weapon.dagger", t, x).body) == 1); CHECK(BuildSearch(w, "weapon.dagger", t, o).wider.empty()); }
-    // ... read from an item: only when everything checks out
+    // The item level of rares and the level requirement: only when asked to, and not in the last search
+    { const auto part = [&](const std::string& body, const char* group, const char* id, const char* end) { const json f = json::parse(body)["query"]["filters"]; return f.contains(group) && f[group]["filters"].contains(id) ? f[group]["filters"][id].value(end, 0) : 0; };
+      const auto level = [&](const std::string& b) { return part(b, "type_filters", "ilvl", "min"); }; const auto needs = [&](const std::string& b) { return part(b, "req_filters", "lvl", "min"); };
+      Item i = boots; i.itemLevel = 78; i.requiredLevel = 65; { const Search a = BuildSearch(i, "armour.boots", t, o); CHECK(level(a.body) == 0 && needs(a.body) == 0); }
+      SearchOptions x = o; x.rareLevel = true; CHECK(x.Signature() != o.Signature()); { const Search a = BuildSearch(i, "armour.boots", t, x); CHECK(level(a.body) == 78 && needs(a.body) == 0 && level(a.wider.back()) == 0); }
+      i.itemLevel = 85; CHECK(level(BuildSearch(i, "armour.boots", t, x).body) == 82);
+      x = o; x.requirement = true; CHECK(x.Signature() != o.Signature()); { const Search a = BuildSearch(i, "armour.boots", t, x); CHECK(!json::parse(a.body)["query"]["filters"]["req_filters"]["filters"]["lvl"].contains("max")); CHECK(needs(a.body) == 65 && level(a.body) == 0 && needs(a.wider.back()) == 0); }
+      i.rarity = Rarity::Magic; CHECK(needs(BuildSearch(i, "armour.boots", t, x).body) == 65); i.requiredLevel = 0; CHECK(needs(BuildSearch(i, "armour.boots", t, x).body) == 0);
+      x.rareLevel = true; Item tab; tab.base = "Breach Tablet"; tab.rarity = Rarity::Rare; tab.itemLevel = 80; tab.requiredLevel = 60; tab.stats = { S("base_item_found_rarity_+%", "18% increased Rarity of Items found", 18) }; { const Search a = BuildSearch(tab, "map.tablet", t, x); CHECK(level(a.body) == 0 && needs(a.body) == 0); }
+      tab.base = "Emerald"; { const Search a = BuildSearch(tab, "jewel", t, x); CHECK(level(a.body) == 80 && needs(a.body) == 60); } }
+    // Rune sockets read from an item: only when everything checks out
     { std::map<uintptr_t, std::vector<uint8_t>> memory;
       const auto put = [&](uintptr_t at, size_t offset, auto value) { auto& m = memory[at]; if (m.size() < offset + sizeof(value)) m.resize(offset + sizeof(value)); std::memcpy(m.data() + offset, &value, sizeof(value)); };
       const auto read = [&](uintptr_t at, void* to, size_t size) { auto it = memory.upper_bound(at); if (it == memory.begin()) return false; --it; const size_t o2 = at - it->first; if (o2 + size > it->second.size()) return false; std::memcpy(to, it->second.data() + o2, size); return true; };
@@ -170,7 +180,8 @@ int main(int argc, char** argv) try {
     Item same = ring; std::reverse(same.stats.begin(), same.stats.end());
     CHECK(ItemKey(ring) == ItemKey(same)); same.stats[0].v0 += 1; CHECK(ItemKey(ring) != ItemKey(same));
     same = ring; same.corrupted = true; CHECK(ItemKey(ring) != ItemKey(same));
-    same = ring; same.itemLevel = 80; CHECK(ItemKey(ring) == ItemKey(same));
+    same = ring; same.itemLevel = 80; CHECK(ItemKey(ring) != ItemKey(same));   // the item level may count
+   
 
     // Prices
     const std::map<std::string, double> rate{ { "chaos", 1 }, { "exalted", 0.5 }, { "divine", 100 } };

@@ -110,6 +110,7 @@ struct Item {
     std::string name;           // unique name, only for a unique
     Rarity rarity = Rarity::Other;
     int  itemLevel = 0;
+    int  requiredLevel = 0;     // to wear it, 0 when not known
     bool corrupted = false, mirrored = false;
     std::vector<Stat> stats;
     bool byLevel = false;       // the item level is part of its worth: normal and magic gear and jewels
@@ -131,7 +132,7 @@ inline uint64_t ItemKey(const Item& item) {
     std::sort(parts.begin(), parts.end());
     std::string all = item.base + '\n' + item.name + '\n' + std::to_string(static_cast<int>(item.rarity)) +
                       (item.corrupted ? "c" : "") + (item.mirrored ? "m" : "");
-    if (item.byLevel) all += "\nilvl" + std::to_string((std::min)(item.itemLevel, 82));
+    if (item.byLevel || item.rarity == Rarity::Rare) all += "\nilvl" + std::to_string((std::min)(item.itemLevel, 82));
     if (item.sockets > 0) all += "\nsockets" + std::to_string(item.sockets);
     if (item.rarity != Rarity::Unique) for (const std::string& p : parts) all += '\n' + p;
     uint64_t h = 1469598103934665603ull;
@@ -326,12 +327,14 @@ struct SearchOptions {
     bool   emptySlots = true;       // free prefixes and suffixes count too
     bool   exactBase = false;       // rare and magic gear only among the same base; everything else always is
     bool   runeSockets = false;     // at least as many rune sockets
+    bool   rareLevel = false;       // rare gear and jewels of at least the same item level
+    bool   requirement = false;     // rare and magic gear and jewels with at least the same level requirement
     std::string status = "securable";
 
     // Prices found with other options are not the ones asked for.
     std::string Signature() const {
         char text[64];
-        std::snprintf(text, sizeof(text), "%.0f%d%d%d%d", percentBelow, skipWeak, emptySlots, exactBase, runeSockets);
+        std::snprintf(text, sizeof(text), "%.0f%d%d%d%d%d%d", percentBelow, skipWeak, emptySlots, exactBase, runeSockets, rareLevel, requirement);
         return text;
     }
 };
@@ -339,7 +342,7 @@ struct SearchOptions {
 // What a search asks for besides the stats.
 struct Extra {
     std::array<int, 3> defences{};   // at least this much armour, evasion, energy shield; 0 = any
-    bool sameBase = false, anyLevel = false;   // anyLevel: of any item level and number of rune sockets
+    bool sameBase = false, anyLevel = false;   // anyLevel: of any item level, requirement and number of rune sockets
     int emptyPrefixes = 0, emptySuffixes = 0;   // free to craft on, at least
     int dps = 0, physical = 0, elemental = 0;   // a weapon's damage per second at least; 0 = any
     // Damage added to attacks: `lines` of these four stats, each at least `least`, one of them at least `most`.
@@ -375,7 +378,11 @@ inline std::string ComposeQuery(const Item& item, const std::string& category, c
         if (item.rarity == Rarity::Magic && IsModItem(category)) f["type_filters"]["filters"]["rarity"]["option"] = "magic";
         else if (item.rarity == Rarity::Rare && IsModItem(category)) f["type_filters"]["filters"]["rarity"]["option"] = "rare";
     }
-    if (item.byLevel && !extra.anyLevel && item.itemLevel > 0) f["type_filters"]["filters"]["ilvl"]["min"] = (std::min)(item.itemLevel, 82);
+    const bool worn = gear || category == "jewel";
+    const bool byLevel = item.byLevel || (o.rareLevel && worn && item.rarity == Rarity::Rare);
+    if (o.requirement && worn && (item.rarity == Rarity::Rare || item.rarity == Rarity::Magic) && !item.crafting && !extra.anyLevel && item.requiredLevel > 0)
+        f["req_filters"]["filters"]["lvl"]["min"] = item.requiredLevel;
+    if (byLevel && !extra.anyLevel && item.itemLevel > 0) f["type_filters"]["filters"]["ilvl"]["min"] = (std::min)(item.itemLevel, 82);
     if (o.runeSockets && gear && !extra.anyLevel && item.sockets > 0) f["equipment_filters"]["filters"]["rune_sockets"]["min"] = item.sockets;
     if (item.rarity != Rarity::Other) {
         if (!item.corrupted) f["misc_filters"]["filters"]["corrupted"]["option"] = "false";
@@ -558,7 +565,7 @@ inline Search BuildSearch(const Item& item, const std::string& category, const S
     };
     const int lesser = static_cast<int>(std::count_if(lines.begin(), lines.end(), [](const Line& l) { return l.f.weight < 4; }));
     out.body = compose(o.percentBelow, 0, physical, true);   // the damage of a weapon's base is not known: the same base first
-    out.wider.push_back(compose((std::max)(20.0, o.percentBelow + 10), lesser > 1 ? 1 : 0, physical, lesser > 2 || physical));   // the last search asks for no free slots and any item level
+    out.wider.push_back(compose((std::max)(20.0, o.percentBelow + 10), lesser > 1 ? 1 : 0, physical, lesser > 2 || physical));   // the last search asks for no free slots, any item level, requirement and number of sockets
     if (lesser > 2) out.wider.push_back(compose((std::max)(30.0, o.percentBelow + 20), lesser / 2, false, false));
     else if (physical) out.wider.push_back(compose((std::max)(20.0, o.percentBelow + 10), lesser > 1 ? 1 : 0, false, false));
     return out;

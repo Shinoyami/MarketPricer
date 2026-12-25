@@ -35,7 +35,7 @@ A price belongs to the item itself, so it stays when the item moves. Prices are 
 - Armour, evasion and energy shield by the item's totals.
 - Magic gear and jewels among magic ones, and normal ones (item level 80 or more) among normal ones of the same base, both with at least the same item level (82 and up count as 82).
 - Optional: rare and magic gear only among the same base (a Spectral Kris among Spectral Krises).
-- Optional: gear only among items with at least as many rune sockets.
+- Optional: rares only among items of at least the same item level; gear only among items with at least the same level requirement; gear only among items with at least as many rune sockets.
 - Another version or other search options: every price is searched again, the one from before shows until then.
 - Empty prefixes and suffixes of a rare count: it is compared with items that have at least as many.
 

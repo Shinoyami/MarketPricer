@@ -166,6 +166,10 @@
   "market_exact_base_tip": "On: a rare Spectral Kris is compared only with other Spectral Krises.\nOff: with all daggers that have similar modifiers.\nFor rare and magic gear and jewellery. Everything else is always compared with the same base. Fewer sellers match, so more items may stay without a price.",
   "market_empty": "Count empty prefixes and suffixes of rares",
   "market_empty_tip": "Compares a rare only with items that have at least as many free prefixes and suffixes. Not for corrupted or mirrored items. When nobody sells one like it, the last try leaves this and the item level out.",
+  "market_rare_level": "Count the item level of rares",
+  "market_rare_level_tip": "Compares rare gear and jewels only with items of at least the same item level (82 and up count as 82). When nobody sells one like it, the last try leaves this out.\nWhite and magic items always use their item level.",
+  "market_requirement": "Count the level requirement",
+  "market_requirement_tip": "Compares rare and magic gear and jewels only with items whose level requirement is the same or higher: an item that needs level 59 only with items that need 59 or more. When nobody sells one like it, the last try leaves this out.",
   "market_sockets": "Count rune sockets",
   "market_sockets_tip": "Compares gear only with items that have at least as many rune sockets. When nobody sells one like it, the last try leaves this out.",
   "market_sockets_read": "Rune sockets read: {count} times, not readable: {unknown} times"

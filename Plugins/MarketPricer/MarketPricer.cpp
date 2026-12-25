@@ -550,6 +550,10 @@ public:
         NinjaPricerText::Tooltip(I18n::Tr("market_exact_base_tip"));
         changed |= ImGui::Checkbox(I18n::TrId("market_empty"), &m_MarketSettings.search.emptySlots);
         NinjaPricerText::Tooltip(I18n::Tr("market_empty_tip"));
+        changed |= ImGui::Checkbox(I18n::TrId("market_rare_level"), &m_MarketSettings.search.rareLevel);
+        NinjaPricerText::Tooltip(I18n::Tr("market_rare_level_tip"));
+        changed |= ImGui::Checkbox(I18n::TrId("market_requirement"), &m_MarketSettings.search.requirement);
+        NinjaPricerText::Tooltip(I18n::Tr("market_requirement_tip"));
         changed |= ImGui::Checkbox(I18n::TrId("market_sockets"), &m_MarketSettings.search.runeSockets);
         NinjaPricerText::Tooltip(I18n::Tr("market_sockets_tip"));
         if (m_MarketSettings.search.runeSockets) {
@@ -634,6 +638,7 @@ public:
         const bool wearable = Market::IsGear(category), modItem = Market::IsModItem(category);
         if (gear && mods.Rarity > 0 && !mods.IsIdentified) return;   // nothing to search for yet
         item->itemLevel = mods.ItemLevel;
+        item->requiredLevel = mods.RequiredLevel;
         item->corrupted = mods.IsCorrupted;
         item->mirrored = mods.IsMirrored;
         if (gear && wearable) {
@@ -3419,7 +3424,8 @@ private:
         j["scanIntervalMs"] = m_PerfScanIntervalMs;
         j["market"] = { { "enabled", m_MarketSettings.enabled }, { "league", m_MarketSettings.league }, { "places", m_MarketPlaces },
                         { "rares", m_MarketRares }, { "skipWeak", m_MarketSettings.search.skipWeak }, { "jewels", m_MarketJewels },
-                        { "uniques", m_MarketUniques }, { "other", m_MarketOther }, { "normalBases", m_MarketBases }, { "magicGear", m_MarketMagic }, { "exactBase", m_MarketSettings.search.exactBase }, { "runeSockets", m_MarketSettings.search.runeSockets }, { "emptySlots", m_MarketSettings.search.emptySlots },
+                        { "uniques", m_MarketUniques }, { "other", m_MarketOther }, { "normalBases", m_MarketBases }, { "magicGear", m_MarketMagic }, { "exactBase", m_MarketSettings.search.exactBase }, { "runeSockets", m_MarketSettings.search.runeSockets },
+                        { "rareLevel", m_MarketSettings.search.rareLevel }, { "requirement", m_MarketSettings.search.requirement }, { "emptySlots", m_MarketSettings.search.emptySlots },
                         { "percentBelow", static_cast<int>(m_MarketSettings.search.percentBelow) }, { "refreshHours", m_MarketSettings.hours },
                         { "gap", m_MarketSettings.gap }, { "share", m_MarketSettings.share }, { "marks", m_MarketMarks }, { "totals", m_ShowTotals } };
         return j.dump(2);
@@ -3530,7 +3536,8 @@ private:
             };
             flag("enabled", m_MarketSettings.enabled); flag("rares", m_MarketRares); flag("skipWeak", m_MarketSettings.search.skipWeak);
             flag("jewels", m_MarketJewels); flag("uniques", m_MarketUniques); flag("other", m_MarketOther); flag("normalBases", m_MarketBases);
-            flag("magicGear", m_MarketMagic); flag("exactBase", m_MarketSettings.search.exactBase); flag("runeSockets", m_MarketSettings.search.runeSockets); flag("emptySlots", m_MarketSettings.search.emptySlots);
+            flag("magicGear", m_MarketMagic); flag("exactBase", m_MarketSettings.search.exactBase); flag("runeSockets", m_MarketSettings.search.runeSockets);
+            flag("rareLevel", m_MarketSettings.search.rareLevel); flag("requirement", m_MarketSettings.search.requirement); flag("emptySlots", m_MarketSettings.search.emptySlots);
             flag("marks", m_MarketMarks); flag("totals", m_ShowTotals);
             number("refreshHours", m_MarketSettings.hours, 6, 168); number("gap", m_MarketSettings.gap, 2, 30); number("share", m_MarketSettings.share, 20, 90);
             int percent = static_cast<int>(m_MarketSettings.search.percentBelow);
@@ -3830,6 +3837,6 @@ extern "C" PLUGIN_API void DestroyPlugin(PluginSDK::Plugin* plugin) {
 POEFIXER_PLUGIN_INFO(
     "MarketPricer",
     "Market Pricer",
-    "0.1.5",
+    "0.1.6",
     "Shinoyami",
     "Shows prices on dropped items, in the inventory, the stash, the Ritual window, shops and Expedition rewards, and looks up rares on the trade site by itself.")
