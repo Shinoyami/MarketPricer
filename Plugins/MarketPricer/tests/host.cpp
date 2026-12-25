@@ -27,6 +27,7 @@ static std::vector<Thing> g_items = {
     { 3001, PSDK_INVENTORY_ID_RITUAL_SHOP, 0, 0, 1, 1, 1, "Amethyst Ring", "Grim Eye", 2, 80, true, { { "base_item_found_rarity_+%", "17% increased Rarity of Items found", 17, 0 }, { "base_chaos_damage_resistance_%", "+22% to Chaos Resistance", 22, 0 }, { "base_maximum_life", "+85 to maximum Life", 85, 0 } } },
     { 3002, PSDK_INVENTORY_ID_RITUAL_SHOP, 1, 0, 1, 1, 5, "Exalted Orb", "", -1, 0, true, {} },
     { 1008, 1, 9, 0, 1, 1, 1, "Gold Ring", "", 1, 80, true, { { "base_item_found_rarity_+%", "18% increased Rarity of Items found", 18, 0 } } },
+    { 1009, 1, 10, 0, 1, 1, 1, "Gold Ring", "", 1, 80, false, { { "base_item_found_rarity_+%", "18% increased Rarity of Items found", 18, 0 } } },   // identified after 2.5 seconds
     { 5001, 0, 200, 520, 1, 1, 1, "Divine Orb", "", -1, 0, true, {} },
     { 5002, 0, 420, 520, 1, 1, 1, "Gold Amulet", "", 2, 80, false, {} },
     { 5004, 0, 420, 600, 1, 1, 9, "Orb of Annulment", "", -1, 0, true, {} },
@@ -143,6 +144,7 @@ int main(int argc, char** argv) {
     while (true) {
         const ULONGLONG t = GetTickCount64() - start; const bool last = t >= length, shot = last || (!early && t > 1500);
         if (t > length / 2) { io.AddMousePosEvent(822, 167); io.AddMouseButtonEvent(0, frames % 40 < 5); }   // the Market tab
+        if (t > 2500) for (Thing& i : g_items) if (i.at == 1009) i.identified = true;
         ImGui::NewFrame();
         ImDrawList* bg = ImGui::GetBackgroundDrawList();
         for (const auto& g : g_grids) for (int x = 0; x <= g.w; ++x) bg->AddLine({ g.x + x * 50, g.y }, { g.x + x * 50, g.y + g.h * 50 }, 0x40FFFFFF);

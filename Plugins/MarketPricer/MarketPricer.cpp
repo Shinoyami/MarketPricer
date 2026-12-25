@@ -617,6 +617,7 @@ public:
         std::shared_ptr<const Market::Item> item;   // null: not one to search
         uint64_t key = 0;
         std::chrono::steady_clock::time_point readAt{};   // read (again) from here on
+        bool unidentified = false;                        // looked at often: searched as soon as it is identified
     };
 
     // `english`: the name the program knows the item by, "" when it has none.
@@ -625,6 +626,7 @@ public:
         const MarketItem before = m;
         m.item.reset();
         m.key = 0;
+        m.unidentified = false;
         m.readAt = m_FrameNow + std::chrono::seconds(20);   // a crafted item gets another price
         const PluginSDK::ItemMods mods = ctx()->Inventory.ReadItemMods(address);
         auto item = std::make_shared<Market::Item>();
@@ -638,7 +640,10 @@ public:
         item->base = english.empty() || (gear && mods.Rarity == 3) ? base : english;
         const std::string category = m_Market->Category(item->base);
         const bool wearable = Market::IsGear(category), modItem = Market::IsModItem(category);
-        if (gear && mods.Rarity > 0 && !mods.IsIdentified) return;   // nothing to search for yet
+        if (gear && mods.Rarity > 0 && !mods.IsIdentified) {   // nothing to search for yet
+            m.unidentified = true;
+            return;
+        }
         item->itemLevel = mods.ItemLevel;
         item->requiredLevel = mods.RequiredLevel;
         item->corrupted = mods.IsCorrupted;
@@ -703,7 +708,10 @@ public:
     // The market's price of a drawn item. At most a few items a frame are read from the game.
     Market::Price MarketPrice(MarketItem& m, uintptr_t address, const std::string& english, Market::Place place) {
         if (!address || !MarketAt(place)) return {};
-        if (m_FrameNow >= m.readAt && m_Frame.marketReads < 4) ReadMarketItem(m, address, english);
+        if (m_FrameNow >= m.readAt && m_Frame.marketReads < 4) {
+            ReadMarketItem(m, address, english);
+            if (m.unidentified) m.readAt = m_FrameNow + std::chrono::milliseconds(500);
+        }
         return m.item ? m_Market->Look(m.key, m.item, place) : Market::Price{};
     }
 
@@ -951,7 +959,7 @@ public:
 
         ImGui::Checkbox(I18n::TrId("overlay_stash"), &m_ShowOtherInventoryPrices);
 
-        // By what the item is, wherever it lies.
+        // By what the item is, in the backpack and the stash.
         ImGui::Indent();
         bool kinds = ImGui::Checkbox(I18n::TrId("overlay_waystones"), &m_ShowWaystonePrices);
         kinds |= ImGui::Checkbox(I18n::TrId("overlay_tablets"), &m_ShowTabletPrices);
@@ -970,7 +978,6 @@ public:
         ImGui::SameLine();
         ImGui::TextDisabled("%s", I18n::Tr("overlay_sockets_hint"));
         if (kinds) {
-            m_GroundTagsDirty = true;
             if (m_Market) m_Market->ClearQueue();   // hidden items need no search; the others come back when seen
         }
         ImGui::Unindent();
@@ -1320,7 +1327,7 @@ private:
         return std::isfinite(total) && total >= 0.001f && total >= m_MinimumPrices[currency];
     }
 
-    // The switches of the Overlay Toggles tab for kinds of items. The Runeshape panel and window have their own.
+    // The switches of the Overlay Toggles tab for kinds of items: for the backpack and the stash only. The Runeshape panel and window have their own.
     bool ShowsKind(ItemKind kind) const {
         return kind == ItemKind::Waystone ? m_ShowWaystonePrices : kind == ItemKind::Tablet ? m_ShowTabletPrices : kind == ItemKind::Jewel ? m_ShowJewelPrices : kind == ItemKind::UncutGem ? m_ShowUncutGemPrices
              : kind == ItemKind::Fragment ? m_ShowFragmentPrices : kind == ItemKind::TrialKey ? m_ShowTrialKeyPrices : kind == ItemKind::Currency ? m_ShowCurrencyPrices
@@ -1674,7 +1681,6 @@ private:
         uint32_t entityId = 0;
         float wx = 0, wy = 0, wz = 0;
         std::string name;                  // "" until read
-        std::string path;                  // the item's metadata path, "" until read
         int nameFailures = 0;              // reads that found no name (GroundNameRetryDelay)
         std::chrono::steady_clock::time_point nameRetryAt{};
         int rarity = -1;                   // -1: not read
@@ -1790,9 +1796,6 @@ private:
         bool read = memo.identityKnown;
         if (price.found && !ReadGroundInner(address, r, unique)) read = false;
 
-        if (r.path.empty())
-            if (const auto inner = ctx()->Entities.GetWorldItemInner(address)) r.path = ctx()->Inventory.ReadItemPath(inner->Address);
-
         r.priced = true;
         r.readRetryAt = kNever;
         if (!read) {
@@ -1858,7 +1861,6 @@ private:
         for (const auto& entry : m_GroundResolveCache) {
             const GroundResolve& gr = entry.second;
             if (gr.epoch != m_GroundScanEpoch) continue;
-            if (!ShowsKind(KindOfItem(gr.path, gr.price.category))) continue;   // before its search too
             if (!gr.priceable) {
                 if (!gr.market.item || !MarketAt(Market::Place::Ground)) continue;
                 const Market::Price p = m_Market->Look(gr.market.key, gr.market.item, Market::Place::Ground);
@@ -1932,6 +1934,7 @@ private:
         float baseFontSize = ImGui::GetFontSize() * m_TextScale;
         ++m_Frame.drawnGrids;
         m_Frame.drawnItems += static_cast<int>(inv.Items.size());
+        const Market::Place place = PlaceOf(inv.InventoryId);
         float total = 0.0f;
         int pricedItems = 0;
 
@@ -1949,7 +1952,7 @@ private:
             // priced.
             const bool known = price.found && !(IsUniqueCategory(price.category) && item.Address && memo->rarity != 3);
             const int multiplier = (item.StackCount > 1) ? item.StackCount : 1;
-            const bool shown = ShowsKind(KindOfItem(item.Path, price.category));
+            const bool shown = (place != Market::Place::Inventory && place != Market::Place::Stash) || ShowsKind(KindOfItem(item.Path, price.category));
             if (!shown && !known) continue;   // not searched either
             Market::Price market;
             float chaos = price.chaos * multiplier;
@@ -1957,7 +1960,7 @@ private:
             if (!known) {
                 const auto own = m_ItemMemo.find(item.Address);
                 if (own == m_ItemMemo.end()) continue;
-                market = MarketPrice(own->second.market, item.Address, quote.english, PlaceOf(inv.InventoryId));
+                market = MarketPrice(own->second.market, item.Address, quote.english, place);
                 if (market.state == Market::State::None || market.state == Market::State::Weak) continue;
                 chaos = market.chaos * multiplier;
                 displayValue = ChaosToDisplay(chaos, m_CachedDivineInChaos, m_CachedExaltedInChaos);
@@ -3863,6 +3866,6 @@ extern "C" PLUGIN_API void DestroyPlugin(PluginSDK::Plugin* plugin) {
 POEFIXER_PLUGIN_INFO(
     "MarketPricer",
     "Market Pricer",
-    "0.2.1",
+    "0.2.2",
     "Shinoyami",
     "Shows prices on dropped items, in the inventory, the stash, the Ritual window, shops and Expedition rewards, and looks up rares on the trade site by itself.")
