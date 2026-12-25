@@ -110,10 +110,11 @@ int main(int argc, char** argv) try {
           for (const auto& [k, x] : { std::pair{ "a", "+30 to Strength" }, { "b", "+30 to Dexterity" }, { "c", "+30 to Intelligence" }, { "d", "+90 to maximum Mana" }, { "e", "10% increased Attack Speed" }, { "f", "+20% to Chaos Resistance" } }) full.stats.push_back(S(k, x, 30));
           if (adds) for (const char* x : { "Adds 5 to 9 Fire damage to Attacks", "Adds 6 to 9 Cold damage to Attacks" }) full.stats.push_back(S(x, x, 5, 9));
           const Search fs = BuildSearch(full, "accessory.ring", t, o); std::vector<std::string> bodies = fs.wider; bodies.push_back(fs.body);
-          for (const auto& one : bodies) { size_t count = 0; const json asked = json::parse(one); for (const json& group : asked["query"]["stats"]) count += group["filters"].size(); if (count > (adds ? 11u : 6u) || count < 4) std::printf("  size %zu adds %d: %s\n", count, adds, json::parse(one)["query"]["stats"].dump().c_str()); CHECK(count <= (adds ? 11u : 6u) && count >= 4); if (!adds) CHECK(Has(one, "pseudo_total_life") && Has(one, "pseudo_total_elemental_resistance")); } }
+          for (const auto& one : bodies) { size_t count = 0; const json asked = json::parse(one); for (const json& group : asked["query"]["stats"]) count += group["filters"].size(); if (count > (adds ? 11u : 6u) || count < 4) std::printf("  size %zu adds %d: %s\n", count, adds, json::parse(one)["query"]["stats"].dump().c_str()); CHECK(count <= (adds ? 11u : 6u) && count >= 4); } }
       g.prefixes = 4; CHECK(slots(BuildSearch(g, "armour.boots", t, o).body, "suffix") == 0);
       Item m; m.base = "Emerald Ring"; m.rarity = Rarity::Magic; m.prefixes = 0; m.suffixes = 1; m.stats = { S("base_item_found_rarity_+%", "18% increased Rarity of Items found", 18) };
-      const Search s1 = BuildSearch(m, "accessory.ring", t, o); CHECK(slots(s1.body, "prefix") == 1 && slots(s1.body, "suffix") == 0); CHECK(json::parse(s1.body)["query"]["filters"]["type_filters"]["filters"]["rarity"]["option"] == "magic");
+      const Search s1 = BuildSearch(m, "accessory.ring", t, o); CHECK(slots(s1.body, "prefix") == 0 && slots(s1.body, "suffix") == 0);   // only for rares
+      CHECK(json::parse(s1.body)["query"]["filters"]["type_filters"]["filters"]["rarity"]["option"] == "magic");
       const auto level = [&](const std::string& body) { const json f = json::parse(body)["query"]["filters"]["type_filters"]["filters"]; return f.contains("ilvl") ? f["ilvl"]["min"].get<int>() : 0; };
       m.byLevel = true; m.itemLevel = 79; { const Search l = BuildSearch(m, "accessory.ring", t, o); CHECK(level(l.body) == 79 && level(l.wider.back()) == 0); }
       { Item n = m; n.itemLevel = 84; CHECK(level(BuildSearch(n, "accessory.ring", t, o).body) == 82); CHECK(ItemKey(n) != ItemKey(m)); }
@@ -124,6 +125,9 @@ int main(int argc, char** argv) try {
       CHECK(slots(BuildSearch(j, "jewel", t, o).body, "suffix") == 1 && slots(BuildSearch(j, "map.tablet", t, o).body, "suffix") == 0); }
     { Item w; w.base = "Emerald Ring"; w.rarity = Rarity::Normal; w.crafting = w.byLevel = true; w.itemLevel = 81; const json q = json::parse(BuildSearch(w, "accessory.ring", t, o).body)["query"];
       CHECK(q["type"] == "Emerald Ring" && q["filters"]["type_filters"]["filters"]["rarity"]["option"] == "normal" && q["filters"]["type_filters"]["filters"]["ilvl"]["min"] == 81); }
+    // A real rare has six modifiers at most: free slots never push one out of the search
+    { Item r = ring; r.prefixes = 2; r.suffixes = 2; r.stats = { S("base_maximum_life", "+80 to maximum Life", 80), S("base_maximum_mana", "+90 to maximum Mana", 90), S("base_item_found_rarity_+%", "18% increased Rarity of Items found", 18), S("base_fire_damage_resistance_%", "+40% to Fire Resistance", 40) };
+      const std::string one = BuildSearch(r, "accessory.ring", t, o).body; CHECK(json::parse(one)["query"]["stats"][0]["filters"].size() == 6); CHECK(Has(one, "pseudo_total_life") && Has(one, "pseudo_total_elemental_resistance") && Has(one, "empty_prefix") && Has(one, "empty_suffix")); }
     { TypeTable ty; CHECK(!ty.Load("{}")); CHECK(ty.Load(*ReadWhole(argv[4]))); Item i; i.base = "Exalted Orb"; CHECK(ty.Knows(i)); i.base = "Fireball"; CHECK(!ty.Knows(i)); i.base = "Quest Thing"; CHECK(!ty.Knows(i));
       i.rarity = Rarity::Unique; i.name = "Headhunter"; CHECK(ty.Knows(i)); }
     Item junk; junk.base = "Emerald Ring"; junk.rarity = Rarity::Rare; junk.stats = { S("base_maximum_mana", "+20 to maximum Mana", 20) };

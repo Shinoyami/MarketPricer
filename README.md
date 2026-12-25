@@ -34,7 +34,7 @@ A price belongs to the item itself, so it stays when the item moves. Prices are 
 - Damage added to attacks on rings, gloves and quivers: any of physical, fire, cold and lightning counts.
 - Armour, evasion and energy shield by the item's totals.
 - Magic gear and jewels among magic ones, and normal ones (item level 80 or more) among normal ones of the same base, both with at least the same item level (82 and up count as 82).
-- Empty prefixes and suffixes count: an item with free ones is compared with items that have as many.
+- Empty prefixes and suffixes of a rare count: it is compared with items that have at least as many.
 
 ## Build
 

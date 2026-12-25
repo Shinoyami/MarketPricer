@@ -481,8 +481,8 @@ inline Search BuildSearch(const Item& item, const std::string& category, const S
         lines.push_back(std::move(l));
     }
     // Buyers ask for sums, not for the one line that gives it.
-    if (elementalLines) lines.insert(lines.begin(), { { "pseudo.pseudo_total_elemental_resistance", 0, true, 2 }, elemental });
-    if (hasLife) lines.insert(lines.begin(), { { "pseudo.pseudo_total_life", 0, true, 2 }, life });
+    if (elementalLines) lines.push_back({ { "pseudo.pseudo_total_elemental_resistance", 0, true, 2 }, elemental });
+    if (hasLife) lines.push_back({ { "pseudo.pseudo_total_life", 0, true, 2 }, life });
 
     const bool bulk = body || damage || faster > 0 || !toAttacks.empty();   // asked for by its totals
     if ((lines.empty() && !bulk) || (gear && o.skipWeak && !best && score < 4)) { out.weak = true; return out; }
@@ -491,12 +491,12 @@ inline Search BuildSearch(const Item& item, const std::string& category, const S
         std::erase_if(lines, [](const Line& l) { return l.f.weight < 2; });
     std::stable_sort(lines.begin(), lines.end(), [](const Line& a, const Line& b) { return a.f.weight > b.f.weight; });
     // A free prefix or suffix can be crafted on, which buyers pay for; a corrupted or mirrored item can not be changed.
-    const int slots = item.rarity == Rarity::Magic ? 1 : gear ? 3 : 2;
-    const bool counted = o.emptySlots && (gear || category == "jewel") && !item.corrupted && !item.mirrored && item.prefixes >= 0 &&
+    const int slots = gear ? 3 : 2;
+    const bool counted = o.emptySlots && item.rarity == Rarity::Rare && (gear || category == "jewel") && !item.corrupted && !item.mirrored && item.prefixes >= 0 &&
                          item.suffixes >= 0 && item.prefixes <= slots && item.suffixes <= slots;
     // Without a login the site refuses a search with too many stats; these sizes it takes.
     const size_t open = !counted ? 0 : (item.prefixes < slots ? 1 : 0) + (item.suffixes < slots ? 1 : 0);
-    const size_t most = (toAttacks.empty() ? 6 : 3) - open;
+    const size_t most = toAttacks.empty() ? 6 - open : toAttacks.size() > 1 ? 3 : 4;
     if (lines.size() > most) lines.resize(most);
 
     std::array<double, 3> total{};
@@ -526,7 +526,7 @@ inline Search BuildSearch(const Item& item, const std::string& category, const S
         if (!toAttacks.empty()) {
             for (const char* kind : { "Physical Damage", "Fire damage", "Cold damage", "Lightning damage" })
                 if (const std::string id = table.IdOf("explicit", std::string("Adds # to # ") + kind + " to Attacks"); !id.empty()) extra.added.push_back(id);
-            extra.lines = extra.added.empty() ? 0 : missing > 0 ? 1 : static_cast<int>(toAttacks.size());
+            extra.lines = extra.added.empty() ? 0 : missing > 0 || (counted && lines.size() + open > 3) ? 1 : static_cast<int>(toAttacks.size());
             extra.most = Below(*std::max_element(toAttacks.begin(), toAttacks.end()), percent);
             extra.least = Below(*std::min_element(toAttacks.begin(), toAttacks.end()), percent);
         }
