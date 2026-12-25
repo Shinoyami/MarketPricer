@@ -145,12 +145,12 @@
   "market_stash": "Stash",
   "market_what": "Look up:",
   "market_rares": "Rare gear",
-  "market_skip_weak": "Skip rares without good modifiers",
+  "market_skip_weak": "Skip gear without good modifiers",
   "market_skip_weak_tip": "Saves searches for items that may be worth something. A skipped item shows no price.",
   "market_jewels": "Jewels, tablets and relics",
   "market_uniques": "Uniques without a known price",
   "market_other": "Other items without a known price",
-  "market_bases": "Normal and magic gear to craft on (item level 80 or more)",
+  "market_bases": "Normal gear and jewels to craft on (item level 80 or more)",
   "market_percent": "Compare with rolls down to this much lower",
   "market_hours": "Search a price again after",
   "market_gap": "Pause between two searches",
@@ -160,5 +160,8 @@
   "market_totals": "Show the total of the backpack and the open stash tab",
   "market_stop": "Clear the waiting list",
   "market_forget": "Clear all saved prices",
-  "market_legend": "~ is an estimate from what sellers ask. + means your item is better than the ones found. ? after a price means few sellers. Without a price: ... is waiting, ? means nobody sells one like it. No mark: worth next to nothing, or not looked up."
+  "market_legend": "~ is an estimate from what sellers ask. + means your item is better than the ones found. ? after a price means few sellers. Without a price: ... is waiting, ? means nobody sells one like it. No mark: worth next to nothing, or not looked up.",
+  "market_magic": "Magic gear",
+  "market_empty": "Count empty prefixes and suffixes",
+  "market_empty_tip": "Compares only with items that have as many free prefixes and suffixes. Not for corrupted or mirrored items. When nobody sells one like it, the last try leaves this and the item level out."
 }

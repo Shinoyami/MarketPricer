@@ -112,7 +112,9 @@ struct Item {
     int  itemLevel = 0;
     bool corrupted = false, mirrored = false;
     std::vector<Stat> stats;
+    bool byLevel = false;       // the item level is part of its worth: normal and magic gear and jewels
     bool crafting = false;      // a normal or magic base, priced as something to craft on
+    int  prefixes = -1, suffixes = -1;   // how many it has; -1 = not known
     std::array<int, 3> defences{};   // the base's own armour, evasion and energy shield
 };
 
@@ -128,7 +130,7 @@ inline uint64_t ItemKey(const Item& item) {
     std::sort(parts.begin(), parts.end());
     std::string all = item.base + '\n' + item.name + '\n' + std::to_string(static_cast<int>(item.rarity)) +
                       (item.corrupted ? "c" : "") + (item.mirrored ? "m" : "");
-    if (item.crafting) all += "\nilvl" + std::to_string((std::min)(item.itemLevel, 82));
+    if (item.byLevel) all += "\nilvl" + std::to_string((std::min)(item.itemLevel, 82));
     if (item.rarity != Rarity::Unique) for (const std::string& p : parts) all += '\n' + p;
     uint64_t h = 1469598103934665603ull;
     for (const unsigned char c : all) { h ^= c; h *= 1099511628211ull; }
@@ -319,13 +321,15 @@ struct Search {
 struct SearchOptions {
     double percentBelow = 10;       // how far below the item's rolls a listing may be
     bool   skipWeak = true;
+    bool   emptySlots = true;       // free prefixes and suffixes count too
     std::string status = "securable";
 };
 
 // What a search asks for besides the stats.
 struct Extra {
     std::array<int, 3> defences{};   // at least this much armour, evasion, energy shield; 0 = any
-    bool sameBase = false;
+    bool sameBase = false, anyLevel = false;
+    int emptyPrefixes = 0, emptySuffixes = 0;   // free to craft on, at least
     int dps = 0, physical = 0, elemental = 0;   // a weapon's damage per second at least; 0 = any
     // Damage added to attacks: `lines` of these four stats, each at least `least`, one of them at least `most`.
     std::vector<std::string> added;
@@ -345,11 +349,10 @@ inline std::string ComposeQuery(const Item& item, const std::string& category, c
     } else if (item.crafting) {
         q["type"] = item.base;
         f["type_filters"]["filters"]["rarity"]["option"] = item.rarity == Rarity::Magic ? "magic" : "normal";
-        f["type_filters"]["filters"]["ilvl"]["min"] = (std::min)(item.itemLevel, 82);
     } else if (gear) {
         if (extra.sameBase) q["type"] = item.base;
         f["type_filters"]["filters"]["category"]["option"] = category;
-        f["type_filters"]["filters"]["rarity"]["option"] = "nonunique";
+        f["type_filters"]["filters"]["rarity"]["option"] = item.rarity == Rarity::Magic ? "magic" : "nonunique";
         static constexpr const char* names[] = { "ar", "ev", "es" };
         for (size_t i = 0; i < 3; ++i)
             if (extra.defences[i] > 0) f["equipment_filters"]["filters"][names[i]]["min"] = extra.defences[i];
@@ -361,6 +364,7 @@ inline std::string ComposeQuery(const Item& item, const std::string& category, c
         if (item.rarity == Rarity::Magic && IsModItem(category)) f["type_filters"]["filters"]["rarity"]["option"] = "magic";
         else if (item.rarity == Rarity::Rare && IsModItem(category)) f["type_filters"]["filters"]["rarity"]["option"] = "rare";
     }
+    if (item.byLevel && !extra.anyLevel && item.itemLevel > 0) f["type_filters"]["filters"]["ilvl"]["min"] = (std::min)(item.itemLevel, 82);
     if (item.rarity != Rarity::Other) {
         if (!item.corrupted) f["misc_filters"]["filters"]["corrupted"]["option"] = "false";
         if (item.mirrored) f["misc_filters"]["filters"]["mirrored"]["option"] = "true";
@@ -376,6 +380,11 @@ inline std::string ComposeQuery(const Item& item, const std::string& category, c
         if (s.hasMin) e["value"]["min"] = s.min;
         (missing > 0 && s.weight < 4 ? some : all).push_back(std::move(e));
     }
+    const auto open = [&](const char* id, int count) {
+        if (count > 0) all.push_back({ { "id", id }, { "value", { { "min", count } } } });
+    };
+    open("pseudo.pseudo_number_of_empty_prefix_mods", extra.emptyPrefixes);
+    open("pseudo.pseudo_number_of_empty_suffix_mods", extra.emptySuffixes);
     q["stats"] = json::array({ json{ { "type", "and" }, { "filters", all } } });
     if (const int need = static_cast<int>(some.size()) - missing; need > 0)
         q["stats"].push_back(json{ { "type", "count" }, { "filters", some }, { "value", { { "min", need } } } });
@@ -472,8 +481,8 @@ inline Search BuildSearch(const Item& item, const std::string& category, const S
         lines.push_back(std::move(l));
     }
     // Buyers ask for sums, not for the one line that gives it.
-    if (elementalLines) lines.push_back({ { "pseudo.pseudo_total_elemental_resistance", 0, true, 2 }, elemental });
-    if (hasLife) lines.push_back({ { "pseudo.pseudo_total_life", 0, true, 2 }, life });
+    if (elementalLines) lines.insert(lines.begin(), { { "pseudo.pseudo_total_elemental_resistance", 0, true, 2 }, elemental });
+    if (hasLife) lines.insert(lines.begin(), { { "pseudo.pseudo_total_life", 0, true, 2 }, life });
 
     const bool bulk = body || damage || faster > 0 || !toAttacks.empty();   // asked for by its totals
     if ((lines.empty() && !bulk) || (gear && o.skipWeak && !best && score < 4)) { out.weak = true; return out; }
@@ -481,8 +490,13 @@ inline Search BuildSearch(const Item& item, const std::string& category, const S
     if (std::any_of(lines.begin(), lines.end(), [](const Line& l) { return l.f.weight >= 2; }))
         std::erase_if(lines, [](const Line& l) { return l.f.weight < 2; });
     std::stable_sort(lines.begin(), lines.end(), [](const Line& a, const Line& b) { return a.f.weight > b.f.weight; });
+    // A free prefix or suffix can be crafted on, which buyers pay for; a corrupted or mirrored item can not be changed.
+    const int slots = item.rarity == Rarity::Magic ? 1 : gear ? 3 : 2;
+    const bool counted = o.emptySlots && (gear || category == "jewel") && !item.corrupted && !item.mirrored && item.prefixes >= 0 &&
+                         item.suffixes >= 0 && item.prefixes <= slots && item.suffixes <= slots;
     // Without a login the site refuses a search with too many stats; these sizes it takes.
-    const size_t most = toAttacks.empty() ? 6 : toAttacks.size() > 1 ? 3 : 4;
+    const size_t open = !counted ? 0 : (item.prefixes < slots ? 1 : 0) + (item.suffixes < slots ? 1 : 0);
+    const size_t most = (toAttacks.empty() ? 6 : 3) - open;
     if (lines.size() > most) lines.resize(most);
 
     std::array<double, 3> total{};
@@ -490,8 +504,13 @@ inline Search BuildSearch(const Item& item, const std::string& category, const S
         for (size_t i = 0; i < 3; ++i)
             // The site counts every piece with 20% quality.
             if (item.defences[i] > 0) total[i] = (item.defences[i] + flat[i]) * (1 + increased[i] / 100) * 1.2;
-    const auto compose = [&](double percent, int missing, bool sameBase) {
+    const auto compose = [&](double percent, int missing, bool sameBase, bool open) {
         Extra extra;
+        extra.anyLevel = !open;
+        if (counted && open) {
+            extra.emptyPrefixes = slots - item.prefixes;
+            extra.emptySuffixes = slots - item.suffixes;
+        }
         extra.sameBase = sameBase;
         const double part = (100 - percent) / 100;
         if (weapon && base) {
@@ -521,10 +540,10 @@ inline Search BuildSearch(const Item& item, const std::string& category, const S
         return ComposeQuery(item, category, filters, missing, o, extra);
     };
     const int lesser = static_cast<int>(std::count_if(lines.begin(), lines.end(), [](const Line& l) { return l.f.weight < 4; }));
-    out.body = compose(o.percentBelow, 0, physical);   // the damage of a weapon's base is not known: the same base first
-    out.wider.push_back(compose((std::max)(20.0, o.percentBelow + 10), lesser > 1 ? 1 : 0, physical));
-    if (lesser > 2) out.wider.push_back(compose((std::max)(30.0, o.percentBelow + 20), lesser / 2, false));
-    else if (physical) out.wider.push_back(compose((std::max)(20.0, o.percentBelow + 10), lesser > 1 ? 1 : 0, false));
+    out.body = compose(o.percentBelow, 0, physical, true);   // the damage of a weapon's base is not known: the same base first
+    out.wider.push_back(compose((std::max)(20.0, o.percentBelow + 10), lesser > 1 ? 1 : 0, physical, lesser > 2 || physical));   // the last search asks for no free slots and any item level
+    if (lesser > 2) out.wider.push_back(compose((std::max)(30.0, o.percentBelow + 20), lesser / 2, false, false));
+    else if (physical) out.wider.push_back(compose((std::max)(20.0, o.percentBelow + 10), lesser > 1 ? 1 : 0, false, false));
     return out;
 }
 

@@ -26,6 +26,7 @@ static std::vector<Thing> g_items = {
     { 2002, 40, 2, 0, 1, 1, 3, "Chaos Orb", "", -1, 0, true, {} },
     { 3001, PSDK_INVENTORY_ID_RITUAL_SHOP, 0, 0, 1, 1, 1, "Amethyst Ring", "Grim Eye", 2, 80, true, { { "base_item_found_rarity_+%", "17% increased Rarity of Items found", 17, 0 }, { "base_chaos_damage_resistance_%", "+22% to Chaos Resistance", 22, 0 }, { "base_maximum_life", "+85 to maximum Life", 85, 0 } } },
     { 3002, PSDK_INVENTORY_ID_RITUAL_SHOP, 1, 0, 1, 1, 5, "Exalted Orb", "", -1, 0, true, {} },
+    { 1008, 1, 9, 0, 1, 1, 1, "Gold Ring", "", 1, 80, true, { { "base_item_found_rarity_+%", "18% increased Rarity of Items found", 18, 0 } } },
     { 5001, 0, 200, 520, 1, 1, 1, "Divine Orb", "", -1, 0, true, {} },
     { 5002, 0, 420, 520, 1, 1, 1, "Gold Amulet", "", 2, 80, false, {} },
     { 5004, 0, 420, 600, 1, 1, 9, "Orb of Annulment", "", -1, 0, true, {} },
