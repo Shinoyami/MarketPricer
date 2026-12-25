@@ -20,6 +20,7 @@
 
 #include "lib/nlohmann/json.hpp"
 #include "RuneshapeLabel.h"
+#include "RunePanel.h"
 #include "SettingsFile.h"
 #include "market/Sockets.h"
 #include "market/Service.h"
@@ -1086,11 +1087,10 @@ public:
             m_GroundTags.clear();
             m_GroundResolveCache.clear();
             m_GroundScan.Reset();
-            m_RuneshapeListAddr = 0;
-            m_RuneshapeWindowAddr = 0;
+            m_RsPanel = {};
             m_RuneshapeRows.clear();
             m_RuneshapeScan.Reset();
-            m_RsWalk.Stop();               // its elements belong to the old area's UI
+            m_RsSearch.Stop();             // its elements belong to the old area's UI
             m_RuneshapeClipChain.clear();
             m_RuneshapeDiscover.Reset();   // allow immediate rediscovery in the new area
             m_LastAreaChange = areaChange;
@@ -1249,7 +1249,7 @@ public:
                 ScanRuneshapeRows();
                 m_SectionMs[kSecRuneshapeScan] = PerfNowMs() - tr0;
                 m_RuneshapeScan.Done(m_FrameIndex);
-            } else if (m_RsWalk.Active()) {
+            } else if (m_RsSearch.Active()) {
                 // A panel search an earlier scan started goes on within this frame's budget;
                 // the next scan reads the rows of the panel it finds.
                 const double tr0 = PerfNowMs();
@@ -1612,6 +1612,17 @@ private:
                 ImGui::TreePop();
             }
         }
+
+        ImGui::Separator();
+
+        ImGui::TextColored(heading, "%s", I18n::Tr("debug_runeshape"));
+        ImGui::Indent();
+        Show(I18n::TrF("debug_runeshape_interface", { { "value", YesNo(ctx()->Gamepad.GetState().ControllerUi == 1) } }));
+        if (m_RsFindings.done)
+            Show(I18n::TrF("debug_runeshape_search", { { "controller", YesNo(m_RsFindings.mode == 1) }, { "title", YesNo(m_RsFindings.title) },
+                { "list", YesNo(m_RsFindings.list) }, { "count", Num("%d", m_RsFindings.elements) } }));
+        Show(I18n::TrF("debug_runeshape_rows", { { "count", Num("%d", static_cast<int>(m_RuneshapeRows.size())) } }));
+        ImGui::Unindent();
 
         ImGui::Separator();
 
@@ -2604,169 +2615,132 @@ private:
         return NinjaRuneshape::ParseReward(label, m_RsTitles, m_RsTemplates, outQty, outName);
     }
 
-    // A recipe row's reward label: the first child with a StringId (the symbol icons carry none). 0 when it
-    // has no label.
-    uintptr_t GetRowLabelElement(uintptr_t row) {
-        if (!row) return 0;
-        for (uintptr_t c : ctx()->Ui.GetChildren(row)) {
-            if (c && !ctx()->Ui.GetStringId(c).empty())
-                return c;
+    // The game's UI as the panel search reads it (RunePanel.h).
+    const RunePanel::Ui& PanelUi() {
+        if (!m_RsUi.children) {
+            m_RsUi.children = [this](uintptr_t e) { return ctx()->Ui.GetChildren(e); };
+            m_RsUi.parent = [this](uintptr_t e) { return UiParent(e); };
+            m_RsUi.text = [this](uintptr_t e) { return ReadUiStringId(e); };
+            m_RsUi.visible = [this](uintptr_t e) { return ctx()->Ui.IsVisible(e); };
+            m_RsUi.size = [this](uintptr_t e, float& w, float& h) {
+                const PluginSDK::UiElement u = ctx()->Ui.Read(e);
+                w = u.UnscaledWidth;
+                h = u.UnscaledHeight;
+                return u.Valid;
+            };
         }
-        return 0;
+        return m_RsUi;
+    }
+    RunePanel::Texts PanelTexts() const { return { m_RsTitles, m_RsTemplates }; }
+
+    // The found panel is open: with a controller the bit of any layer it lies in may be the one that closes it.
+    bool RuneshapePanelOpen() {
+        return m_RsPanel.list && std::all_of(m_RsPanel.gates.begin(), m_RsPanel.gates.end(), [this](uintptr_t e) { return ctx()->Ui.IsVisible(e); });
     }
 
-    // A displayed recipe row has rune-symbol icons as children (about 50x50 unscaled). The label-only rows
-    // of the reward pools ("Bonus Reward", ...) have none: this tells the recipe list from the pools.
-    bool RowHasSymbol(uintptr_t row) {
-        if (!row) return false;
-        for (uintptr_t c : ctx()->Ui.GetChildren(row)) {
-            if (!c) continue;
-            PluginSDK::UiElement e = ctx()->Ui.Read(c);
-            if (e.Valid && e.UnscaledWidth >= 30.0f && e.UnscaledWidth <= 80.0f
-                        && e.UnscaledHeight >= 30.0f && e.UnscaledHeight <= 80.0f)
-                return true;
-        }
-        return false;
-    }
-
-    // The number of a recipe row's rune symbols (as RowHasSymbol finds them): the recipe's size, which
-    // tells rewards of the same name from recipes of different size apart.
-    int CountRowSymbols(uintptr_t row) {
-        if (!row) return 0;
-        int n = 0;
-        for (uintptr_t c : ctx()->Ui.GetChildren(row)) {
-            if (!c) continue;
-            PluginSDK::UiElement e = ctx()->Ui.Read(c);
-            if (e.Valid && e.UnscaledWidth >= 30.0f && e.UnscaledWidth <= 80.0f
-                        && e.UnscaledHeight >= 30.0f && e.UnscaledHeight <= 80.0f)
-                ++n;
-        }
-        return n;
-    }
-
-    // The panel search (FindRuneshapeRowList), a breadth-first walk that goes on across frames: the visible
-    // UI tree from the true root to the panel's title (at most kTitleWalkNodes elements), then the panel's
-    // window to one recipe row's label (at most kRecipeWalkNodes), with at most kUiWalkNodesPerFrame
-    // elements and kUiWalkBudgetMs a frame (about five game reads an element).
-    struct RuneshapeWalk {
-        enum class Phase { Idle, Title, Recipe };
-        Phase phase = Phase::Idle;
-        uintptr_t urs = 0;      // the true UI root (the title phase's root)
-        uintptr_t root = 0;     // this phase's root: urs, or the panel's window
-        std::vector<uintptr_t> queue;
-        size_t head = 0;
-        std::unordered_set<uintptr_t> seen;
-        int visited = 0;        // elements walked in this phase
-        void Start(Phase p, uintptr_t r) {
-            phase = p; root = r; queue.assign(1, r); head = 0; seen.clear(); visited = 0;
-        }
-        void Stop() { phase = Phase::Idle; queue.clear(); seen.clear(); }
-        bool Active() const { return phase != Phase::Idle; }
-    };
-
-    // The search ended, found or not: its backoff counts from here.
-    void FinishRuneshapeWalk() {
-        m_RsWalk.Stop();
-        m_RuneshapeDiscover.Done(m_FrameIndex);
-    }
-
-    // Walks on within this frame's budget. Returns the recipe list once found (and keeps it with the
-    // panel's window), else 0: still walking, or not found (the walk ended).
-    uintptr_t AdvanceRuneshapeWalk() {
-        RuneshapeWalk& w = m_RsWalk;
+    // The search goes on within this frame's budget (about five game reads an element).
+    void AdvanceRuneshapeWalk() {
         const double t0 = PerfNowMs();
         int walked = 0;
-        while (w.Active()) {
-            if (m_Frame.uiNodes >= kUiWalkNodesPerFrame ||
-                (walked > 0 && PerfNowMs() - t0 >= kUiWalkBudgetMs)) return 0;   // on the next frame
-            const bool title = w.phase == RuneshapeWalk::Phase::Title;
-            if (w.head >= w.queue.size() || w.visited >= (title ? kTitleWalkNodes : kRecipeWalkNodes)) {
-                FinishRuneshapeWalk();   // not found
-                return 0;
-            }
-            const uintptr_t node = w.queue[w.head++];
-            if (!node || !w.seen.insert(node).second) continue;
-            ++w.visited;
+        m_RsSearch.Step(PanelUi(), [&] {
+            if (m_Frame.uiNodes >= kUiWalkNodesPerFrame || (walked > 0 && PerfNowMs() - t0 >= kUiWalkBudgetMs)) return false;
             ++walked;
             ++m_Frame.uiNodes;
-            const std::string id = ReadUiStringId(node);
-            if (title) {
-                // The title is the stable anchor. The walk goes through visible elements only, so it
-                // reaches the title only while the panel is open, which also keeps the walk cheap.
-                if (!id.empty() && NinjaRuneshape::TitleMatches(id, m_RsTitles)) {
-                    // Up to the panel's window (the direct child of urs): its own visible bit tells
-                    // ScanRuneshapeRows whether the panel is open.
-                    uintptr_t window = node;
-                    for (int i = 0; i < 16; i++) {
-                        uintptr_t p = UiParent(window);
-                        if (p == w.urs || p == 0) break;
-                        window = p;
-                    }
-                    w.Start(RuneshapeWalk::Phase::Recipe, window);
-                    continue;
-                }
-                if (node == w.root || ctx()->Ui.IsVisible(node)) {
-                    for (uintptr_t c : ctx()->Ui.GetChildren(node))
-                        if (c && !w.seen.count(c)) w.queue.push_back(c);
-                }
-                continue;
-            }
-            // One recipe row's label inside the window: a reward label whose row (its parent) has rune
-            // symbols, so a recipe row and not an entry of a reward pool. The row's parent is the list.
-            if (!id.empty()) {
-                int qty; std::string name;
-                if (ParseReward(id, qty, name) && RowHasSymbol(ctx()->Ui.Read(node).ParentAddress)) {
-                    const uintptr_t window = w.root;
-                    const uintptr_t row = UiParent(node);
-                    const uintptr_t list = row ? UiParent(row) : 0;
-                    FinishRuneshapeWalk();
-                    if (!list) return 0;
-                    m_RuneshapeWindowAddr = window;
-                    m_RuneshapeListAddr = list;
-                    return list;
-                }
-            }
-            for (uintptr_t c : ctx()->Ui.GetChildren(node))
-                if (c && !w.seen.count(c)) w.queue.push_back(c);
-        }
-        return 0;
+            return true;
+        });
+        if (m_RsSearch.Active()) return;   // on the next frame
+        const bool found = m_RsSearch.Now() == RunePanel::Search::State::Found;
+        m_RsFindings = { true, m_RsSearch.Title() != 0, found, m_RsSearchMode, m_RsSearch.Visited() };
+        if (found) {
+            m_RsPanel = m_RsSearch.Found();
+            m_RsPanelMode = m_RsSearchMode;
+        } else if (m_RsSearch.Title()) ReportRuneshapePanel(m_RsSearch.Title());
+        m_RsSearch.Stop();
+        m_RuneshapeDiscover.Done(m_FrameIndex);   // its backoff counts from here
+    }
+
+    // The title is there and the recipes are not: what the panel is made of, once a run, for whoever fixes it. Only
+    // the panel's own part of the interface: sizes and texts.
+    void ReportRuneshapePanel(uintptr_t title) {
+        if (m_RsReported) return;
+        m_RsReported = true;
+        uintptr_t top = title;
+        for (int i = 0; i < 4; ++i)
+            if (const uintptr_t up = UiParent(top)) top = up;
+        std::string out = "MarketPricer: the Runeshape panel, interface " + std::to_string(m_RsSearchMode) + "\n";
+        int left = 1500;
+        const std::function<void(uintptr_t, int)> write = [&](uintptr_t e, int depth) {
+            if (!e || depth > 14 || left-- <= 0) return;
+            const PluginSDK::UiElement u = ctx()->Ui.Read(e);
+            char line[96];
+            snprintf(line, sizeof(line), "%.0fx%.0f %s children %d ", u.UnscaledWidth, u.UnscaledHeight, u.IsVisible ? "visible" : "hidden", u.ChildCount);
+            out += std::string(static_cast<size_t>(depth) * 2, ' ') + line + ReadUiStringId(e) + "\n";
+            for (const uintptr_t c : ctx()->Ui.GetChildren(e)) write(c, depth + 1);
+        };
+        write(top, 0);
+        std::error_code ec;
+        const auto folder = DirectoryPath() / "config" / "market";
+        std::filesystem::create_directories(folder, ec);
+        std::ofstream(folder / "runeshape_panel.txt", std::ios::binary) << out;
+        ctx()->Log.Warn("[MarketPricer] Runeshape panel found, but not its recipes: see config/market/runeshape_panel.txt");
     }
 
     // The recipe list of the open "Runeshape Combinations" panel (the list whose rows carry rune symbols,
-    // not the flat reward pools), 0 when the panel is not there. A list found before is only checked,
-    // without a walk. A walk that does not end in its first frame goes on in the next ones (DrawFrame).
+    // not the flat reward pools), 0 when the panel is not open. A panel found before is only checked,
+    // without a search. A search that does not end in its first frame goes on in the next ones (DrawFrame).
     uintptr_t FindRuneshapeRowList() {
-        if (m_RuneshapeListAddr) {
-            for (uintptr_t row : ctx()->Ui.GetChildren(m_RuneshapeListAddr)) {
-                if (GetRowLabelElement(row)) return m_RuneshapeListAddr;
+        const int mode = ctx()->Gamepad.GetState().ControllerUi;   // 1 controller, 0 mouse, -1 not known
+        bool closed = false;
+        if (m_RsPanel.list) {
+            // Each interface has a panel of its own, and the other one's elements stay.
+            if (mode != m_RsPanelMode) m_RsPanel = {};
+            else if (!RuneshapePanelOpen()) closed = true;
+            else {
+                for (uintptr_t row : ctx()->Ui.GetChildren(m_RsPanel.list))
+                    if (RunePanel::Label(PanelUi(), row, PanelTexts())) return m_RsPanel.list;
+                m_RsPanel = {};   // gone: searched for again below
             }
-            m_RuneshapeListAddr = 0;   // gone: searched for again below
-            m_RuneshapeWindowAddr = 0;
         }
-        if (m_RsWalk.Active()) return AdvanceRuneshapeWalk();   // a search goes on
+        if (m_RsSearch.Active()) {   // a search goes on
+            AdvanceRuneshapeWalk();
+            return RuneshapePanelOpen() ? m_RsPanel.list : 0;
+        }
+        // Closed: its own bit tells when it is open again. When the interface in use is not known, or a controller's
+        // game may build the panel anew, it is still searched for from time to time.
+        if (closed && mode == 0) return 0;
 
         // The backoff of the search while no list is known: before the panel is first opened in an area, or
-        // after the game removed it. 800 ms keeps the first prices quick, and the walk is cheap while the
+        // after the game removed it. 800 ms keeps the first prices quick, and the search is cheap while the
         // panel is shut. The panel belongs to a monolith: with no Runeshape device resolved in the area
         // (most maps) the search runs only every 5 s, a fallback for a host that stops finding devices
         // after a game patch. Both count from the END of the last search, so a search slower than its
         // backoff cannot repeat on every frame.
         const auto now = std::chrono::steady_clock::now();
-        if (!m_RuneshapeDiscover.Due(m_FrameIndex, now, Interval(800))) return 0;
-        if (!m_RuneshapeDiscover.Due(m_FrameIndex, now, Interval(5000)) &&
-            ctx()->Runeshape.Runeshapes().empty()) return 0;
+        if (!m_RuneshapeDiscover.Due(m_FrameIndex, now, Interval(closed ? 2000 : 800))) return 0;
+        const bool stations = !ctx()->Runeshape.Runeshapes().empty();
+        if (!stations && !m_RuneshapeDiscover.Due(m_FrameIndex, now, Interval(5000))) return 0;
 
-        // True UI root = parent of the HUD root that GetUiRoot() returns.
+        // The true UI root is the parent of the HUD root that GetUiRoot() returns. With a controller that may be
+        // another tree than the one in use, so the top of the game's current interface is searched too.
         const uintptr_t hudRoot = ctx()->Ui.GetUiRoot();
+        uintptr_t top = ctx()->Ui.GetGameUiRoot();
+        for (int i = 0; i < 16; ++i) {
+            const uintptr_t up = UiParent(top);
+            if (!up) break;
+            top = up;
+        }
         const uintptr_t urs = hudRoot ? UiParent(hudRoot) : 0;
-        if (!urs) {
+        std::vector<uintptr_t> roots{ urs };
+        if (mode != 0) roots = { urs, top, hudRoot };
+        if (std::all_of(roots.begin(), roots.end(), [](uintptr_t e) { return e == 0; })) {
             m_RuneshapeDiscover.Done(m_FrameIndex);
             return 0;
         }
         RefreshRuneshapeTexts();
-        m_RsWalk.urs = urs;
-        m_RsWalk.Start(RuneshapeWalk::Phase::Title, urs);
-        return AdvanceRuneshapeWalk();
+        m_RsSearchMode = mode;
+        m_RsSearch.Start(std::move(roots), PanelTexts(), mode == 1 && stations);
+        AdvanceRuneshapeWalk();
+        return RuneshapePanelOpen() ? m_RsPanel.list : 0;
     }
 
     // A chaos value in the display currency.
@@ -3187,16 +3161,13 @@ private:
 
         uintptr_t list = FindRuneshapeRowList();
         if (!list) return;
-        // The window's own visible bit clears when the panel closes, while its elements and their bits
-        // stay.
-        if (m_RuneshapeWindowAddr && !ctx()->Ui.IsVisible(m_RuneshapeWindowAddr)) return;
         RefreshRuneshapeTexts();   // the label templates of the game language (ParseReward)
 
         // The clip chain: the list and its ancestors up to the panel's window.
         m_RuneshapeClipChain.clear();
         for (uintptr_t node = list; node && m_RuneshapeClipChain.size() < 8; node = UiParent(node)) {
             m_RuneshapeClipChain.push_back(node);
-            if (node == m_RuneshapeWindowAddr) break;
+            if (node == m_RsPanel.window) break;
         }
 
         // The rewards of every resolved station, by the host's English names. A row gets a weight only when
@@ -3216,7 +3187,7 @@ private:
             // out of a long list keep the bit: the draw pass clips them by geometry.
             if (!ctx()->Ui.IsVisible(row)) continue;
 
-            uintptr_t label = GetRowLabelElement(row);
+            uintptr_t label = RunePanel::Label(PanelUi(), row, PanelTexts());
             if (!label) continue;
             std::string text = ReadUiStringId(label);
             int qty; std::string name;
@@ -3231,7 +3202,7 @@ private:
             const PluginSDK::PriceResult price = CachedLookupPrice(name);
             const NinjaRuneshape::RowMatch match = rewards.Empty()
                 ? NinjaRuneshape::RowMatch{}
-                : rewards.Match(name, qty, CountRowSymbols(row), price.found, price.chaos);
+                : rewards.Match(name, qty, RunePanel::Symbols(PanelUi(), row), price.found, price.chaos);
 
             if (m_ShowRuneshapePrices && price.found) {
                 float total = GetDisplayValue(price, m_DisplayCurrency) * qty;
@@ -3291,7 +3262,7 @@ private:
     void DrawRuneshapeOverlay() {
         if (m_RuneshapeRows.empty()) return;
         // Asked on every frame: the rows of the last scan must vanish at once when the panel closes.
-        if (m_RuneshapeWindowAddr && !ctx()->Ui.IsVisible(m_RuneshapeWindowAddr)) return;
+        if (!RuneshapePanelOpen()) return;
 
         // The clip chain's rects and the visible rows' label rects in one batched call (the
         // host walks each element's parents once for all of them).
@@ -3664,11 +3635,9 @@ private:
     static constexpr int kIconRetriesPerFrame = 32;
     static constexpr double kIconRetryBudgetMs = 2.0;
     static constexpr auto kSafetyFlushInterval = std::chrono::milliseconds(NINJA_PRICER_SAFETY_FLUSH_MS);
-    // The Runeshape panel search: elements per frame and in all (RuneshapeWalk).
+    // The Runeshape panel search: elements and time per frame.
     static constexpr int kUiWalkNodesPerFrame = 1000;
     static constexpr double kUiWalkBudgetMs = 4.0;
-    static constexpr int kTitleWalkNodes = 40000;
-    static constexpr int kRecipeWalkNodes = 8000;
 
     uint64_t m_FrameIndex = 0;   // DrawUI calls
     std::chrono::steady_clock::time_point m_FrameNow{};   // when this DrawUI began
@@ -3789,9 +3758,12 @@ private:
 
     // ---- Runeshape Combinations panel ---- The list of recipe rows of the open panel; 0: not found
     // (FindRuneshapeRowList).
-    uintptr_t m_RuneshapeListAddr = 0;
-    uintptr_t m_RuneshapeWindowAddr = 0;   // the panel's window: its own visible bit says open or closed
-    RuneshapeWalk m_RsWalk;                // the panel search in progress (FindRuneshapeRowList)
+    RunePanel::Ui m_RsUi;
+    RunePanel::Panel m_RsPanel;            // as last found; open or not: RuneshapePanelOpen
+    RunePanel::Search m_RsSearch;          // the search in progress (FindRuneshapeRowList)
+    int m_RsPanelMode = -1, m_RsSearchMode = -1;   // the interface they belong to (GamepadState::ControllerUi)
+    bool m_RsReported = false;
+    struct { bool done = false, title = false, list = false; int mode = -1, elements = 0; } m_RsFindings;   // for the Debug tab
     // The list and its ancestors up to the window (at most 8), taken with the rows (ScanRuneshapeRows): the
     // draw clips to their intersection.
     std::vector<uintptr_t> m_RuneshapeClipChain;
@@ -3837,6 +3809,6 @@ extern "C" PLUGIN_API void DestroyPlugin(PluginSDK::Plugin* plugin) {
 POEFIXER_PLUGIN_INFO(
     "MarketPricer",
     "Market Pricer",
-    "0.1.6",
+    "0.1.7",
     "Shinoyami",
     "Shows prices on dropped items, in the inventory, the stash, the Ritual window, shops and Expedition rewards, and looks up rares on the trade site by itself.")

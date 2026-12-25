@@ -4,6 +4,7 @@
 // Tests of the market engine, offline. Usage: tests <stats.json> <fetch answer.json> <bases.txt> <items.json>
 #include "../market/Service.h"
 #include "../market/Sockets.h"
+#include "../RunePanel.h"
 #include <cstdio>
 #include <iostream>
 using namespace Market;
@@ -152,6 +153,33 @@ int main(int argc, char** argv) try {
       i.rarity = Rarity::Magic; CHECK(needs(BuildSearch(i, "armour.boots", t, x).body) == 65); i.requiredLevel = 0; CHECK(needs(BuildSearch(i, "armour.boots", t, x).body) == 0);
       x.rareLevel = true; Item tab; tab.base = "Breach Tablet"; tab.rarity = Rarity::Rare; tab.itemLevel = 80; tab.requiredLevel = 60; tab.stats = { S("base_item_found_rarity_+%", "18% increased Rarity of Items found", 18) }; { const Search a = BuildSearch(tab, "map.tablet", t, x); CHECK(level(a.body) == 0 && needs(a.body) == 0); }
       tab.base = "Emerald"; { const Search a = BuildSearch(tab, "jewel", t, x); CHECK(level(a.body) == 80 && needs(a.body) == 60); } }
+    // The Runeshape panel, in made-up trees of both interfaces
+    { struct Node { uintptr_t up = 0; std::vector<uintptr_t> down; std::string text; bool shown = true; float w = 300, h = 30; };
+      std::vector<Node> n; const auto add = [&](uintptr_t up, std::string text = {}, float w = 300, float h = 30) { n.push_back({ up, {}, std::move(text), true, w, h }); const uintptr_t e = n.size() - 1; if (up) n[up].down.push_back(e); return e; };
+      const RunePanel::Ui ui{ [&](uintptr_t e) { return n[e].down; }, [&](uintptr_t e) { return n[e].up; }, [&](uintptr_t e) { return n[e].text; }, [&](uintptr_t e) { return n[e].shown; }, [&](uintptr_t e, float& w, float& h) { w = n[e].w; h = n[e].h; return true; } };
+      const RunePanel::Texts texts{ { "Runeshape Combinations" }, { "{0}x {1}" } };
+      const auto search = [&](std::vector<uintptr_t> roots, bool untitled = false) { RunePanel::Search f; f.Start(std::move(roots), texts, untitled); for (int i = 0; f.Active() && i < 1000; ++i) { int left = 1000; f.Step(ui, [&] { return left-- > 0; }); } CHECK(!f.Active()); return f; };
+      using Found = RunePanel::Search::State;
+      struct Made { uintptr_t window = 0, list = 0, row = 0; };
+      // shape 0: symbols and label right in the row; 1: each in a holder, larger symbols; 2, 3: all in one holder of the row
+      const auto panel = [&](uintptr_t up, int shape, bool titled = true) { Made m; m.window = add(up, "", 900, 900); const uintptr_t head = add(m.window); if (titled) add(head, "Runeshape Combinations"); add(head, "", 40, 40); add(head, "Search unlocked Recipes");
+          const uintptr_t body = add(m.window), pool = add(body); for (const char* t2 : { "2x Bonus Orb", "Bonus Reward" }) add(add(pool), t2); m.list = add(add(body));
+          for (int i = 0; i < 300; ++i) { const uintptr_t row = add(m.list); if (!i) m.row = row; const uintptr_t in = shape >= 2 ? add(row) : row, icons = shape == 1 ? add(in) : in; for (int k = 0; k < 3; ++k) add(icons, "", shape % 3 ? 96.f : 50.f, shape % 3 ? 96.f : 50.f); add(shape == 1 ? add(in) : in, i == 1 ? "Unique Belt" : std::to_string(i % 9 + 1) + "x Orb of Augmentation"); }
+          return m; };
+      const auto crowd = [&](uintptr_t up, int count) { for (int i = 0; i < count; ++i) { const uintptr_t box = add(up); for (int k = 0; k < 9; ++k) add(box, k == 3 ? "some text" : "", 50, 50); } };
+      const auto fresh = [&] { n.assign(1, {}); return add(0); };
+      { const uintptr_t root = fresh(); crowd(add(root), 300); const Made m = panel(root, 0); const auto f = search({ root }); CHECK(f.Now() == Found::Found && f.Found().list == m.list); CHECK(f.Found().gates == std::vector<uintptr_t>{ m.window });
+        CHECK(RunePanel::Symbols(ui, m.row) == 3 && ui.text(RunePanel::Label(ui, m.row, texts)) == "1x Orb of Augmentation");
+        n[m.window].shown = false; CHECK(search({ root }).Now() == Found::NotFound); CHECK(search({ root }, true).Now() == Found::NotFound); }   // closed
+      for (int shape = 0; shape < 4; ++shape) for (const bool before : { true, false }) {   // deep in one crowded layer
+        const uintptr_t root = fresh(), layer = add(root); if (before) crowd(layer, 2500); const uintptr_t panels = add(add(layer)); const Made m = panel(panels, shape); if (!before) crowd(layer, 2500); crowd(panels, 20);
+        const auto f = search({ root }); CHECK(f.Now() == Found::Found && f.Found().window == m.window); const uintptr_t list = f.Found().list;
+        CHECK(list == m.list); CHECK(f.Found().gates.size() == 4 && f.Found().gates.back() == layer);
+        CHECK(RunePanel::Symbols(ui, m.row) == 3 && ui.text(RunePanel::Label(ui, m.row, texts)) == "1x Orb of Augmentation"); }
+      { const uintptr_t root = fresh(), win = add(root); add(win, "Runeshape Combinations"); const uintptr_t list = add(add(win)), row = add(list); for (int k = 0; k < 4; ++k) add(row, "", 50, 50); add(row, "3x Exalted Orb"); CHECK(search({ root }).Found().list == list); }   // a single recipe
+      { const uintptr_t mouse = fresh(); crowd(mouse, 50); const uintptr_t pad = add(0), layer = add(pad); const Made m = panel(layer, 1); CHECK(search({ mouse }).Now() == Found::NotFound); const auto f = search({ 0, mouse, mouse, pad }); CHECK(f.Now() == Found::Found && f.Found().list == m.list); }   // the other tree
+      { const uintptr_t root = fresh(); const Made m = panel(add(root), 1, false); CHECK(search({ root }).Now() == Found::NotFound); const auto f = search({ root }, true); CHECK(f.Now() == Found::Found && f.Found().list == m.list); }   // another title
+      { const uintptr_t root = fresh(); const uintptr_t w2 = add(root); add(w2, "Runeshape Combinations"); add(w2, "3x Orb of Augmentation"); const auto f = search({ root }, true); CHECK(f.Now() == Found::NotFound && f.Title()); } }   // no recipes yet
     // Rune sockets read from an item: only when everything checks out
     { std::map<uintptr_t, std::vector<uint8_t>> memory;
       const auto put = [&](uintptr_t at, size_t offset, auto value) { auto& m = memory[at]; if (m.size() < offset + sizeof(value)) m.resize(offset + sizeof(value)); std::memcpy(m.data() + offset, &value, sizeof(value)); };
