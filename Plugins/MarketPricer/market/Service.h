@@ -1,0 +1,533 @@
+// The background price checker: a queue of items, one worker, one trade search at a time.
+//
+// The drawing thread calls Look() for what it shows and gets an answer at once: the price, "waiting", or
+// nothing. The worker takes the most useful item of the queue, waits as long as the site's limits ask, and
+// keeps every price in a file per league.
+#pragma once
+
+#include "Core.h"
+#include "Http.h"
+
+#include <atomic>
+#include <chrono>
+#include <condition_variable>
+#include <ctime>
+#include <filesystem>
+#include <functional>
+#include <memory>
+#include <mutex>
+#include <thread>
+#include <tuple>
+
+namespace Market {
+
+// Where an item is seen; the lower, the sooner it is searched.
+enum class Place : int { Ritual = 0, Shop = 1, Expedition = 2, Inventory = 3, Ground = 4, Stash = 5 };
+
+struct Settings {
+    std::string league;          // "" = the current softcore league
+    int  hours = 48;             // a price is searched again after this
+    int  gap = 2;                // seconds between two items at least
+    int  share = 80;             // percent of the site's limits this plugin may use
+    bool enabled = true;
+    SearchOptions search;
+};
+
+struct Status {
+    size_t waiting = 0, prices = 0;
+    int64_t nextIn = 0;          // seconds until the next search may start
+    int searches = 0;            // since the start
+    bool ready = false;          // the site's tables are loaded
+    std::string league, problem, current;
+    std::vector<std::string> leagues;
+};
+
+inline std::string UrlEncode(const std::string& s) {
+    std::string out;
+    for (const unsigned char c : s) {
+        if (std::isalnum(c) || c == '-' || c == '_' || c == '.' || c == '~') out += static_cast<char>(c);
+        else { char b[4]; std::snprintf(b, sizeof(b), "%%%02X", c); out += b; }
+    }
+    return out;
+}
+
+inline std::optional<std::string> ReadWhole(const std::filesystem::path& p) {
+    std::ifstream f(p, std::ios::binary);
+    if (!f) return std::nullopt;
+    return std::string(std::istreambuf_iterator<char>(f), std::istreambuf_iterator<char>());
+}
+// Whole or not at all: a crash while writing leaves the old file.
+inline bool WriteWhole(const std::filesystem::path& p, const std::string& text) {
+    std::error_code ec;
+    std::filesystem::create_directories(p.parent_path(), ec);
+    std::filesystem::path part = p;
+    part += L".tmp";
+    {
+        std::ofstream f(part, std::ios::binary | std::ios::trunc);
+        if (!f || !f.write(text.data(), static_cast<std::streamsize>(text.size())) || !f.flush()) return false;
+    }
+    return MoveFileExW(part.c_str(), p.c_str(), MOVEFILE_REPLACE_EXISTING | MOVEFILE_WRITE_THROUGH) != 0;
+}
+
+class Service {
+public:
+    using Send = std::function<Answer(const std::string& path, const std::string& body)>;
+    using Clock = std::function<int64_t()>;
+
+    // `send` and `clock` are replaced in the tests.
+    Service(std::filesystem::path folder, std::filesystem::path bases, Send send = {}, Clock clock = {})
+        : m_folder(std::move(folder)), m_send(std::move(send)), m_clock(std::move(clock)) {
+        std::ifstream in(bases);
+        m_bases.Load(in);
+        if (const auto saved = ReadWhole(m_folder / "limits.json")) {
+            const json j = json::parse(*saved, nullptr, false);
+            if (j.is_object()) {
+                if (j.contains("search")) m_searchLimit.Load(j["search"], Now());
+                if (j.contains("fetch")) m_fetchLimit.Load(j["fetch"], Now());
+            }
+        }
+    }
+    ~Service() { Stop(); }
+    Service(const Service&) = delete;
+    Service& operator=(const Service&) = delete;
+
+    void Start() {
+        if (m_thread.joinable()) return;
+        ResetEvent(m_stop);
+        m_quit = false;
+        m_thread = std::thread([this] { Loop(); });
+    }
+    void Stop() {
+        {
+            std::lock_guard lock(m_mutex);
+            m_quit = true;
+        }
+        SetEvent(m_stop);
+        m_wake.notify_all();
+        if (m_thread.joinable()) m_thread.join();
+        SaveAll(true);
+    }
+
+    void Configure(const Settings& s) {
+        {
+            std::lock_guard lock(m_mutex);
+            m_settings = s;
+            m_weak.clear();   // judged by the settings before
+        }
+        m_wake.notify_all();
+    }
+    // Chaos value of the site's currency codes, from the program's prices.
+    void SetRates(std::map<std::string, double> chaosOf) {
+        std::lock_guard lock(m_mutex);
+        m_rates = std::move(chaosOf);
+    }
+    bool KnowsBases() const { return m_bases.Size() > 0; }
+    std::string Category(const std::string& base) const { return m_bases.Category(base); }   // never changes after the start
+
+    // The price of an item on the screen. Queues it when it has none or an old one: the old one shows meanwhile.
+    Price Look(uint64_t key, const std::shared_ptr<const Item>& item, Place place) {
+        const int64_t now = Now();
+        std::lock_guard lock(m_mutex);
+        const Price* known = m_cache.Find(key);
+        if (known && !Cache::Stale(*known, now, m_settings.hours)) return *known;
+        if (m_weak.contains(key)) return { State::Weak };
+        if (item && m_settings.enabled) {
+            auto it = m_queue.find(key);
+            if (it == m_queue.end() && m_queue.size() < 1500) {
+                it = m_queue.emplace(key, Job{ item }).first;
+                it->second.since = now;
+                m_wake.notify_one();
+            }
+            if (it != m_queue.end()) {
+                if (now - it->second.seen > 5 || place < it->second.place) it->second.place = place;
+                it->second.seen = now;
+                if (!known) return { State::Waiting };
+            }
+        }
+        return known ? *known : Price{};
+    }
+    // Searched again when it is seen next.
+    void Forget() {
+        std::lock_guard lock(m_mutex);
+        m_cache.Clear();
+        m_weak.clear();
+        m_queue.clear();
+        m_dirty = true;
+        ++m_revision;
+    }
+    void ClearQueue() {
+        std::lock_guard lock(m_mutex);
+        m_queue.clear();
+    }
+    uint64_t Revision() const { std::lock_guard lock(m_mutex); return m_revision; }
+
+    Status GetStatus() const {
+        const int64_t now = Now();
+        std::lock_guard lock(m_mutex);
+        Status s;
+        s.waiting = m_queue.size();
+        s.prices = m_cache.Size();
+        s.nextIn = (std::max<int64_t>)(0, m_nextAt - now);
+        s.searches = m_searches;
+        s.ready = m_table.Loaded();
+        s.league = m_league;
+        s.leagues = m_leagues;
+        s.problem = m_problem;
+        s.current = m_current;
+        return s;
+    }
+
+    // One piece of work, at most one search with its listings. Returns the seconds to wait before the next.
+    int64_t Step() {
+        const int64_t now = Now();
+        Settings set;
+        std::map<std::string, double> rates;
+        {
+            std::lock_guard lock(m_mutex);
+            set = m_settings;
+            rates = m_rates;
+        }
+        m_searchLimit.SetShare(set.share);
+        m_fetchLimit.SetShare(set.share);
+        if (!set.enabled) return Next(now, 5);
+        if (const int64_t wait = Prepare(set, now)) return Next(now, wait);
+        {
+            std::lock_guard lock(m_mutex);
+            // Dropped items picked up or left behind long ago are nobody's question any more.
+            std::erase_if(m_queue, [&](const auto& e) { return now - e.second.seen > (e.second.place == Place::Ground ? 60 : 3600); });
+            if (m_queue.empty()) { m_problem.clear(); m_nextAt = 0; return 1; }
+        }
+        if (rates.empty()) return Next(now, 2);   // no prices of the currencies yet
+        if (now < m_pauseUntil) return Next(now, m_pauseUntil - now);
+        if (const int64_t wait = (std::max)({ m_searchLimit.WaitSeconds(now), m_fetchLimit.WaitSeconds(now), m_last + set.gap - now }); wait > 0)
+            return Next(now, wait);
+
+        uint64_t key = 0;
+        Job job;
+        if (!Pick(now, key, job)) return Next(now, 1);
+        const bool known = m_types.Knows(*job.item);
+        const Search search = !known ? Search{ {}, {}, true } : BuildSearch(*job.item, m_bases.Category(job.item->base), m_table, set.search);
+        if (search.weak) {
+            std::lock_guard lock(m_mutex);
+            m_weak.insert(key);
+            m_queue.erase(key);
+            ++m_revision;
+            return 0;   // cost no request
+        }
+        const size_t stage = (std::min)(static_cast<size_t>(job.stage), search.wider.size());
+        {
+            std::lock_guard lock(m_mutex);
+            m_current = Label(*job.item);
+        }
+        Run(key, job, stage ? search.wider[stage - 1] : search.body, stage < search.wider.size(), rates);
+        {
+            std::lock_guard lock(m_mutex);
+            m_current.clear();
+        }
+        m_last = Now();
+        SaveAll(false);
+        return Next(m_last, 0);
+    }
+
+    static std::string Label(const Item& i) { return i.name.empty() || i.name == i.base ? i.base : i.name + ", " + i.base; }
+
+private:
+    struct Job {
+        std::shared_ptr<const Item> item;
+        Place place = Place::Stash;
+        int64_t seen = 0, since = 0;
+        int stage = 0;        // how many searches found nothing: the next is that much wider
+        int failures = 0;
+        int promise = -1;
+    };
+
+    int64_t Now() const { return m_clock ? m_clock() : static_cast<int64_t>(std::time(nullptr)); }
+    int64_t Next(int64_t now, int64_t wait) {
+        std::lock_guard lock(m_mutex);
+        m_nextAt = now + wait;
+        return wait;
+    }
+
+    void Loop() {
+        if (!m_send) {
+            m_http = std::make_unique<Http>(L"www.pathofexile.com", m_stop);
+            m_send = [this](const std::string& path, const std::string& body) { return m_http->Ask(path, body); };
+            m_ownSend = true;
+        }
+        std::unique_lock lock(m_mutex);
+        while (!m_quit) {
+            lock.unlock();
+            const int64_t wait = Step();
+            lock.lock();
+            if (m_quit) break;
+            // At most 5 s at a time: a change of the settings must not wait for the site.
+            if (wait > 0) m_wake.wait_for(lock, std::chrono::seconds((std::min<int64_t>)(wait, 5)), [this] { return m_quit.load(); });
+        }
+        lock.unlock();
+        if (m_ownSend) { m_send = {}; m_ownSend = false; }
+        m_http.reset();
+    }
+
+    // The site's stat list and leagues, and the prices of the league. 0 when all is there.
+    int64_t Prepare(const Settings& set, int64_t now) {
+        // A list of the site: from the file while it is a day old at most, else loaded anew; an old one is better
+        // than none.
+        const auto list = [&](SiteList& l, bool loaded, auto&& load) -> int64_t {
+            if (loaded && now < l.until) return 0;
+            const auto file = m_folder / (std::string(l.name) + ".json"), stamp = m_folder / (std::string(l.name) + ".time");
+            if (!loaded) {
+                const auto saved = ReadWhole(file), at = ReadWhole(stamp);
+                if (saved && load(*saved)) {
+                    loaded = true;
+                    l.until = (at ? std::strtoll(at->c_str(), nullptr, 10) : 0) + 86400;
+                    if (now < l.until) return 0;
+                }
+            }
+            if (now < l.retry) return loaded ? 0 : l.retry - now;
+            const Answer a = m_send(std::string("/api/trade2/data/") + l.name, "");
+            if (a.ok && a.status == 200 && load(a.body)) {
+                WriteWhole(file, a.body);
+                WriteWhole(stamp, std::to_string(now));
+                l.until = now + 86400;
+                l.tries = 0;
+                return 0;
+            }
+            l.retry = now + Backoff(l.tries++, a);
+            if (loaded) return 0;
+            Problem("The trade site's item data could not be loaded", a);
+            return l.retry - now;
+        };
+        if (const int64_t wait = list(m_statList, m_table.Loaded(), [this](const std::string& t) { return LoadTable(t); })) return wait;
+        if (const int64_t wait = list(m_typeList, m_types.Loaded(), [this](const std::string& t) { return LoadTypes(t); })) return wait;
+        if (now >= m_leaguesUntil) {
+            const Answer a = m_send("/api/trade2/data/leagues", "");
+            std::vector<std::string> found;
+            const json j = a.ok && a.status == 200 ? json::parse(a.body, nullptr, false) : json();
+            if (j.is_object() && j.contains("result") && j["result"].is_array())
+                for (const json& l : j["result"])
+                    if (l.is_object() && l.value("realm", json("")) == json("poe2") && l.contains("id") && l["id"].is_string()) found.push_back(l["id"]);
+            m_leaguesUntil = now + (found.empty() ? Backoff(m_leagueTries++, a) : 3 * 3600);
+            if (!found.empty()) {
+                m_leagueTries = 0;
+                std::lock_guard lock(m_mutex);
+                m_leagues = std::move(found);
+            } else if (m_league.empty() && set.league.empty()) {
+                Problem("The leagues could not be loaded", a);
+            }
+        }
+        std::string league = set.league;
+        {
+            std::lock_guard lock(m_mutex);
+            if (!m_leagues.empty() && std::find(m_leagues.begin(), m_leagues.end(), league) == m_leagues.end()) league = m_leagues.front();
+        }
+        if (league.empty()) return (std::max<int64_t>)(1, m_leaguesUntil - now);
+        if (league != m_league) {
+            SaveAll(true);
+            const auto saved = ReadWhole(CacheFile(league));
+            std::lock_guard lock(m_mutex);
+            m_league = league;
+            m_cache.Clear();
+            if (saved) m_cache.Load(*saved, league);
+            m_cache.Prune(now);
+            m_queue.clear();
+            ++m_revision;
+        }
+        return 0;
+    }
+
+    bool LoadTypes(const std::string& body) {
+        TypeTable t;
+        if (!t.Load(body)) return false;
+        std::lock_guard lock(m_mutex);
+        m_types = std::move(t);
+        m_weak.clear();
+        return true;
+    }
+    bool LoadTable(const std::string& body) {
+        StatTable t;
+        if (!t.Load(body)) return false;
+        std::lock_guard lock(m_mutex);
+        m_table = std::move(t);
+        m_weak.clear();
+        return true;
+    }
+
+    // The most useful item: what is on the screen first, then its place, then how good it looks.
+    bool Pick(int64_t now, uint64_t& key, Job& job) {
+        std::lock_guard lock(m_mutex);
+        const auto rank = [&](Job& j) {
+            if (j.promise < 0) j.promise = Promise(*j.item, m_table);
+            return std::tuple{ now - j.seen > 5, static_cast<int>(j.place), j.failures, -j.stage, -j.promise, j.since };
+        };
+        auto best = m_queue.end();
+        for (auto it = m_queue.begin(); it != m_queue.end(); ++it)
+            if (best == m_queue.end() || rank(it->second) < rank(best->second)) best = it;
+        if (best == m_queue.end()) return false;
+        key = best->first;
+        job = best->second;
+        return true;
+    }
+
+    void Run(uint64_t key, const Job& job, const std::string& body, bool canRelax, const std::map<std::string, double>& rates) {
+        const std::string league = m_league;
+        m_searchLimit.Sent(Now());
+        const Answer a = m_send("/api/trade2/search/poe2/" + UrlEncode(league), body);
+        Limits(m_searchLimit, a);
+        {
+            std::lock_guard lock(m_mutex);
+            ++m_searches;
+        }
+        if (a.ok && a.status == 400) {
+            // The site does not take this search (a stat it does not know): asking again changes nothing.
+            if (canRelax) { Stage(key); return; }
+            return Finish(key, job, { State::NoListings });
+        }
+        const json j = a.ok && a.status == 200 ? json::parse(a.body, nullptr, false) : json();
+        if (!j.is_object() || !j.contains("result") || !j["result"].is_array() || !j.contains("id") || !j["id"].is_string())
+            return Failed(key, a);
+        std::string ids;
+        int n = 0;
+        for (const json& id : j["result"]) {
+            if (!id.is_string() || n == 10) continue;
+            ids += (n++ ? "," : "") + UrlEncode(id.get<std::string>());
+        }
+        if (!n) {
+            m_errors = 0;
+            if (canRelax) { Stage(key); return; }
+            return Finish(key, job, { State::NoListings });
+        }
+        m_fetchLimit.Sent(Now());
+        const Answer f = m_send("/api/trade2/fetch/" + ids + "?query=" + UrlEncode(j["id"].get<std::string>()) + "&realm=poe2", "");
+        Limits(m_fetchLimit, f);
+        const json r = f.ok && f.status == 200 ? json::parse(f.body, nullptr, false) : json();
+        if (!r.is_object() || !r.contains("result") || !r["result"].is_array()) return Failed(key, f);
+        std::vector<Listing> listings;
+        for (const json& e : r["result"]) {
+            if (!e.is_object() || !e.contains("listing") || !e["listing"].is_object()) continue;
+            const json& l = e["listing"];
+            if (!l.contains("price") || !l["price"].is_object()) continue;
+            const json& p = l["price"];
+            if (!p.contains("amount") || !p["amount"].is_number() || !p.contains("currency") || !p["currency"].is_string()) continue;
+            Listing one{ p["amount"], p["currency"], {} };
+            if (l.contains("account") && l["account"].is_object() && l["account"].contains("name") && l["account"]["name"].is_string())
+                one.account = l["account"]["name"];
+            listings.push_back(std::move(one));
+        }
+        m_errors = 0;
+        const auto e = EstimatePrice(listings, rates);
+        if (!e) return Finish(key, job, { State::NoListings });
+        Price price{ State::Priced, e->chaos, e->low, e->high, e->sellers, e->sure && job.stage == 0, job.stage > 0 };
+        Finish(key, job, price);
+    }
+
+    void Finish(uint64_t key, const Job& job, Price p) {
+        p.time = Now();
+        p.label = Label(*job.item);
+        std::lock_guard lock(m_mutex);
+        m_problem.clear();
+        m_cache.Put(key, std::move(p));
+        m_queue.erase(key);
+        m_dirty = true;
+        ++m_revision;
+    }
+    void Stage(uint64_t key) {
+        std::lock_guard lock(m_mutex);
+        if (const auto it = m_queue.find(key); it != m_queue.end()) ++it->second.stage;
+    }
+    void Failed(uint64_t key, const Answer& a) {
+        if (m_quit) return;
+        if (a.status != 429) m_pauseUntil = Now() + Backoff(m_errors++, a);
+        Problem(a.status == 429 ? "The trade site asks to wait" : "The trade site did not answer", a);
+        std::lock_guard lock(m_mutex);
+        const auto it = m_queue.find(key);
+        if (it != m_queue.end() && a.status != 429 && ++it->second.failures >= 5) m_queue.erase(it);
+    }
+    static int64_t Backoff(int tries, const Answer& a) {
+        const int64_t after = std::strtoll(a.Header("retry-after").c_str(), nullptr, 10);
+        return std::clamp<int64_t>((std::max)(after, int64_t{ 15 } << (std::min)(tries, 5)), 15, 3600);
+    }
+    void Limits(Limiter& limit, const Answer& a) {
+        const int64_t now = Now();
+        std::stringstream rules(a.Header("x-rate-limit-rules"));
+        std::string limits, states;
+        for (std::string r; std::getline(rules, r, ',');) {
+            for (char& c : r) c = static_cast<char>(std::tolower(static_cast<unsigned char>(c)));
+            std::erase(r, ' ');
+            const std::string l = a.Header("x-rate-limit-" + r), s = a.Header("x-rate-limit-" + r + "-state");
+            if (!l.empty()) limits += (limits.empty() ? "" : ",") + l;
+            if (!s.empty()) states += (states.empty() ? "" : ",") + s;
+        }
+        if (!limits.empty()) limit.Update(limits, states, now);
+        if (a.status == 429) {
+            const int64_t after = std::strtoll(a.Header("retry-after").c_str(), nullptr, 10);
+            limit.Block(now, after > 0 ? after + 1 : 60);
+        }
+    }
+    void Problem(const std::string& text, const Answer& a) {
+        std::lock_guard lock(m_mutex);
+        m_problem = a.status ? text + " (" + std::to_string(a.status) + ")" : text;
+    }
+
+    std::filesystem::path CacheFile(const std::string& league) const {
+        std::string name = league;
+        for (char& c : name) if (!std::isalnum(static_cast<unsigned char>(c)) || static_cast<unsigned char>(c) > 127) c = '_';
+        char h[16];
+        std::snprintf(h, sizeof(h), "_%08x", Murmur2(league.data(), league.size(), 1));
+        return m_folder / ("prices_" + name + h + ".json");
+    }
+    void SaveAll(bool force) {
+        const int64_t now = Now();
+        std::string prices, league;
+        {
+            std::lock_guard lock(m_mutex);
+            if (!force && now - m_saved < 30) return;
+            m_saved = now;
+            if (m_dirty && !m_league.empty()) {
+                league = m_league;
+                prices = m_cache.Save(m_league);
+                m_dirty = false;
+            }
+        }
+        if (!prices.empty() && !WriteWhole(CacheFile(league), prices)) {
+            std::lock_guard lock(m_mutex);
+            m_dirty = true;
+        }
+        WriteWhole(m_folder / "limits.json", json{ { "search", m_searchLimit.Save() }, { "fetch", m_fetchLimit.Save() } }.dump());
+    }
+
+    std::filesystem::path m_folder;
+    Send m_send;
+    Clock m_clock;
+    bool m_ownSend = false;
+    BaseTable m_bases;
+    HANDLE m_stop = CreateEventW(nullptr, TRUE, FALSE, nullptr);
+    std::unique_ptr<Http> m_http;
+    std::thread m_thread;
+
+    mutable std::mutex m_mutex;   // what both threads touch, down to the blank line
+    std::condition_variable m_wake;
+    std::atomic<bool> m_quit = false;
+    Settings m_settings;
+    std::map<std::string, double> m_rates;
+    std::unordered_map<uint64_t, Job> m_queue;
+    std::unordered_set<uint64_t> m_weak;   // judged by the current rules only, so never saved
+    Cache m_cache;
+    StatTable m_table;
+    TypeTable m_types;
+    std::vector<std::string> m_leagues;
+    std::string m_league, m_problem, m_current;
+    uint64_t m_revision = 1;
+    int64_t m_nextAt = 0, m_saved = 0;
+    int m_searches = 0;
+    bool m_dirty = false;
+
+    // The worker's own.
+    Limiter m_searchLimit{ { { 5, 10 }, { 15, 60 }, { 30, 300 }, { 600, 21600 } } };
+    Limiter m_fetchLimit{ { { 12, 4 }, { 16, 12 }, { 50, 300 }, { 1000, 21600 } } };
+    struct SiteList { const char* name; int64_t until = 0, retry = 0; int tries = 0; };
+    SiteList m_statList{ "stats" }, m_typeList{ "items" };
+    int64_t m_last = 0, m_pauseUntil = 0, m_leaguesUntil = 0;
+    int m_errors = 0, m_leagueTries = 0;
+};
+
+}  // namespace Market

@@ -1,0 +1,658 @@
+// The market engine without the game and the network: what an item is, the trade search for it, the price
+// from the listings, the request limits and the price cache. Everything here is covered by tests/.
+#pragma once
+
+#include <algorithm>
+#include <array>
+#include <cctype>
+#include <cmath>
+#include <cstdint>
+#include <cstdio>
+#include <cstdlib>
+#include <deque>
+#include <fstream>
+#include <map>
+#include <optional>
+#include <sstream>
+#include <string>
+#include <string_view>
+#include <unordered_map>
+#include <unordered_set>
+#include <vector>
+
+#include <nlohmann/json.hpp>
+
+namespace Market {
+
+using nlohmann::json;
+
+// ---- Trade stat ids ---------------------------------------------------------------------------------
+// The trade site names a stat "explicit.stat_<n>", n being two rounds of MurmurHash2 over the game's own stat
+// keys. An item's stat key therefore gives the id directly, in every game language.
+inline uint32_t Murmur2(const void* data, size_t len, uint32_t seed) {
+    constexpr uint32_t m = 0x5bd1e995;
+    const auto* p = static_cast<const unsigned char*>(data);
+    uint32_t h = seed ^ static_cast<uint32_t>(len);
+    for (; len >= 4; p += 4, len -= 4) {
+        uint32_t k = p[0] | (p[1] << 8) | (p[2] << 16) | (static_cast<uint32_t>(p[3]) << 24);
+        k *= m; k ^= k >> 24; k *= m;
+        h *= m; h ^= k;
+    }
+    if (len >= 3) h ^= static_cast<uint32_t>(p[2]) << 16;
+    if (len >= 2) h ^= static_cast<uint32_t>(p[1]) << 8;
+    if (len >= 1) { h ^= p[0]; h *= m; }
+    h ^= h >> 13; h *= m; h ^= h >> 15;
+    return h;
+}
+
+inline uint32_t StatHash(const std::vector<std::string>& keys) {
+    std::string packed;
+    for (const std::string& key : keys) {
+        const uint32_t h = Murmur2(key.data(), key.size(), 0xC58F1A7Bu);
+        for (int i = 0; i < 4; ++i) packed.push_back(static_cast<char>((h >> (8 * i)) & 0xFF));
+    }
+    return Murmur2(packed.data(), packed.size(), 0x02312233u);
+}
+
+// ---- Text -------------------------------------------------------------------------------------------
+inline bool Has(std::string_view text, std::string_view part) { return text.find(part) != std::string_view::npos; }
+
+// "[ItemRarity|Rarity of Items]" -> "Rarity of Items", "[Fire]" -> "Fire".
+inline std::string StripMarkup(std::string_view s) {
+    std::string out;
+    for (size_t i = 0; i < s.size(); ++i) {
+        if (s[i] != '[') { out += s[i]; continue; }
+        const size_t end = s.find(']', i);
+        if (end == std::string_view::npos) { out += s[i]; continue; }
+        const std::string_view inner = s.substr(i + 1, end - i - 1);
+        const size_t bar = inner.rfind('|');
+        out += bar == std::string_view::npos ? inner : inner.substr(bar + 1);
+        i = end;
+    }
+    return out;
+}
+
+// "+74 to maximum Life" -> "# to maximum Life" and { 74 }.
+inline std::string Template(std::string_view raw, std::vector<double>* numbers = nullptr) {
+    const std::string s = StripMarkup(raw);
+    std::string out;
+    for (size_t i = 0; i < s.size();) {
+        const auto digit = [&](size_t at) { return at < s.size() && std::isdigit(static_cast<unsigned char>(s[at])); };
+        const bool sign = (s[i] == '+' || s[i] == '-') && digit(i + 1);
+        if (!sign && !digit(i)) { out += s[i++]; continue; }
+        size_t end = i + (sign ? 1 : 0);
+        while (digit(end)) ++end;
+        if (end < s.size() && s[end] == '.' && digit(end + 1)) { ++end; while (digit(end)) ++end; }
+        if (numbers) numbers->push_back(std::strtod(s.substr(i, end - i).c_str(), nullptr));
+        out += '#';
+        i = end;
+    }
+    return out;
+}
+
+inline std::string Replace(std::string s, std::string_view from, std::string_view to) {
+    for (size_t at = 0; (at = s.find(from, at)) != std::string::npos; at += to.size()) s.replace(at, from.size(), to);
+    return s;
+}
+
+// ---- The item ---------------------------------------------------------------------------------------
+enum class Rarity : int { Normal = 0, Magic = 1, Rare = 2, Unique = 3, Other = 4 };
+
+struct Stat {
+    std::string key;            // the game's stat key
+    std::string text;           // English text with the rolled values, "" when the host has none
+    float v0 = 0, v1 = 0;
+    bool implicit = false;
+};
+
+struct Item {
+    std::string base;           // English base type
+    std::string name;           // unique name, only for a unique
+    Rarity rarity = Rarity::Other;
+    int  itemLevel = 0;
+    bool corrupted = false, mirrored = false;
+    std::vector<Stat> stats;
+    bool crafting = false;      // a normal or magic base, priced as something to craft on
+    std::array<int, 3> defences{};   // the base's own armour, evasion and energy shield
+};
+
+// Two items with the same key are worth the same: the key holds what the item is, never where it lies. An item
+// keeps its price when it moves to the stash, and a changed item gets a new one.
+inline uint64_t ItemKey(const Item& item) {
+    std::vector<std::string> parts;
+    for (const Stat& s : item.stats) {
+        char v[64];
+        std::snprintf(v, sizeof(v), "|%.4g|%.4g|%d", s.v0, s.v1, s.implicit ? 1 : 0);
+        parts.push_back(s.key + v);
+    }
+    std::sort(parts.begin(), parts.end());
+    std::string all = item.base + '\n' + item.name + '\n' + std::to_string(static_cast<int>(item.rarity)) +
+                      (item.corrupted ? "c" : "") + (item.mirrored ? "m" : "");
+    if (item.crafting) all += "\nilvl" + std::to_string((std::min)(item.itemLevel, 82));
+    if (item.rarity != Rarity::Unique) for (const std::string& p : parts) all += '\n' + p;
+    uint64_t h = 1469598103934665603ull;
+    for (const unsigned char c : all) { h ^= c; h *= 1099511628211ull; }
+    return h ? h : 1;
+}
+
+// ---- The site's tables ------------------------------------------------------------------------------
+class StatTable {
+public:
+    struct Entry { std::string id, text; };
+
+    bool Load(const std::string& body) {
+        const json j = json::parse(body, nullptr, false);
+        if (!j.is_object() || !j.contains("result") || !j["result"].is_array()) return false;
+        std::unordered_map<std::string, std::string> text;
+        std::unordered_map<std::string, std::string> byText;
+        for (const json& group : j["result"]) {
+            if (!group.is_object() || !group.contains("entries") || !group["entries"].is_array()) continue;
+            for (const json& e : group["entries"]) {
+                if (!e.is_object() || !e.contains("id") || !e["id"].is_string() || !e.contains("text") || !e["text"].is_string()) continue;
+                const std::string id = e["id"], t = e["text"];
+                if (id.find('|') != std::string::npos) continue;   // needs an option the game does not give
+                text.emplace(id, t);
+                if (const size_t dot = id.find('.'); dot != std::string::npos)
+                    byText.emplace(id.substr(0, dot) + '\n' + Template(t), id);
+            }
+        }
+        if (text.size() < 500) return false;   // an error page or a cut file, never the real list
+        m_text = std::move(text);
+        m_byText = std::move(byText);
+        return true;
+    }
+    bool Loaded() const { return !m_text.empty(); }
+    size_t Size() const { return m_text.size(); }
+
+    std::optional<Entry> Find(const Stat& s) const {
+        std::vector<std::vector<std::string>> tries{ { s.key } };
+        for (const auto& [low, high] : { std::pair{ "minimum", "maximum" }, std::pair{ "_min_", "_max_" } })
+            if (Has(s.key, low)) tries.push_back({ s.key, Replace(s.key, low, high) });
+        for (const auto& keys : tries)
+            for (const char* group : Groups(s)) {
+                const std::string id = std::string(group) + ".stat_" + std::to_string(StatHash(keys));
+                if (const auto it = m_text.find(id); it != m_text.end()) return Entry{ id, it->second };
+            }
+        // A few stats are hashed over keys the game does not hand out: found by their English text.
+        if (s.text.empty()) return std::nullopt;
+        const std::string t = Template(s.text);
+        const bool local = s.key.rfind("local_", 0) == 0;
+        for (const std::string& want : { local ? t + " (Local)" : t, t })
+            for (const char* group : Groups(s))
+                if (const auto it = m_byText.find(std::string(group) + '\n' + want); it != m_byText.end())
+                    return Entry{ it->second, m_text.at(it->second) };
+        return std::nullopt;
+    }
+
+private:
+    static std::vector<const char*> Groups(const Stat& s) {
+        if (s.implicit) return { "implicit" };
+        return { "explicit", "desecrated", "fractured", "crafted" };
+    }
+    std::unordered_map<std::string, std::string> m_text;     // id -> text
+    std::unordered_map<std::string, std::string> m_byText;   // group + template -> id
+};
+
+// What the site can be asked for: its item list. An item it does not know is never searched.
+class TypeTable {
+public:
+    bool Load(const std::string& body) {
+        const json j = json::parse(body, nullptr, false);
+        if (!j.is_object() || !j.contains("result") || !j["result"].is_array()) return false;
+        std::unordered_set<std::string> types, names;
+        for (const json& group : j["result"]) {
+            if (!group.is_object() || !group.contains("entries") || !group["entries"].is_array()) continue;
+            // A gem is worth its level and quality, which its name does not tell.
+            if (group.value("id", json("")) == json("gem")) continue;
+            for (const json& e : group["entries"]) {
+                if (!e.is_object() || !e.contains("type") || !e["type"].is_string()) continue;
+                if (e.contains("name") && e["name"].is_string()) names.insert(e["name"].get<std::string>());
+                else types.insert(e["type"].get<std::string>());
+            }
+        }
+        if (types.size() < 500) return false;
+        m_types = std::move(types);
+        m_names = std::move(names);
+        return true;
+    }
+    bool Loaded() const { return !m_types.empty(); }
+    bool Knows(const Item& i) const { return i.rarity == Rarity::Unique ? m_names.contains(i.name) : i.rarity != Rarity::Other || m_types.contains(i.base); }
+private:
+    std::unordered_set<std::string> m_types, m_names;
+};
+
+// Base type -> trade category ("accessory.ring"), from data/bases.txt.
+class BaseTable {
+public:
+    void Load(std::istream& in) {
+        std::string line, category;
+        while (std::getline(in, line)) {
+            while (!line.empty() && (line.back() == '\r' || line.back() == ' ')) line.pop_back();
+            if (line.empty() || line[0] == '#') continue;
+            if (line[0] == '@') category = line.substr(1);
+            else if (!category.empty()) m_category[line] = category;
+        }
+    }
+    size_t Size() const { return m_category.size(); }
+    std::string Category(const std::string& base) const {
+        if (const auto it = m_category.find(base); it != m_category.end()) return it->second;
+        // An upgraded or new variant of a known base ("Runemastered Lamellar Mail"): without its first word.
+        if (const size_t space = base.find(' '); space != std::string::npos)
+            if (const auto it = m_category.find(base.substr(space + 1)); it != m_category.end()) return it->second;
+        return {};
+    }
+private:
+    std::unordered_map<std::string, std::string> m_category;
+};
+
+inline bool IsGear(std::string_view category) {
+    return category.starts_with("weapon") || category.starts_with("armour") || category.starts_with("accessory");
+}
+// Small items whose modifiers are the whole price, the magic ones too.
+inline bool IsModItem(std::string_view category) {
+    return category == "jewel" || category == "map.tablet" || category == "sanctum.relic";
+}
+
+// ---- What a modifier is worth in a search -----------------------------------------------------------
+// 4 is what an item is bought for (a listing without it is another item), 3 sets the price, 2 adds to it, 1 says
+// little, 0 is not worth asking for. By the site's text.
+inline int StatWeight(std::string_view t) {
+    static constexpr std::string_view nothing[] = { "Thorns", "Light Radius", "Stun Threshold", "Ailment", "Requirement", "per enemy killed",
+        "Enemies you kill", "Accuracy", "Stun Buildup", "Freeze Buildup", "Flask", "Charm", "Knockback", "Presence", "duration on you",
+        "Duration on you", "Life Regeneration per second", "Life per second" };
+    static constexpr std::string_view key[] = { "to Level of all", "increased Movement Speed", "to Spirit", "increased Spirit", "Rarity of Items",
+        "additional Projectile", "additional Arrow" };
+    static constexpr std::string_view best[] = { "Critical", "Attack Speed", "Cast Speed", "Skill Speed", "as Extra", "as extra", "Spell Damage",
+        "increased Physical Damage", "Elemental Damage with Attacks", "to maximum Energy Shield", "increased maximum Energy Shield", "increased Energy Shield",
+        "also applies to Elemental" };
+    static constexpr std::string_view good[] = { "maximum Life", "Resistance", "to Strength", "to Dexterity", "to Intelligence", "Attributes",
+        "maximum Mana", "Damage", "Armour", "Evasion", "Leech", "Cooldown", "Deflection", "Runic Ward", "Mana Regeneration" };
+    for (const auto n : nothing) if (Has(t, n)) return 0;
+    for (const auto k : key) if (Has(t, k)) return 4;
+    for (const auto b : best) if (Has(t, b)) return 3;
+    for (const auto g : good) if (Has(t, g)) return 2;
+    return 1;
+}
+
+// The bound a little below a roll: whole numbers stay whole, "+1 to Level" never becomes "at least 0".
+inline double Below(double value, double percent) {
+    const double size = std::fabs(value), scale = size >= 10 ? 1 : size < 2.3 ? 100 : 10;
+    const double moved = value - size * percent / 100.0;
+    if (value == std::floor(value) && size < 10) return std::floor(moved + 0.5 + 1e-9);
+    return std::floor(moved * scale + 1e-9) / scale;
+}
+
+struct Filter { std::string id; double min = 0; bool hasMin = false; int weight = 1; };
+
+struct Search {
+    std::string body;        // the request; "" when the item is not worth one
+    std::vector<std::string> wider;   // for when the one before found nothing, each wider than the last
+    bool weak = false;       // no modifier anyone pays for: not searched
+};
+
+struct SearchOptions {
+    double percentBelow = 10;       // how far below the item's rolls a listing may be
+    bool   skipWeak = true;
+    std::string status = "securable";
+};
+
+// What a search asks for besides the stats.
+struct Extra {
+    std::array<int, 3> defences{};   // at least this much armour, evasion, energy shield; 0 = any
+    bool sameBase = false;
+};
+
+inline std::string ComposeQuery(const Item& item, const std::string& category, const std::vector<Filter>& filters, int missing,
+                                const SearchOptions& o, const Extra& extra = {}) {
+    json q, f = json::object();
+    q["status"]["option"] = o.status;
+    const bool gear = IsGear(category);
+    if (item.rarity == Rarity::Unique) {
+        q["name"] = item.name;
+        if (!category.empty()) q["type"] = item.base;   // else a name in the game's language
+        f["type_filters"]["filters"]["rarity"]["option"] = "unique";
+    } else if (item.crafting) {
+        q["type"] = item.base;
+        f["type_filters"]["filters"]["rarity"]["option"] = item.rarity == Rarity::Magic ? "magic" : "normal";
+        f["type_filters"]["filters"]["ilvl"]["min"] = (std::min)(item.itemLevel, 82);
+    } else if (gear) {
+        if (extra.sameBase) q["type"] = item.base;
+        f["type_filters"]["filters"]["category"]["option"] = category;
+        f["type_filters"]["filters"]["rarity"]["option"] = "nonunique";
+        static constexpr const char* names[] = { "ar", "ev", "es" };
+        for (size_t i = 0; i < 3; ++i)
+            if (extra.defences[i] > 0) f["equipment_filters"]["filters"][names[i]]["min"] = extra.defences[i];
+    } else {
+        q["type"] = item.base;
+        if (item.rarity == Rarity::Magic && IsModItem(category)) f["type_filters"]["filters"]["rarity"]["option"] = "magic";
+        else if (item.rarity == Rarity::Rare && IsModItem(category)) f["type_filters"]["filters"]["rarity"]["option"] = "rare";
+    }
+    if (item.rarity != Rarity::Other) {
+        if (!item.corrupted) f["misc_filters"]["filters"]["corrupted"]["option"] = "false";
+        if (item.mirrored) f["misc_filters"]["filters"]["mirrored"]["option"] = "true";
+    }
+    f["trade_filters"]["filters"]["collapse"]["option"] = "true";
+    q["filters"] = f;
+
+    // `missing` of the lesser stats may be absent from a listing, never one the item is bought for: without that
+    // rule the cheapest boots "like" fast ones are all slow.
+    json all = json::array(), some = json::array();
+    for (const Filter& s : filters) {
+        json e{ { "id", s.id } };
+        if (s.hasMin) e["value"]["min"] = s.min;
+        (missing > 0 && s.weight < 4 ? some : all).push_back(std::move(e));
+    }
+    q["stats"] = json::array({ json{ { "type", "and" }, { "filters", all } } });
+    if (const int need = static_cast<int>(some.size()) - missing; need > 0)
+        q["stats"].push_back(json{ { "type", "count" }, { "filters", some }, { "value", { { "min", need } } } });
+    return json{ { "query", q }, { "sort", { { "price", "asc" } } } }.dump(-1, ' ', false, json::error_handler_t::replace);
+}
+
+// The value the trade site compares: the shown number, and the middle of "Adds # to #".
+inline std::optional<double> StatValue(const Stat& s) {
+    std::vector<double> n;
+    Template(s.text, &n);
+    if (n.empty()) return std::nullopt;
+    if (n.size() == 2 && Has(s.text, " to ") && s.v1 != 0) return (n[0] + n[1]) / 2;
+    if (n.size() != 1) return std::nullopt;
+    // "10% reduced X" is -10 of the site's "#% increased X".
+    return s.v0 < 0 && n[0] > 0 ? -n[0] : n[0];
+}
+
+inline Search BuildSearch(const Item& item, const std::string& category, const StatTable& table, const SearchOptions& o) {
+    Search out;
+    const bool gear = IsGear(category), mods = IsModItem(category);
+    if (item.rarity == Rarity::Unique || item.crafting || (!gear && !mods)) {
+        out.body = ComposeQuery(item, category, {}, 0, o);
+        return out;
+    }
+
+    struct Line { Filter f; double value = 0; };
+    std::vector<Line> lines;
+    double elemental = 0, life = 0;
+    int elementalLines = 0;
+    bool hasLife = false;
+    int score = 0;
+    // Armour pieces are bought for what they add up to: 80% more of a weak base is still little.
+    std::array<double, 3> flat{}, increased{};
+    const bool body = category.starts_with("armour") && (item.defences[0] > 0 || item.defences[1] > 0 || item.defences[2] > 0);
+    const bool weapon = category.starts_with("weapon");
+    bool physical = false;
+    for (const Stat& s : item.stats) {
+        if (s.implicit) continue;   // comes with the base: buyers look at the rolls
+        const auto e = table.Find(s);
+        if (!e) continue;
+        const std::optional<double> v = StatValue(s);
+        int w = StatWeight(e->text);
+        if (mods) w = (std::max)(w, 2);
+        if (v && *v < 0) w = 0;      // a drawback is nothing to ask for
+        if (w >= 2) score += w;
+        if (s.key.starts_with("local_")) {
+            if (weapon && Has(e->text, "Physical Damage")) physical = true;
+            if (body && v) {
+                static constexpr std::string_view kinds[] = { "Armour", "Evasion", "Energy Shield" };
+                const bool percent = e->text.starts_with("#% increased "), plain = e->text.starts_with("# to ");
+                bool any = false;
+                for (size_t i = 0; i < 3 && (percent || plain); ++i)
+                    if (Has(e->text, kinds[i])) { (percent ? increased : flat)[i] += *v; any = true; }
+                if (any) continue;
+            }
+        }
+        if (gear && v) {
+            static const std::map<std::string, int> resist = { { "#% to Fire Resistance", 1 }, { "#% to Cold Resistance", 1 },
+                { "#% to Lightning Resistance", 1 }, { "#% to all Elemental Resistances", 3 } };
+            if (const auto r = resist.find(e->text); r != resist.end()) { elemental += r->second * *v; ++elementalLines; continue; }
+            if (e->text == "# to maximum Life") { life += *v; hasLife = true; continue; }
+        }
+        if (w == 0) continue;
+        Line l;
+        l.f = { e->id, 0, v.has_value(), w };
+        l.value = v.value_or(0);
+        lines.push_back(std::move(l));
+    }
+    // Buyers ask for sums, not for the one line that gives it.
+    if (elementalLines) lines.push_back({ { "pseudo.pseudo_total_elemental_resistance", 0, true, 2 }, elemental });
+    if (hasLife) lines.push_back({ { "pseudo.pseudo_total_life", 0, true, 2 }, life });
+
+    const bool best = std::any_of(lines.begin(), lines.end(), [](const Line& l) { return l.f.weight >= 3; });
+    if (lines.empty() || (gear && o.skipWeak && !best && score < 4)) { out.weak = true; return out; }
+    // The lines that say little only when nothing better is there.
+    if (std::any_of(lines.begin(), lines.end(), [](const Line& l) { return l.f.weight >= 2; }))
+        std::erase_if(lines, [](const Line& l) { return l.f.weight < 2; });
+    std::stable_sort(lines.begin(), lines.end(), [](const Line& a, const Line& b) { return a.f.weight > b.f.weight; });
+    if (lines.size() > 6) lines.resize(6);
+
+    std::array<double, 3> total{};
+    if (body)
+        for (size_t i = 0; i < 3; ++i)
+            // The site counts every piece with 20% quality.
+            if (item.defences[i] > 0) total[i] = (item.defences[i] + flat[i]) * (1 + increased[i] / 100) * 1.2;
+    const auto compose = [&](double percent, int missing, bool sameBase) {
+        Extra extra;
+        extra.sameBase = sameBase;
+        for (size_t i = 0; i < 3; ++i) extra.defences[i] = static_cast<int>(total[i] * (100 - percent) / 100);
+        std::vector<Filter> filters;
+        for (const Line& l : lines) {
+            Filter f = l.f;
+            if (f.hasMin) f.min = Below(l.value, percent);
+            filters.push_back(std::move(f));
+        }
+        return ComposeQuery(item, category, filters, missing, o, extra);
+    };
+    const int lesser = static_cast<int>(std::count_if(lines.begin(), lines.end(), [](const Line& l) { return l.f.weight < 4; }));
+    out.body = compose(o.percentBelow, 0, physical);   // the damage of a weapon's base is not known: the same base first
+    out.wider.push_back(compose((std::max)(20.0, o.percentBelow + 10), lesser > 1 ? 1 : 0, physical));
+    if (lesser > 2) out.wider.push_back(compose((std::max)(30.0, o.percentBelow + 20), lesser / 2, false));
+    else if (physical) out.wider.push_back(compose((std::max)(20.0, o.percentBelow + 10), lesser > 1 ? 1 : 0, false));
+    return out;
+}
+
+// How worthwhile an item looks, to search the promising ones first.
+inline int Promise(const Item& item, const StatTable& table) {
+    if (item.rarity == Rarity::Unique) return 12;
+    int score = 0;
+    for (const Stat& s : item.stats)
+        if (const auto e = s.implicit ? std::nullopt : table.Find(s)) { const int w = StatWeight(e->text); score += w * w; }
+    return score;
+}
+
+// ---- The price from the listings --------------------------------------------------------------------
+struct Listing { double amount = 0; std::string currency, account; };
+
+struct Estimate {
+    float chaos = 0, low = 0, high = 0;
+    int   sellers = 0;      // counted
+    bool  sure = false;     // enough sellers who agree
+};
+
+inline std::optional<Estimate> EstimatePrice(const std::vector<Listing>& listings, const std::map<std::string, double>& chaosOf) {
+    std::map<std::string, double> cheapest;   // a seller counts once
+    int unnamed = 0;
+    for (const Listing& l : listings) {
+        const auto rate = chaosOf.find(l.currency);
+        if (rate == chaosOf.end() || !(rate->second > 0) || !(l.amount > 0)) continue;
+        const double value = l.amount * rate->second;
+        const std::string who = l.account.empty() ? "?" + std::to_string(unnamed++) : l.account;
+        const auto [it, added] = cheapest.emplace(who, value);
+        if (!added) it->second = (std::min)(it->second, value);
+    }
+    std::vector<double> p;
+    for (const auto& c : cheapest) p.push_back(c.second);
+    if (p.empty()) return std::nullopt;
+    std::sort(p.begin(), p.end());
+    // Bait: far below what the others ask.
+    if (p.size() >= 4) {
+        const double middle = p[p.size() / 2];
+        size_t bait = 0;
+        while (bait < p.size() / 3 && p[bait] < middle * 0.4) ++bait;
+        p.erase(p.begin(), p.begin() + static_cast<std::ptrdiff_t>(bait));
+    }
+    const auto at = [&](double q) {
+        const double pos = q * static_cast<double>(p.size() - 1);
+        const size_t i = static_cast<size_t>(pos);
+        return i + 1 < p.size() ? p[i] + (p[i + 1] - p[i]) * (pos - static_cast<double>(i)) : p.back();
+    };
+    Estimate e;
+    e.sellers = static_cast<int>(p.size());
+    e.low = static_cast<float>(p.front());
+    e.high = static_cast<float>(at(0.6));
+    e.chaos = static_cast<float>(at(0.25));
+    e.sure = p.size() >= 5 && e.high <= e.low * 3;
+    return e;
+}
+
+// ---- Request limits ---------------------------------------------------------------------------------
+// Keeps to the limits the site states in its answers ("5:10:60" = 5 requests in 10 s, else blocked for 60 s).
+// Times are unix seconds, so the history survives a restart.
+class Limiter {
+public:
+    struct Rule { int max, window; };
+    explicit Limiter(std::vector<Rule> rules, int share = 80) : m_rules(std::move(rules)), m_share(share) {}
+
+    void SetShare(int percent) { m_share = std::clamp(percent, 10, 100); }
+
+    int64_t WaitSeconds(int64_t now) const {
+        int64_t ready = (std::max)(now, m_blockedUntil);
+        for (const Rule& r : m_rules) {
+            const size_t allowed = Allowed(r);
+            size_t first = 0;
+            while (first < m_sent.size() && m_sent[first] + r.window < now) ++first;   // a second of reserve
+            const size_t used = m_sent.size() - first;
+            if (used >= allowed) ready = (std::max)(ready, m_sent[first + used - allowed] + r.window + 1);
+        }
+        return ready - now;
+    }
+    void Sent(int64_t now) {
+        m_sent.push_back(now);
+        Trim(now);
+    }
+    // The X-Rate-Limit-<rule> and -State values of an answer. What others on this connection used counts too.
+    void Update(const std::string& limits, const std::string& state, int64_t now) {
+        const auto l = Parse(limits), s = Parse(state);
+        if (!l.empty()) {
+            m_rules.clear();
+            for (const auto& t : l) if (t[0] > 0 && t[1] > 0) m_rules.push_back({ t[0], t[1] });
+        }
+        auto states = s;
+        std::sort(states.begin(), states.end(), [](const auto& a, const auto& b) { return a[1] < b[1]; });
+        int inner = -1;   // the next smaller window
+        for (const auto& t : states) {
+            if (t[2] > 0) Block(now, t[2]);
+            size_t mine = 0;
+            for (const int64_t at : m_sent) if (at + t[1] >= now) ++mine;
+            // What the smaller window did not show happened before it: never counted as just now.
+            for (; mine < static_cast<size_t>((std::max)(0, (std::min)(t[0], 2000))); ++mine) m_sent.push_back(now - inner - 1);
+            inner = t[1];
+        }
+        std::sort(m_sent.begin(), m_sent.end());
+        Trim(now);
+    }
+    void Block(int64_t now, int64_t seconds) { m_blockedUntil = (std::max)(m_blockedUntil, now + (std::max<int64_t>)(seconds, 1)); }
+
+    json Save() const { return { { "sent", m_sent }, { "blocked", m_blockedUntil } }; }
+    void Load(const json& j, int64_t now) {
+        if (!j.is_object()) return;
+        m_sent.clear();
+        if (j.contains("sent") && j["sent"].is_array())
+            for (const json& t : j["sent"])
+                if (t.is_number_integer() && t.get<int64_t>() <= now) m_sent.push_back(t.get<int64_t>());
+        std::sort(m_sent.begin(), m_sent.end());
+        if (j.contains("blocked") && j["blocked"].is_number_integer())
+            m_blockedUntil = (std::min)(j["blocked"].get<int64_t>(), now + 7200);   // a changed clock must not block for ever
+        Trim(now);
+    }
+
+private:
+    size_t Allowed(const Rule& r) const { return static_cast<size_t>((std::max)(1, (std::min)(r.max - 1, r.max * m_share / 100))); }
+    void Trim(int64_t now) {
+        int longest = 0;
+        for (const Rule& r : m_rules) longest = (std::max)(longest, r.window);
+        while (!m_sent.empty() && m_sent.front() + longest + 1 < now) m_sent.pop_front();
+    }
+    static std::vector<std::array<int, 3>> Parse(const std::string& text) {
+        std::vector<std::array<int, 3>> out;
+        std::stringstream in(text);
+        for (std::string part; std::getline(in, part, ',');) {
+            std::array<int, 3> t{};
+            if (std::sscanf(part.c_str(), "%d:%d:%d", &t[0], &t[1], &t[2]) == 3) out.push_back(t);
+        }
+        return out;
+    }
+    std::vector<Rule> m_rules;
+    int m_share;
+    std::deque<int64_t> m_sent;   // ascending
+    int64_t m_blockedUntil = 0;
+};
+
+// ---- The price cache --------------------------------------------------------------------------------
+enum class State : int { None = 0, Waiting = 1, Priced = 2, NoListings = 3, Weak = 4 };
+
+struct Price {
+    State   state = State::None;
+    float   chaos = 0, low = 0, high = 0;
+    int     sellers = 0;
+    bool    sure = false;
+    bool    atLeast = false;  // from a wider search: the item is better than what it was compared with
+    int64_t time = 0;         // when it was searched, unix seconds
+    std::string label;        // for the list in the settings
+};
+
+class Cache {
+public:
+    static constexpr size_t kMost = 20000;
+
+    const Price* Find(uint64_t key) const {
+        const auto it = m_prices.find(key);
+        return it == m_prices.end() ? nullptr : &it->second;
+    }
+    void Put(uint64_t key, Price p) { m_prices[key] = std::move(p); }
+    void Clear() { m_prices.clear(); }
+    size_t Size() const { return m_prices.size(); }
+
+    // Old enough to be searched again, once the item is seen. An item nobody offers is asked for sooner.
+    static bool Stale(const Price& p, int64_t now, int64_t hours) {
+        const int64_t keep = p.state == State::NoListings ? (std::min<int64_t>)(hours, 12) : hours;
+        return now - p.time >= keep * 3600 || p.time > now + 3600;
+    }
+
+    void Prune(int64_t now, int64_t days = 14) {
+        std::erase_if(m_prices, [&](const auto& e) { return now - e.second.time > days * 86400; });
+        if (m_prices.size() <= kMost) return;
+        std::vector<int64_t> times;
+        for (const auto& e : m_prices) times.push_back(e.second.time);
+        std::nth_element(times.begin(), times.end() - kMost, times.end());
+        const int64_t cut = *(times.end() - kMost);
+        std::erase_if(m_prices, [&](const auto& e) { return e.second.time < cut; });
+    }
+
+    std::string Save(const std::string& league) const {
+        json items = json::array();
+        for (const auto& [key, p] : m_prices)
+            if (p.state == State::Priced || p.state == State::NoListings)
+                items.push_back({ std::to_string(key), static_cast<int>(p.state), p.chaos, p.low, p.high, p.sellers, p.sure, p.atLeast, p.time, p.label });
+        return json{ { "version", 1 }, { "league", league }, { "items", items } }.dump(-1, ' ', false, json::error_handler_t::replace);
+    }
+    // False for a damaged file or another league's: the cache is empty then.
+    bool Load(const std::string& text, const std::string& league) {
+        m_prices.clear();
+        const json j = json::parse(text, nullptr, false);
+        if (!j.is_object() || j.value("version", json(0)) != json(1) || j.value("league", json("")) != json(league) || !j.contains("items") ||
+            !j["items"].is_array())
+            return false;
+        for (const json& e : j["items"]) {
+            if (!e.is_array() || e.size() != 10 || !e[0].is_string() || !e[1].is_number_integer() || !e[2].is_number() || !e[3].is_number() ||
+                !e[4].is_number() || !e[5].is_number_integer() || !e[6].is_boolean() || !e[7].is_boolean() || !e[8].is_number_integer() || !e[9].is_string())
+                continue;
+            const int state = e[1];
+            if (state != static_cast<int>(State::Priced) && state != static_cast<int>(State::NoListings)) continue;
+            const uint64_t key = std::strtoull(e[0].get_ref<const std::string&>().c_str(), nullptr, 10);
+            if (key) m_prices[key] = { static_cast<State>(state), e[2], e[3], e[4], e[5], e[6], e[7], e[8], e[9] };
+        }
+        return true;
+    }
+
+private:
+    std::unordered_map<uint64_t, Price> m_prices;
+};
+
+}  // namespace Market

@@ -1,70 +1,36 @@
-# NinjaPricer — Item Price Overlay Plugin
+# Market Pricer
 
-Current version: 1.1.2
-
-Requires POE2Fixer 366 or newer.
-
-An item price overlay for POE2Fixer: prices appear directly on dropped items, in your
-inventory and in the open stash tab, plus Ritual shop, NPC shops, reward chests and Runeshape rewards.
-
-## Where the prices come from
-
-NinjaPricer does no downloading of its own. It shows the prices POE2Fixer already
-loads: the price source (poe.ninja or poe2scout) and the league are chosen in POEFixer
-**Settings -> Prices**, and the plugin follows that choice. The **Data Source** tab shows
-whether prices are loaded, how many items are known and the current Divine / Exalted
-exchange rates.
-
-## What It Does
-
-- **Dropped items** — a price next to each item label on the ground, multiplied by the
-  stack size. The position (top, bottom, left or right of the label) is configurable.
-- **Inventory and stash** — a price in the corner of each occupied cell (corner
-  configurable), with an optional colour square or item icon.
-- **Ritual shop** — prices on the Favours window.
-- **NPC shops** — prices on the open tab of the "Buy or Sell" window, in town and in maps.
-- **Reward chests** — prices in the item window a chest opens, such as War Spoils, where you
-  take one of the items (needs POEFixer 415 or later).
-- **Runeshape** — reward prices for Runeshape devices, rune sockets and propagating runes,
-  and a Runeshape window with the best reward's name, quantity, icon and price (text or
-  currency icon, adjustable opacity, a show/hide hotkey, hides on mouse hover if wanted).
-- **Currency display** — values in Divine (D), Exalted (E) or Chaos (C).
-- **Minimum price per currency** — hide anything worth less than your Divine / Exalted /
-  Chaos threshold (the stack or reward total counts; 0 turns a minimum off). Prices are
-  not drawn on the selected currency itself.
-
-## Settings
-
-- **Display Settings** — currency mode, text size, label positions for ground items and for
-  inventory/stash, minimum prices, inventory scan interval.
-- **Overlay Toggles** — dropped items, inventory, stash, Ritual, NPC shops, reward chests, Runeshape (and its window
-  options), item icons, colour square, hide when the game is not focused, and a
-  hold hotkey (any key, or the right, middle, 4th or 5th mouse button) that either hides
-  the prices and the Runeshape window while held or shows them only while held.
-- **Runeshape weights** — show or hide weights in both the game's Combinations panel
-  and the movable Runeshape window. **Radar -> RuneShape -> Show weights on map**
-  controls map labels separately; edit the rune weights in that Radar tab.
-- **Debug** — diagnostics for troubleshooting.
-
-## Disclaimer
-
-Community third-party plugin for POE2Fixer. Use at your own risk. Not affiliated with
-Grinding Gear Games.
+A PoE Fixer plugin for Path of Exile 2. It shows prices on dropped items, in the inventory, the stash, the Ritual window, shops, chests and on the Runeshape (Expedition) panel. Items PoE Fixer has no price for, rares above all, are searched on the trade site by themselves, one by one. It uses no mouse, keyboard or clipboard.
 
 ## Install
 
-Install it from POE2Fixer → Plugins → Plugin Manager (one click, updates included), or download `NinjaPricer.zip` from [Releases](https://github.com/POEFixer/NinjaPricer/releases/latest) and extract it into the POE2Fixer folder (it creates `Plugins\NinjaPricer\`). Then enable the plugin in the Plugins tab.
+1. In PoE Fixer open **Plugins > Plugin Manager > Add from GitHub** and enter `https://github.com/Shinoyami/MarketPricer`. New versions then show up there as updates.
+   By hand instead: close PoE Fixer and extract `MarketPricer.zip` from the [latest release](https://github.com/Shinoyami/MarketPricer/releases/latest) into its folder.
+2. Turn on **Market Pricer** and turn off **Ninja Pricer**: both together would draw the same prices twice.
+3. In the **Market** tab, choose your league if it is not the current softcore one.
 
-## Build from source
+## Reading the prices
 
-This repository is the plugin folder from the POE2Fixer source tree (`Plugins/NinjaPricer/`) together with the host files it compiles against, kept at the same relative paths:
+| Shown | Meaning |
+| --- | --- |
+| `1.2 D` | The price PoE Fixer knows (currency, most uniques) |
+| `~1.2 D` | An estimate from what sellers ask for similar items |
+| `~1.2 D+` | Your item is better than the ones it was compared with |
+| `~1.2 D?` | Few sellers, or they disagree |
+| `...` | Waiting for its search |
+| `?` | Nobody sells one like it |
+| nothing | Worth next to nothing, unidentified, or skipped |
 
-- `POEFixer/plugin_sdk/` - the POE2Fixer Plugin SDK v6 headers (`PluginAbi.h`, `PluginSDK.h`)
-- `POEFixer/imgui/` - the Dear ImGui sources the DLL compiles against
-- `POEFixer/core/` - small self-contained helper headers used by the plugin
-- `tools/plugin_i18n/gen.py` - the translation tool: after editing `Plugins/NinjaPricer/lang/en.json` run `python tools/plugin_i18n/gen.py Plugins/NinjaPricer` (it rewrites the embedded English header); `--gate` checks every language file and the keys the sources use
+## Speed
 
-1. Install Visual Studio 2022 with the "Desktop development with C++" workload (MSVC v143, Windows 10/11 SDK).
-2. Open `NinjaPricer.sln`, select **Release | x64** and build the solution.
-3. The plugin is written to `x64\Release\Plugins\NinjaPricer\NinjaPricer.dll` (Release builds carry no debug information, see `Directory.Build.targets`).
-4. Copy `NinjaPricer.dll` into `Plugins\NinjaPricer\` next to the POE2Fixer executable, together with `Plugins\NinjaPricer\lang` from this repository (same folder names).
+The trade site allows about 30 searches in 5 minutes per connection. The plugin uses 80% of that and pauses at least 2 seconds between two items: the first few are quick, a long list runs at about one item every 12 seconds. The Ritual window comes first, then shops, Expedition, inventory, ground and stash.
+
+A price belongs to the item itself, so it stays when the item moves. Prices are saved in `config/market` and searched again after 48 hours if the item is still seen.
+
+## Build
+
+`build.cmd` (Visual Studio with the C++ workload). Tests: `Plugins/MarketPricer/tests`.
+
+## Credits
+
+Built on [NinjaPricer](https://github.com/POEFixer/NinjaPricer) 1.1.2 by POEFixer. Other parts: see `THIRD_PARTY.txt`.
