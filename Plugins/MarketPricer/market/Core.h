@@ -113,9 +113,9 @@ struct Item {
     bool corrupted = false, mirrored = false;
     std::vector<Stat> stats;
     bool byLevel = false;       // the item level is part of its worth: normal and magic gear and jewels
-    bool exactBase = false;     // rare and magic gear: only among the same base; everything else always is
     bool crafting = false;      // a normal or magic base, priced as something to craft on
     int  prefixes = -1, suffixes = -1;   // how many it has; -1 = not known
+    int  sockets = 0;           // rune sockets, 0 also when not known
     std::array<int, 3> defences{};   // the base's own armour, evasion and energy shield
 };
 
@@ -132,7 +132,7 @@ inline uint64_t ItemKey(const Item& item) {
     std::string all = item.base + '\n' + item.name + '\n' + std::to_string(static_cast<int>(item.rarity)) +
                       (item.corrupted ? "c" : "") + (item.mirrored ? "m" : "");
     if (item.byLevel) all += "\nilvl" + std::to_string((std::min)(item.itemLevel, 82));
-    if (item.exactBase) all += "\nbase";   // each way of searching keeps its own price
+    if (item.sockets > 0) all += "\nsockets" + std::to_string(item.sockets);
     if (item.rarity != Rarity::Unique) for (const std::string& p : parts) all += '\n' + p;
     uint64_t h = 1469598103934665603ull;
     for (const unsigned char c : all) { h ^= c; h *= 1099511628211ull; }
@@ -324,13 +324,22 @@ struct SearchOptions {
     double percentBelow = 10;       // how far below the item's rolls a listing may be
     bool   skipWeak = true;
     bool   emptySlots = true;       // free prefixes and suffixes count too
+    bool   exactBase = false;       // rare and magic gear only among the same base; everything else always is
+    bool   runeSockets = false;     // at least as many rune sockets
     std::string status = "securable";
+
+    // Prices found with other options are not the ones asked for.
+    std::string Signature() const {
+        char text[64];
+        std::snprintf(text, sizeof(text), "%.0f%d%d%d%d", percentBelow, skipWeak, emptySlots, exactBase, runeSockets);
+        return text;
+    }
 };
 
 // What a search asks for besides the stats.
 struct Extra {
     std::array<int, 3> defences{};   // at least this much armour, evasion, energy shield; 0 = any
-    bool sameBase = false, anyLevel = false;
+    bool sameBase = false, anyLevel = false;   // anyLevel: of any item level and number of rune sockets
     int emptyPrefixes = 0, emptySuffixes = 0;   // free to craft on, at least
     int dps = 0, physical = 0, elemental = 0;   // a weapon's damage per second at least; 0 = any
     // Damage added to attacks: `lines` of these four stats, each at least `least`, one of them at least `most`.
@@ -352,7 +361,7 @@ inline std::string ComposeQuery(const Item& item, const std::string& category, c
         q["type"] = item.base;
         f["type_filters"]["filters"]["rarity"]["option"] = item.rarity == Rarity::Magic ? "magic" : "normal";
     } else if (gear) {
-        if (extra.sameBase || item.exactBase) q["type"] = item.base;
+        if (extra.sameBase || o.exactBase) q["type"] = item.base;
         f["type_filters"]["filters"]["category"]["option"] = category;
         f["type_filters"]["filters"]["rarity"]["option"] = item.rarity == Rarity::Magic ? "magic" : "nonunique";
         static constexpr const char* names[] = { "ar", "ev", "es" };
@@ -367,6 +376,7 @@ inline std::string ComposeQuery(const Item& item, const std::string& category, c
         else if (item.rarity == Rarity::Rare && IsModItem(category)) f["type_filters"]["filters"]["rarity"]["option"] = "rare";
     }
     if (item.byLevel && !extra.anyLevel && item.itemLevel > 0) f["type_filters"]["filters"]["ilvl"]["min"] = (std::min)(item.itemLevel, 82);
+    if (o.runeSockets && gear && !extra.anyLevel && item.sockets > 0) f["equipment_filters"]["filters"]["rune_sockets"]["min"] = item.sockets;
     if (item.rarity != Rarity::Other) {
         if (!item.corrupted) f["misc_filters"]["filters"]["corrupted"]["option"] = "false";
         if (item.mirrored) f["misc_filters"]["filters"]["mirrored"]["option"] = "true";
@@ -417,6 +427,11 @@ inline Search BuildSearch(const Item& item, const std::string& category, const S
     const bool gear = IsGear(category), mods = IsModItem(category);
     if (item.rarity == Rarity::Unique || item.crafting || (!gear && !mods)) {
         out.body = ComposeQuery(item, category, {}, 0, o);
+        if (o.runeSockets && gear && item.sockets > 0) {   // when nobody sells one with as many: any number, the rest as asked
+            SearchOptions any = o;
+            any.runeSockets = false;
+            out.wider.push_back(ComposeQuery(item, category, {}, 0, any));
+        }
         return out;
     }
 
@@ -697,7 +712,7 @@ struct Price {
     bool    atLeast = false;  // from a wider search: the item is better than what it was compared with
     int64_t time = 0;         // when it was searched, unix seconds
     std::string label;        // for the list in the settings
-    bool    old = false;      // searched by another version of the plugin: shown, and searched again
+    bool    old = false;      // searched by another version of the plugin or with other options: shown, and searched again
 };
 
 class Cache {
@@ -710,6 +725,7 @@ public:
     }
     void Put(uint64_t key, Price p) { m_prices[key] = std::move(p); }
     void Clear() { m_prices.clear(); }
+    void Outdate() { for (auto& e : m_prices) e.second.old = true; }   // shown, and searched again
     size_t Size() const { return m_prices.size(); }
 
     // Old enough to be searched again, once the item is seen. An item nobody offers is asked for sooner.
@@ -728,7 +744,7 @@ public:
         std::erase_if(m_prices, [&](const auto& e) { return e.second.time < cut; });
     }
 
-    // `maker`: the version of the plugin. An update may compare items in another way, so each of its prices is
+    // `maker`: the version of the plugin and the options. An update or another option may compare items in another way, so each of its prices is
     // searched again; the one from before shows until then.
     std::string Save(const std::string& league, const std::string& maker = {}) const {
         json items = json::array();

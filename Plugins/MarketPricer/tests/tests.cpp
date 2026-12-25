@@ -1,5 +1,9 @@
+#include <functional>
+#include <map>
+#include <cstring>
 // Tests of the market engine, offline. Usage: tests <stats.json> <fetch answer.json> <bases.txt> <items.json>
 #include "../market/Service.h"
+#include "../market/Sockets.h"
 #include <cstdio>
 #include <iostream>
 using namespace Market;
@@ -130,8 +134,28 @@ int main(int argc, char** argv) try {
       const std::string one = BuildSearch(r, "accessory.ring", t, o).body; CHECK(json::parse(one)["query"]["stats"][0]["filters"].size() == 6); CHECK(Has(one, "pseudo_total_life") && Has(one, "pseudo_total_elemental_resistance") && Has(one, "empty_prefix") && Has(one, "empty_suffix")); }
     // Only among the same base, when asked to: in every search, with a price of its own
     { Item k = boots; k.base = "Spectral Kris"; k.defences = {}; Item m = k; m.rarity = Rarity::Magic; m.stats = { S("base_item_found_rarity_+%", "18% increased Rarity of Items found", 18) };
-      const auto types = [&](const Item& i, const char* c) { const Search s = BuildSearch(i, c, t, o); std::vector<std::string> all = s.wider; all.push_back(s.body); size_t with = 0; for (const auto& one : all) if (json::parse(one)["query"].value("type", "") == i.base) ++with; return std::pair{ with, all.size() }; };
-      for (Item i : { k, m }) for (const char* c : { "weapon.dagger", "armour.boots", "accessory.ring" }) { i.exactBase = false; CHECK(types(i, c).first == 0); const uint64_t off = ItemKey(i); i.exactBase = true; const auto [with, all] = types(i, c); CHECK(with == all && all >= 2); CHECK(ItemKey(i) != off); } }
+      SearchOptions x = o; const auto types = [&](const Item& i, const char* c) { const Search s = BuildSearch(i, c, t, x); std::vector<std::string> all = s.wider; all.push_back(s.body); size_t with = 0; for (const auto& one : all) if (json::parse(one)["query"].value("type", "") == i.base) ++with; return std::pair{ with, all.size() }; };
+      for (Item i : { k, m }) for (const char* c : { "weapon.dagger", "armour.boots", "accessory.ring" }) { x.exactBase = false; CHECK(types(i, c).first == 0); x.exactBase = true; const auto [with, all] = types(i, c); CHECK(with == all && all >= 2); } CHECK(x.Signature() != o.Signature()); }
+    // Rune sockets: at least as many, only when asked to, and any number in the last search
+    { const auto sockets = [&](const std::string& body) { const json f = json::parse(body)["query"]["filters"]; return f.contains("equipment_filters") && f["equipment_filters"]["filters"].contains("rune_sockets") ? f["equipment_filters"]["filters"]["rune_sockets"]["min"].get<int>() : 0; };
+      SearchOptions x = o; Item i = boots; i.sockets = 2; CHECK(ItemKey(i) != ItemKey(boots)); CHECK(sockets(BuildSearch(i, "armour.boots", t, x).body) == 0);
+      x.runeSockets = true; CHECK(x.Signature() != o.Signature()); { const Search a = BuildSearch(i, "armour.boots", t, x); CHECK(sockets(a.body) == 2 && sockets(a.wider.back()) == 0); } CHECK(sockets(BuildSearch(boots, "armour.boots", t, x).body) == 0);
+      Item w; w.base = "Spectral Kris"; w.rarity = Rarity::Normal; w.crafting = w.byLevel = true; w.itemLevel = 81; w.sockets = 1; { const Search a = BuildSearch(w, "weapon.dagger", t, x); CHECK(sockets(a.body) == 1 && a.wider.size() == 1 && sockets(a.wider[0]) == 0 && Has(a.wider[0], "ilvl")); }
+      w.rarity = Rarity::Unique; w.crafting = w.byLevel = false; w.name = "Some Name"; CHECK(sockets(BuildSearch(w, "weapon.dagger", t, x).body) == 1); CHECK(BuildSearch(w, "weapon.dagger", t, o).wider.empty()); }
+    // ... read from an item: only when everything checks out
+    { std::map<uintptr_t, std::vector<uint8_t>> memory;
+      const auto put = [&](uintptr_t at, size_t offset, auto value) { auto& m = memory[at]; if (m.size() < offset + sizeof(value)) m.resize(offset + sizeof(value)); std::memcpy(m.data() + offset, &value, sizeof(value)); };
+      const auto read = [&](uintptr_t at, void* to, size_t size) { auto it = memory.upper_bound(at); if (it == memory.begin()) return false; --it; const size_t o2 = at - it->first; if (o2 + size > it->second.size()) return false; std::memcpy(to, it->second.data() + o2, size); return true; };
+      constexpr uintptr_t it = 0x100000, det = 0x200000, look = 0x300000, list = 0x400000, named = 0x500000, n0 = 0x600000, n1 = 0x610000, comp = 0x700000, bytes = 0x800000;
+      const auto build = [&](int kinds, int count) { memory.clear(); put(it, 0x08, uint64_t{ det }); put(it, 0x10, uint64_t{ list }); put(it, 0x18, uint64_t{ list + 16 }); put(it, 0x20, uint64_t{ list + 16 }); put(det, 0x28, uint64_t{ look });
+          put(look, 0x28, uint64_t{ named }); put(look, 0x30, uint64_t{ named + 32 }); put(look, 0x38, uint64_t{ named + 32 }); put(named, 0, uint64_t{ n0 }); put(named, 8, int32_t{ 0 }); put(named, 12, 0); put(named, 16, uint64_t{ n1 }); put(named, 24, int32_t{ 1 }); put(named, 28, 0);
+          put(n0, 0, std::array<char, 8>{ 'M', 'o', 'd', 's' }); put(n1, 0, std::array<char, 8>{ 'S', 'o', 'c', 'k', 'e', 't', 's' }); put(list, 0, uint64_t{ 0x900000 }); put(list, 8, uint64_t{ comp });
+          put(comp, 0x74, int32_t{ 0 }); put(comp, 0x08, uint64_t{ it }); for (int k = 0; k < kinds; ++k) put(comp, 0x18 + 4 * k, int32_t{ 1 }); if (count) { put(comp, 0x60, uint64_t{ bytes }); put(comp, 0x68, uint64_t{ bytes + count }); put(comp, 0x70, uint64_t{ bytes + 8 }); } };
+      for (int k = 0; k <= 6; ++k) { build(k, k); CHECK(RuneSockets(it, read) == k); }
+      build(2, 1); CHECK(!RuneSockets(it, read)); build(0, 2); CHECK(!RuneSockets(it, read));
+      build(2, 2); put(comp, 0x08, uint64_t{ det }); CHECK(!RuneSockets(it, read)); build(2, 2); put(comp, 0x18, int32_t{ 99999 }); CHECK(!RuneSockets(it, read));
+      build(2, 2); put(named, 24, int32_t{ 7 }); CHECK(!RuneSockets(it, read)); build(2, 2); put(n1, 0, 'X'); CHECK(RuneSockets(it, read) == 0);
+      for (const uintptr_t gone : { it, det, look, list, named, n1, comp }) { build(2, 2); memory.erase(gone); CHECK(!RuneSockets(it, read)); } CHECK(!RuneSockets(0, read)); }
     { TypeTable ty; CHECK(!ty.Load("{}")); CHECK(ty.Load(*ReadWhole(argv[4]))); Item i; i.base = "Exalted Orb"; CHECK(ty.Knows(i)); i.base = "Fireball"; CHECK(!ty.Knows(i)); i.base = "Quest Thing"; CHECK(!ty.Knows(i));
       i.rarity = Rarity::Unique; i.name = "Headhunter"; CHECK(ty.Knows(i)); }
     Item junk; junk.base = "Emerald Ring"; junk.rarity = Rarity::Rare; junk.stats = { S("base_maximum_mana", "+20 to maximum Mana", 20) };
@@ -187,6 +211,7 @@ int main(int argc, char** argv) try {
     // The whole service with a made-up site and clock
     const auto dir = std::filesystem::temp_directory_path() / "marketpricer_test"; std::filesystem::remove_all(dir);
     int64_t now = 2000000000; int searches = 0, fetches = 0, fail = 0; bool empty = false; std::vector<int64_t> when; std::string lastBody;
+    std::function<void()> during;
     const auto site = [&](const std::string& path, const std::string& body) {
         Answer a; a.ok = true; a.status = 200;
         if (Has(path, "data/stats")) a.body = stats;
@@ -194,7 +219,7 @@ int main(int argc, char** argv) try {
         else if (Has(path, "data/leagues")) a.body = R"({"result":[{"id":"Test League","realm":"poe2"},{"id":"Standard","realm":"poe2"}]})";
         else if (Has(path, "/search/")) {
             CHECK(Has(path, "Test%20League"));
-            ++searches; when.push_back(now); lastBody = body;
+            ++searches; when.push_back(now); lastBody = body; if (during) during();
             if (fail == 429) { a.status = 429; a.headers["retry-after"] = "120"; }
             else if (fail) { a.ok = false; a.status = 0; }
             else a.body = empty ? R"({"id":"q","result":[]})" : R"({"id":"q","result":["a","b"]})";
@@ -247,6 +272,16 @@ int main(int argc, char** argv) try {
         Service sv(dir, argv[3], site, clock); Settings next; next.version = "9.9.9"; sv.Configure(next); sv.SetRates({ rate.begin(), rate.end() }); run(sv, 2);
         const int b = searches; CHECK(sv.Look(key, item, Place::Stash).state == State::Priced); run(sv, 900); CHECK(searches == b + 1);
         sv.Look(key, item, Place::Stash); run(sv, 900); CHECK(searches == b + 1);
+        // Another search option: the old price shows and is searched again, once. Another pause between searches: not
+        next.search.exactBase = true; sv.Configure(next); CHECK(sv.Look(key, item, Place::Stash).state == State::Priced); run(sv, 900); CHECK(searches == b + 2);
+        sv.Look(key, item, Place::Stash); run(sv, 900); CHECK(searches == b + 2);
+        next.gap = 5; next.hours = 48; sv.Configure(next); sv.Look(key, item, Place::Stash); run(sv, 900); CHECK(searches == b + 2);
+        // Changed while the program was closed
+        sv.Stop(); Service later(dir, argv[3], site, clock); next.search.runeSockets = true; later.Configure(next); later.SetRates({ rate.begin(), rate.end() }); run(later, 2);
+        CHECK(later.Look(key, item, Place::Stash).state == State::Priced); run(later, 900); CHECK(searches == b + 3); later.Look(key, item, Place::Stash); run(later, 900); CHECK(searches == b + 3);
+        // Changed while a search is on its way: that answer is not the last word
+        during = [&] { next.search.emptySlots = false; later.Configure(next); }; later.Forget(); later.Look(key, item, Place::Stash); run(later, 900); during = nullptr;
+        CHECK(later.Look(key, item, Place::Stash).state == State::Priced); const int d = searches; run(later, 900); CHECK(searches == d + 1);
     }
     { Service sv(dir, argv[3]); Settings off; off.enabled = false; sv.Configure(off); sv.Start(); const auto a = GetTickCount64(); sv.Stop(); CHECK(GetTickCount64() - a < 1000); }
     std::filesystem::remove_all(dir);

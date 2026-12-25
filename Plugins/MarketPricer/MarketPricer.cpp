@@ -21,6 +21,7 @@
 #include "lib/nlohmann/json.hpp"
 #include "RuneshapeLabel.h"
 #include "SettingsFile.h"
+#include "market/Sockets.h"
 #include "market/Service.h"
 
 #include <array>
@@ -545,15 +546,23 @@ public:
         changed |= ImGui::Checkbox(I18n::TrId("market_other"), &m_MarketOther);
         changed |= ImGui::Checkbox(I18n::TrId("market_bases"), &m_MarketBases);
 
-        changed |= ImGui::Checkbox(I18n::TrId("market_exact_base"), &m_MarketExactBase);
+        changed |= ImGui::Checkbox(I18n::TrId("market_exact_base"), &m_MarketSettings.search.exactBase);
         NinjaPricerText::Tooltip(I18n::Tr("market_exact_base_tip"));
         changed |= ImGui::Checkbox(I18n::TrId("market_empty"), &m_MarketSettings.search.emptySlots);
         NinjaPricerText::Tooltip(I18n::Tr("market_empty_tip"));
+        changed |= ImGui::Checkbox(I18n::TrId("market_sockets"), &m_MarketSettings.search.runeSockets);
+        NinjaPricerText::Tooltip(I18n::Tr("market_sockets_tip"));
+        if (m_MarketSettings.search.runeSockets) {
+            ImGui::Indent();
+            Show(I18n::TrF("market_sockets_read", { { "count", Num("%d", m_SocketsRead) }, { "unknown", Num("%d", m_SocketsUnknown) } }));
+            ImGui::Unindent();
+        }
 
         ImGui::Spacing();
         int percent = static_cast<int>(m_MarketSettings.search.percentBelow);
         ImGui::SetNextItemWidth(width);
-        if (ImGui::SliderInt(I18n::TrId("market_percent"), &percent, 0, 30, "%d%%", ImGuiSliderFlags_AlwaysClamp)) { m_MarketSettings.search.percentBelow = percent; changed = true; }
+        if (ImGui::SliderInt(I18n::TrId("market_percent"), &percent, 0, 30, "%d%%", ImGuiSliderFlags_AlwaysClamp)) m_MarketSettings.search.percentBelow = percent;
+        changed |= ImGui::IsItemDeactivatedAfterEdit();   // every price is searched again: not for each step on the way
         ImGui::SetNextItemWidth(width);
         changed |= ImGui::SliderInt(I18n::TrId("market_hours"), &m_MarketSettings.hours, 6, 168, "%d h", ImGuiSliderFlags_AlwaysClamp);
         ImGui::SetNextItemWidth(width);
@@ -627,6 +636,11 @@ public:
         item->itemLevel = mods.ItemLevel;
         item->corrupted = mods.IsCorrupted;
         item->mirrored = mods.IsMirrored;
+        if (gear && wearable) {
+            const auto count = Market::RuneSockets(address, [this](uintptr_t at, void* to, size_t size) { return ctx()->Memory.Read(at, to, size); });
+            ++(count ? m_SocketsRead : m_SocketsUnknown);
+            item->sockets = count ? *count : before.item && before.item->base == item->base ? before.item->sockets : 0;
+        }
         if (gear && mods.Rarity == 3) {
             if (!m_MarketUniques) return;
             item->rarity = Market::Rarity::Unique;
@@ -651,7 +665,6 @@ public:
             item->rarity = Market::Rarity::Other;
         }
         if (item->rarity == Market::Rarity::Rare || item->rarity == Market::Rarity::Magic) {
-            item->exactBase = m_MarketExactBase && wearable;
             bool anyText = false;
             const auto add = [&](const std::vector<PluginSDK::Mod>& list, bool implicit) {
                 for (const PluginSDK::Mod& mod : list) {
@@ -3406,7 +3419,7 @@ private:
         j["scanIntervalMs"] = m_PerfScanIntervalMs;
         j["market"] = { { "enabled", m_MarketSettings.enabled }, { "league", m_MarketSettings.league }, { "places", m_MarketPlaces },
                         { "rares", m_MarketRares }, { "skipWeak", m_MarketSettings.search.skipWeak }, { "jewels", m_MarketJewels },
-                        { "uniques", m_MarketUniques }, { "other", m_MarketOther }, { "normalBases", m_MarketBases }, { "magicGear", m_MarketMagic }, { "exactBase", m_MarketExactBase }, { "emptySlots", m_MarketSettings.search.emptySlots },
+                        { "uniques", m_MarketUniques }, { "other", m_MarketOther }, { "normalBases", m_MarketBases }, { "magicGear", m_MarketMagic }, { "exactBase", m_MarketSettings.search.exactBase }, { "runeSockets", m_MarketSettings.search.runeSockets }, { "emptySlots", m_MarketSettings.search.emptySlots },
                         { "percentBelow", static_cast<int>(m_MarketSettings.search.percentBelow) }, { "refreshHours", m_MarketSettings.hours },
                         { "gap", m_MarketSettings.gap }, { "share", m_MarketSettings.share }, { "marks", m_MarketMarks }, { "totals", m_ShowTotals } };
         return j.dump(2);
@@ -3517,7 +3530,7 @@ private:
             };
             flag("enabled", m_MarketSettings.enabled); flag("rares", m_MarketRares); flag("skipWeak", m_MarketSettings.search.skipWeak);
             flag("jewels", m_MarketJewels); flag("uniques", m_MarketUniques); flag("other", m_MarketOther); flag("normalBases", m_MarketBases);
-            flag("magicGear", m_MarketMagic); flag("exactBase", m_MarketExactBase); flag("emptySlots", m_MarketSettings.search.emptySlots);
+            flag("magicGear", m_MarketMagic); flag("exactBase", m_MarketSettings.search.exactBase); flag("runeSockets", m_MarketSettings.search.runeSockets); flag("emptySlots", m_MarketSettings.search.emptySlots);
             flag("marks", m_MarketMarks); flag("totals", m_ShowTotals);
             number("refreshHours", m_MarketSettings.hours, 6, 168); number("gap", m_MarketSettings.gap, 2, 30); number("share", m_MarketSettings.share, 20, 90);
             int percent = static_cast<int>(m_MarketSettings.search.percentBelow);
@@ -3545,7 +3558,8 @@ private:
     std::unique_ptr<Market::Service> m_Market;   // while the plugin is on
     Market::Settings m_MarketSettings;
     std::array<bool, 6> m_MarketPlaces{ true, true, true, true, true, true };   // by Market::Place
-    bool m_MarketRares = true, m_MarketJewels = true, m_MarketUniques = true, m_MarketOther = true, m_MarketBases = true, m_MarketMagic = true, m_MarketExactBase = false;
+    bool m_MarketRares = true, m_MarketJewels = true, m_MarketUniques = true, m_MarketOther = true, m_MarketBases = true, m_MarketMagic = true;
+    int  m_SocketsRead = 0, m_SocketsUnknown = 0;   // items whose rune sockets could and could not be read
     bool m_MarketMarks = true;                // "..." and "?" on items without a price
     bool m_ShowTotals = true;                 // the worth of the backpack and of the open tab
     std::map<std::string, double> m_MarketRates;
@@ -3816,6 +3830,6 @@ extern "C" PLUGIN_API void DestroyPlugin(PluginSDK::Plugin* plugin) {
 POEFIXER_PLUGIN_INFO(
     "MarketPricer",
     "Market Pricer",
-    "0.1.4",
+    "0.1.5",
     "Shinoyami",
     "Shows prices on dropped items, in the inventory, the stash, the Ritual window, shops and Expedition rewards, and looks up rares on the trade site by itself.")

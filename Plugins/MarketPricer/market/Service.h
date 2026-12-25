@@ -115,6 +115,12 @@ public:
         {
             std::lock_guard lock(m_mutex);
             m_settings = s;
+            if (const std::string maker = s.version + "|" + s.search.Signature(); maker != m_maker) {
+                m_maker = maker;
+                m_cache.Outdate();
+                m_dirty = true;
+                ++m_revision;
+            }
             m_weak.clear();   // judged by the settings before
         }
         m_wake.notify_all();
@@ -188,6 +194,7 @@ public:
         {
             std::lock_guard lock(m_mutex);
             set = m_settings;
+            m_asking = m_maker;
             rates = m_rates;
         }
         bool unsaved;
@@ -336,7 +343,7 @@ private:
             std::lock_guard lock(m_mutex);
             m_league = league;
             m_cache.Clear();
-            if (saved) m_cache.Load(*saved, league, set.version);
+            if (saved) m_cache.Load(*saved, league, m_maker);
             m_cache.Prune(now);
             m_queue.clear();
             ++m_revision;
@@ -434,6 +441,7 @@ private:
         p.label = Label(*job.item);
         std::lock_guard lock(m_mutex);
         m_problem.clear();
+        p.old = m_asking != m_maker;   // an option was changed meanwhile
         m_cache.Put(key, std::move(p));
         m_queue.erase(key);
         m_dirty = true;
@@ -493,7 +501,7 @@ private:
             m_saved = now;
             if (m_dirty && !m_league.empty()) {
                 league = m_league;
-                prices = m_cache.Save(m_league, m_settings.version);
+                prices = m_cache.Save(m_league, m_maker);
                 m_dirty = false;
             }
         }
@@ -522,6 +530,7 @@ private:
     std::unordered_map<uint64_t, Job> m_queue;
     std::unordered_set<uint64_t> m_weak;   // judged by the current rules only, so never saved
     Cache m_cache;
+    std::string m_maker, m_asking;   // what the prices are found with: now, and for the search on its way
     StatTable m_table;
     TypeTable m_types;
     std::vector<std::string> m_leagues;
