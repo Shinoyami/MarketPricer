@@ -130,6 +130,7 @@ inline constexpr PluginSDK::I18n::Entry kPluginLangEn[] = {
     { "overlay_item_container", "Reward chests" },
     { "overlay_item_container_hint", "(price items in the window a chest opens, e.g. War Spoils)" },
     { "overlay_item_icons", "Show item icons" },
+    { "overlay_jewels", "Show jewel prices" },
     { "overlay_npc_shop", "NPC shops" },
     { "overlay_npc_shop_hint", "(price items in the \"Buy or Sell\" window)" },
     { "overlay_ritual", "Ritual" },

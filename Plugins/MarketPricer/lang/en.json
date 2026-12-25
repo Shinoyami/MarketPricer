@@ -73,6 +73,7 @@
   "overlay_runeshape_weights_hint": "(total rune weight per combination; edit weights in Radar -> RuneShape)",
   "overlay_waystones": "Show waystone prices",
   "overlay_tablets": "Show tablet prices",
+  "overlay_jewels": "Show jewel prices",
   "overlay_currency": "Show currency prices",
   "overlay_currency_hint": "(orbs, essences, omens, splinters, ...)",
   "overlay_sockets": "Show socket item prices",
