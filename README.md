@@ -53,7 +53,7 @@ What the price list (poe.ninja) knows is never searched: currency, runes, uncut 
 ## How rares are compared
 
 - Fire, cold and lightning resistance as one total, the base's own included.
-- Extra fire, cold, lightning and chaos damage of a jewel ("Gain 12% of Damage as Extra Cold Damage") as one total.
+- Extra fire, cold, lightning and chaos damage of a jewel ("Gain 12% of Damage as Extra Cold Damage") together, whatever the kinds: as many of them, about as high.
 - An identified unique with others of its name, by its rolls; modifiers that are the same on every copy do not count. An unidentified one, and one without rolls, has its poe.ninja price. With "+" nobody sells one with such rolls: the poe.ninja price is shown. Uniques lying on the ground always have the poe.ninja price.
 - Weapons by damage per second: the total, and the elemental (fire, cold and lightning together) or the physical part, whichever is larger.
 - Damage added to attacks on rings, gloves and quivers: any of physical, fire, cold and lightning counts.

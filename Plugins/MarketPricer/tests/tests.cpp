@@ -294,14 +294,16 @@ int main(int argc, char** argv) try {
     {   // extra damage of a jewel is asked for by its sum; Heart of the Well by its modifiers
         const auto heart = [&](double cold, double lightning) { Item h; h.base = "Diamond"; h.name = "Heart of the Well"; h.rarity = Rarity::Unique; h.stats = { Stat{ "non_skill_base_all_damage_%_to_gain_as_cold", "Gain " + std::to_string(int(cold)) + "% of Damage as Extra Cold Damage", float(cold) }, Stat{ "non_skill_base_all_damage_%_to_gain_as_lightning", "Gain " + std::to_string(int(lightning)) + "% of Damage as Extra Lightning Damage", float(lightning) },
             S("critical_strike_chance_+%", "12% increased Critical Hit Chance", 12), S("base_stun_threshold_reduction_+%", "20% increased Stun Buildup", 20) }; return h; };
-        const auto sum = [](const std::string& body) { const json q = json::parse(body)["query"]; for (const json& g : q["stats"]) if (g["type"] == "weight") return g; return json(); };
+        const auto sum = [](const std::string& body) { const json q = json::parse(body)["query"]; CHECK(body.find("weight") == std::string::npos); for (const json& g : q["stats"]) if (g["type"] == "count" && g["filters"].size() == 4) return g; return json(); };   // the highest first
         SearchOptions x = o; x.percentBelow = 10;
         const Search a = BuildSearch(heart(18, 15), "jewel", t, x); const json q = json::parse(a.body)["query"]; const json g = sum(a.body);
         std::printf("  heart: %s\n", q.dump().c_str());
-        CHECK(!a.weak && q["name"] == "Heart of the Well" && q["type"] == "Diamond" && g["filters"].size() == 4 && g["value"]["min"] == 29);
-        for (const json& f : g["filters"]) CHECK(f["value"]["weight"] == 1 && f["id"].get<std::string>().starts_with("explicit.stat_"));
+        CHECK(!a.weak && q["name"] == "Heart of the Well" && q["type"] == "Diamond" && g["filters"].size() == 4 && g["value"]["min"] == 1 && q["stats"].size() == 3 && q["stats"][2]["value"]["min"] == 2);
+        for (const json& f : q["stats"][2]["filters"]) CHECK(f["value"]["min"] == 14);
+        for (const json& f : g["filters"]) CHECK(f["value"]["min"] == 16 && f["id"].get<std::string>().starts_with("explicit.stat_"));
         CHECK(q["stats"][0]["filters"].size() == 1);   // critical hits, not stun, and no single kind of damage
-        CHECK(!a.wider.empty() && sum(a.wider.back())["value"]["min"] == 26 && json::parse(a.wider.back())["query"]["stats"].size() >= 2);
+        CHECK(!a.wider.empty() && sum(a.wider.back())["filters"][0]["value"]["min"] == 14 && json::parse(a.wider.back())["query"]["stats"].size() >= 2);
+        { Item h = heart(14, 12); h.stats[2] = S("base_maximum_fire_damage_resistance_%", "+1% to Maximum Fire Resistance", 1); h.stats[3] = S("gain_x_rage_when_hit", "Gain 1 Rage when Hit by an Enemy", 1); const Search b = BuildSearch(h, "jewel", t, x); std::printf("  live: %s\n", b.body.c_str()); for (const auto& more : b.wider) std::printf("  wide: %s\n", more.c_str()); }
         const json last = json::parse(a.wider.back())["query"]; CHECK(last["name"] == "Heart of the Well");
         CHECK(ItemKey(heart(18, 15)) != ItemKey(heart(9, 9)) && ItemKey(heart(9, 9)) == ItemKey(heart(9, 9)));
         Item plain = heart(9, 9); plain.stats.clear(); CHECK(sum(BuildSearch(plain, "jewel", t, x).body).is_null());
@@ -313,11 +315,11 @@ int main(int argc, char** argv) try {
         CHECK(!hs.weak && hq["name"] == "Headhunter" && hq["type"] == "Heavy Belt" && hq["stats"].size() == 1 && hq["stats"][0]["filters"].size() == 3 && hq["stats"][0]["filters"].dump().find("pseudo") == std::string::npos && !hs.wider.empty());
         { Item b = hh; b.stats[1].v0 = 40; CHECK(ItemKey(b) != ItemKey(hh)); b = hh; b.stats[3].v0 = 10; CHECK(ItemKey(b) == ItemKey(hh)); b = hh; b.stats = { S("no_such_stat", "nothing", 5) }; CHECK(BuildSearch(b, "accessory.belt", t, x).weak); b.listed = false; CHECK(!BuildSearch(b, "accessory.belt", t, x).weak); }
         { Item bow; bow.base = "Crude Bow"; bow.name = "Widowhail"; bow.rarity = Rarity::Unique; bow.stats = { S("local_physical_damage_+%", "100% increased Physical Damage", 100) }; const Weapon wb{ 10, 20, 1000 }; const json bq = json::parse(BuildSearch(bow, "weapon.bow", t, x, &wb).body)["query"]; CHECK(bq["stats"][0]["filters"].size() == 1 && bq["stats"][0]["filters"][0]["value"]["min"] == 90 && !bq["filters"].contains("equipment_filters")); }
-        Item rare = heart(9, 9); rare.name = "Doom Gem"; rare.base = "Ruby"; rare.rarity = Rarity::Rare; CHECK(sum(BuildSearch(rare, "jewel", t, x).body)["value"]["min"] == 16);
+        Item rare = heart(9, 9); rare.name = "Doom Gem"; rare.base = "Ruby"; rare.rarity = Rarity::Rare; CHECK(sum(BuildSearch(rare, "jewel", t, x).body)["filters"][0]["value"]["min"] == 8);
         rare.base = "Ruby Ring"; CHECK(sum(BuildSearch(rare, "accessory.ring", t, x).body).is_null());   // jewels only
         CheckForm f = MakeForm(heart(18, 15), "jewel", t, nullptr, 10); const auto row = [&](std::string_view text) -> CheckRow* { for (CheckRow& r : f.rows) if (Has(r.text, text)) return &r; return nullptr; };
         CHECK(row("Total extra") && row("Total extra")->on && row("Total extra")->value == 33 && row("Total extra")->min == 29 && !row("Extra Cold")->on && row("Critical")->on && !row("Stun")->on);
-        json c = json::parse(ComposeCheck(f, "any"))["query"]; CHECK(c["stats"].size() == 2 && c["stats"][1]["type"] == "weight" && c["stats"][1]["value"]["min"] == 29 && c["stats"][0]["filters"].size() == 1 && c["name"] == "Heart of the Well");
+        json c = json::parse(ComposeCheck(f, "any"))["query"]; CHECK(c["stats"].size() == 3 && c["stats"][1]["value"]["min"] == 2 && c["stats"][1]["filters"][0]["value"]["min"] == 13 && c["stats"][2]["value"]["min"] == 1 && c["stats"][2]["filters"][0]["value"]["min"] == 16 && c["stats"][0]["filters"].size() == 1 && c["name"] == "Heart of the Well");
         Tick(f, Pick::Exact, 10); CHECK(!row("Total extra")->on && row("Extra Cold")->on && row("Extra Cold")->min == 18);
     }
 

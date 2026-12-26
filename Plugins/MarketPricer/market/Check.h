@@ -14,6 +14,7 @@ struct CheckRow {
     int weight = 0;
     enum Kind { Property, Total, Mod, Implicit, Enchant } kind = Mod;
     std::vector<std::string> sum = {};   // not one stat of the site but these added up
+    DamageLines parts = {};              // what the item has of them
 };
 
 struct CheckForm {
@@ -32,6 +33,7 @@ enum class Pick { Suggested, Exact, Base };
 inline void Tick(CheckForm& f, Pick pick, double percentBelow) {
 
     int free = 6;   // the site refuses a search with too many without a login
+    for (const CheckRow& r : f.rows) if (!r.sum.empty()) free = 3;   // a total takes the room of several
     std::vector<CheckRow*> order;
     for (CheckRow& r : f.rows) {
         r.on = false; r.max.reset(); r.min.reset();
@@ -65,7 +67,9 @@ inline CheckForm MakeForm(const Item& item, const std::string& category, const S
         if (value > 0) f.rows.push_back({ id, text, value, {}, {}, false, true, weight, CheckRow::Property });
     };
     std::array<double, 3> flat{}, increased{};
-    double addedPhysical = 0, morePhysical = 0, addedElemental = 0, faster = 0, elemental = 0, life = 0, extraDamage = 0;
+    double addedPhysical = 0, morePhysical = 0, addedElemental = 0, faster = 0, elemental = 0, life = 0;
+    DamageLines extraDamage;
+    double damageSum = 0;
     int resistances = 0;
     const bool weapon = category.starts_with("weapon") && base, body = category.starts_with("armour") && item.defences[0] + item.defences[1] + item.defences[2] > 0;
     static const std::map<std::string, int> resist = { { "#% to Fire Resistance", 1 }, { "#% to Cold Resistance", 1 }, { "#% to Lightning Resistance", 1 }, { "#% to all Elemental Resistances", 3 } };
@@ -98,7 +102,7 @@ inline CheckForm MakeForm(const Item& item, const std::string& category, const S
             if (const auto one = resist.find(e->text); one != resist.end()) { elemental += one->second * *v; if (!s.implicit) { ++resistances; counted = true; } }
             else if (e->text == "# to maximum Life") { life += *v; if (!s.implicit) counted = true; }
         }
-        if (v && *v > 0 && category == "jewel" && r.kind == CheckRow::Mod && IsExtraDamage(e->text)) { extraDamage += *v; counted = true; }
+        if (v && *v > 0 && category == "jewel" && r.kind == CheckRow::Mod && IsExtraDamage(e->text)) { extraDamage.Add(*v); damageSum += *v; counted = true; }
         if (counted) r.weight = 0;
         // Two modifiers of the same stat are one to the site.
         const auto same = std::find_if(mods.begin(), mods.end(), [&](const CheckRow& m) { return m.id == r.id; });
@@ -132,7 +136,7 @@ inline CheckForm MakeForm(const Item& item, const std::string& category, const S
     if (gear || category == "jewel") property("lvl", "Required level", item.requiredLevel, 0);
     if (resistances) f.rows.push_back({ "pseudo.pseudo_total_elemental_resistance", "Total elemental resistance", elemental, {}, {}, false, true, 2, CheckRow::Total });
     if (life > 0) f.rows.push_back({ "pseudo.pseudo_total_life", "Total maximum life", life, {}, {}, false, true, 2, CheckRow::Total });
-    if (extraDamage > 0) f.rows.push_back({ "sum", "Total extra fire, cold, lightning and chaos damage", extraDamage, {}, {}, false, true, 3, CheckRow::Total, ExtraDamageIds(table) });
+    if (extraDamage.count > 0) f.rows.push_back({ "sum", "Total extra fire, cold, lightning and chaos damage", damageSum, {}, {}, false, true, 3, CheckRow::Total, ExtraDamageIds(table), extraDamage });
     f.rows.insert(f.rows.end(), mods.begin(), mods.end());
     Tick(f, Pick::Suggested, percentBelow);
     return f;
@@ -161,7 +165,10 @@ inline std::string ComposeCheck(const CheckForm& f, const std::string& status) {
             const char* group = r.id == "ilvl" ? "type_filters" : r.id == "lvl" ? "req_filters" : "equipment_filters";
             filters[group]["filters"][r.id] = value;
         } else if (!r.sum.empty()) {
-            sums.push_back(SumGroup(r.sum, r.min ? r.min : r.max ? std::optional<double>() : 1.0, r.max));
+            // The total shared out over the modifiers as the item has it.
+            const auto share = [&](const std::optional<double>& total, double of) { return total && r.value > 0 ? std::optional<double>(std::round(of * *total / r.value)) : std::nullopt; };
+            sums.push_back(AnyOf(r.sum, share(r.min, r.parts.low), share(r.max, r.parts.high), r.parts.count));
+            if (r.parts.count > 1 && r.min) sums.push_back(AnyOf(r.sum, share(r.min, r.parts.high), {}, 1));
         } else {
             json e{ { "id", r.id } };
             if (!value.empty()) e["value"] = value;
