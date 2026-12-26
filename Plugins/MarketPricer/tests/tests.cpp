@@ -497,12 +497,21 @@ int main(int argc, char** argv) try {
     {   // the stash tabs, known by what they hold
         Tabs t; const auto none = [](uint64_t) { return 0.f; };
         const auto tab = [](uint64_t from, int n, uint64_t at, float chaos) { std::vector<Kept> v; for (int i = 0; i < n; ++i) v.push_back({ from + i, 7, 0, at ? at + i : 0, 2, chaos }); return v; };
-        t.See(tab(100, 10, 1000, 1)); CHECK(t.Count() == 1 && t.Worth(none) == 20);
-        t.See(tab(100, 10, 1000, 1)); CHECK(t.Count() == 1);                                 // read again
-        t.See(tab(200, 5, 2000, 3)); CHECK(t.Count() == 2 && t.Worth(none) == 50);           // another tab
-        t.See(tab(100, 9, 3000, 1)); CHECK(t.Count() == 2 && t.Worth(none) == 48);           // the first again, one item less, elsewhere in memory
-        t.See(tab(100, 1, 3000, 1)); CHECK(t.Count() == 2 && t.Worth(none) == 32);           // emptied while open
-        t.See({}); CHECK(t.Count() == 1 && t.Worth(none) == 30);
+        t.See(tab(100, 10, 1000, 1), 165); CHECK(t.Count() == 1 && t.Worth(none) == 20);
+        t.See(tab(100, 10, 1000, 1), 165); CHECK(t.Count() == 1);                            // read again
+        t.See(tab(200, 5, 2000, 3), 166); CHECK(t.Count() == 2 && t.Worth(none) == 50);      // another tab
+        t.See(tab(100, 1, 1000, 1), 165); CHECK(t.Count() == 2 && t.Worth(none) == 32);      // emptied while open
+        t.See({}, 165); t.See({}, 165); CHECK(t.Count() == 2); t.See({}, 165); CHECK(t.Count() == 1 && t.Worth(none) == 30);
+        t.See(tab(100, 10, 1000, 1), 165); t.Close(); for (int i = 0; i < 9; ++i) t.See({}, 165); CHECK(t.Count() == 2);   // not loaded yet: it still counts
+        t.See(tab(100, 9, 3000, 1), 170); CHECK(t.Count() == 2 && t.Worth(none) == 48);      // after a restart: other numbers, elsewhere in memory
+        t.See(tab(200, 5, 2000, 3), 166); CHECK(t.Count() == 2);
+        t.See(tab(700, 4, 9000, 1), 166); CHECK(t.Count() == 2 && t.Worth(none) == 26);      // all of it replaced: still that tab
+        t.See(tab(200, 5, 2000, 3), 166); CHECK(t.Count() == 2 && t.Worth(none) == 48);
+        t.See(tab(200, 5, 2000, 3), 171); CHECK(t.Count() == 3); for (int i = 0; i < 3; ++i) t.See({}, 171); CHECK(t.Count() == 2);   // two alike, both there
+        t.See(tab(100, 9, 3000, 1)); CHECK(t.Count() == 2 && t.Worth(none) == 48);           // no number: by its items
+        t.See(tab(100, 1, 3000, 1), 170); for (int i = 0; i < 3; ++i) t.See({}, 170); CHECK(t.Count() == 1 && t.Worth(none) == 30); t.Close();
+        { Tabs n; n.See(tab(100, 10, 1000, 1), 165); n.See(tab(200, 5, 2000, 3), 166); n.Close();   // after a login the numbers begin anew, in the order of opening
+          n.See(tab(200, 5, 4000, 3), 165); CHECK(n.Count() == 2 && n.Worth(none) == 50); n.See(tab(500, 3, 5000, 1), 166); CHECK(n.Count() == 3 && n.Worth(none) == 56); n.See(tab(100, 10, 6000, 1), 167); CHECK(n.Count() == 3 && n.Worth(none) == 56); }
         auto twin = tab(200, 5, 5000, 3); for (Kept& k : twin) k.rolls = 8; t.See(twin); CHECK(t.Count() == 2);   // the same bases in the same cells, other rolls
         t.See(tab(900, 0, 0, 0)); CHECK(t.Count() == 2);                                     // an empty tab
         t.Close(); t.See(tab(200, 5, 5000, 3)); CHECK(t.Count() == 2);

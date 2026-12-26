@@ -780,12 +780,13 @@ public:
     // gems and other windows with items have inventories too: they count only while the stash itself is open, which
     // they never are. A grid as large as a stash tab needs no such answer.
     bool IsOwnStash(const PluginSDK::Inventory& inv) {
-        if (PlaceOf(inv.InventoryId) != Market::Place::Stash || inv.InventoryId == PSDK_INVENTORY_ID_GUILD_STASH || IsMerchantTab(inv.InventoryId)) return false;
-        if (inv.TotalBoxesX >= 12 && inv.TotalBoxesY >= 12) return true;
+        if (PlaceOf(inv.InventoryId) != Market::Place::Stash || IsEquippedInventoryId(inv.InventoryId) || inv.InventoryId == PSDK_INVENTORY_ID_GUILD_STASH || IsMerchantTab(inv.InventoryId)) return false;
+        if ((inv.TotalBoxesX >= 12 && inv.TotalBoxesY >= 12) || IsStashTab(inv.InventoryId)) return true;
         if (m_FrameNow - m_StashAskedAt > std::chrono::milliseconds(200)) {
             m_StashAskedAt = m_FrameNow;
             const auto tabs = ctx()->Game.EnumerateStashTabs(PluginSDK::StashDomain::Own);
             m_StashOpen = !tabs.Supported || tabs.IsOpen();
+            if (const auto* list = m_StashOpen ? nullptr : ListOf(inv)) m_StashOpen = IsStashTab(list->InventoryId);   // with a controller the program may not tell
         }
         return m_StashOpen;
     }
@@ -2066,18 +2067,15 @@ private:
         const Market::Place place = PlaceOf(inv.InventoryId);
         float total = 0.0f;
         int pricedItems = 0;
-        // Twice a second the open stash tab is noted, once every item of it has been read.
-        const bool own = m_ShowTotals && IsOwnStash(inv);
+        const bool own = IsOwnStash(inv);
         if (own) m_StashSeenAt = m_FrameNow;
-        bool note = own && m_FrameNow - m_TabNotedAt > std::chrono::milliseconds(500);
-        std::vector<Market::Kept> kept;
 
         for (const auto& item : inv.Items) {
             const std::string& displayName = GetItemLookupName(item);
             if (displayName.empty()) { m_Scan.erase(item.Address); continue; }
 
             const ItemMemo* memo = DrawnItemPrice(item, displayName);
-            if (!memo) { note = false; continue; }   // priced on a later frame (TakeResolveBudget)
+            if (!memo) continue;   // priced on a later frame (TakeResolveBudget)
             const ItemQuote& quote = memo->quote;
             const PluginSDK::PriceResult& price = quote.price;
             if (price.found) ++m_PerfLookupExact; else ++m_PerfLookupMiss;
@@ -2089,15 +2087,6 @@ private:
             const int multiplier = (item.StackCount > 1) ? item.StackCount : 1;
             const bool first = !m_First.empty() && m_First.count(item.Address) != 0;   // asked for by the player
             const bool shown = first || Everything(place) || (place != Market::Place::Inventory && place != Market::Place::Stash) || ShowsKind(KindOfItem(item.Path, price.category));
-            Market::Kept keep;
-            if (note) {
-                keep.place = StableHash(std::to_string(item.SlotX) + ',' + std::to_string(item.SlotY) + '\n' + displayName);
-                keep.rolls = memo->market.rolls;
-                keep.at = item.Address;
-                keep.stack = multiplier;
-                if (known) keep.chaos = price.chaos;
-                if (!shown && !known) kept.push_back(keep);
-            }
             if (!shown && !known) { m_Scan.erase(item.Address); continue; }   // not searched either
             Market::Price market;
             float chaos = price.chaos * multiplier;
@@ -2106,19 +2095,10 @@ private:
                 const auto found = m_ItemMemo.find(item.Address);
                 if (found == m_ItemMemo.end()) continue;
                 market = MarketPrice(found->second.market, item.Address, quote.english, place);
-                if (note) {
-                    const MarketItem& read = found->second.market;
-                    if ((MarketAt(place) || place == Market::Place::Stash) && read.readAt == std::chrono::steady_clock::time_point{}) note = false;
-                    keep.rolls = read.rolls;
-                    if (read.item) keep.key = read.key;
-                    if (market.state == Market::State::Priced) keep.chaos = market.chaos;
-                }
-                if (note) kept.push_back(keep);
                 if (market.state == Market::State::None || market.state == Market::State::Weak) continue;
                 chaos = market.chaos * multiplier;
                 displayValue = ChaosToDisplay(chaos, m_CachedDivineInChaos, m_CachedExaltedInChaos);
             }
-            if (note && known) kept.push_back(keep);
             const bool priced = known || market.state == Market::State::Priced;
             if (priced) { total += chaos; ++pricedItems; }
             if (!shown) continue;   // its worth still counts in the total
@@ -2160,15 +2140,11 @@ private:
         }
 
         // What the whole tab or the backpack is worth, above its grid.
-        if (note) {
-            m_TabNotedAt = m_FrameNow;
-            m_Tabs.See(std::move(kept));
-        }
         const bool backpack = inv.InventoryId == 1;
         const bool scanned = !backpack && place == Market::Place::Stash && IsScanned(inv);
         float x = inv.Grid.GridScreenX;
         if (m_ShowTotals && (backpack || scanned)) DrawTotals(inv, x, baseFontSize, total, pricedItems, backpack, own);
-        if (scanned) DrawScanButton(x, inv.Grid.GridScreenY - 4.0f, inv.InventoryId);
+        if (scanned) DrawScanButton(x, inv.Grid.GridScreenY - 4.0f, inv.InventoryId, own);
     }
 
     void DrawTotals(const PluginSDK::Inventory& inv, float& x, float baseFontSize, float total, int pricedItems, bool backpack, bool own) {
@@ -2182,7 +2158,7 @@ private:
         };
         if (!backpack || pricedItems > 1) draw(I18n::Tr(backpack ? "total" : "total_tab"), total);
         if (backpack && m_Market && m_MarketSettings.enabled) DrawSlowed(dl, baseFontSize, x, inv.Grid.GridScreenY);
-        // And the whole stash next to it: every tab opened so far.
+        // And the whole stash next to it.
         if (own && m_Tabs.Count() > 0) draw(I18n::TrF("total_all", { { "count", std::to_string(m_Tabs.Count()) } }), WorthOfAllTabs());
     }
 
@@ -2201,6 +2177,7 @@ private:
         for (const auto& inv : m_CachedInventories) {
             if (IsDrawnInventory(inv)) DrawInventoryGrid(inv);
         }
+        RunTabs();
         if (m_FrameNow - m_StashSeenAt > std::chrono::seconds(2)) {   // the stash is closed
             m_Tabs.Close();
             if (m_FrameNow - m_TabsSavedAt > std::chrono::seconds(5)) { m_TabsSavedAt = m_FrameNow; m_Tabs.Save(TabsFile()); }
@@ -3809,6 +3786,7 @@ private:
 #include "CheckWindow.inl"
 #include "FirstKey.inl"
 #include "ScanStash.inl"
+#include "StashTabs.inl"
     Market::Settings m_MarketSettings;
     bool m_StashAll = false;   // Everything
     Market::Tabs m_Tabs;       // what the stash tabs hold
@@ -3910,7 +3888,7 @@ private:
     static constexpr int kGroundNameRetryMaxMs = 4000;
     static constexpr int kGroundReadRetries = 6;   // about 4 s in all (ResolveGroundItem)
     static constexpr int kTextureLoadsPerFrame = 2;
-    static constexpr size_t kItemMemoCap = 4096;
+    static constexpr size_t kItemMemoCap = 8192;
     // A price found without its icon asks for it again (IconDue); a host without a price
     // revision drops every price on this interval (its safety flush).
     static constexpr auto kIconRetryInterval = std::chrono::milliseconds(NINJA_PRICER_ICON_RETRY_MS);
@@ -4091,6 +4069,6 @@ extern "C" PLUGIN_API void DestroyPlugin(PluginSDK::Plugin* plugin) {
 POEFIXER_PLUGIN_INFO(
     "MarketPricer",
     "Market Pricer",
-    "0.6.1",
+    "0.6.2",
     "Shinoyami",
     "Shows prices on dropped items, in the inventory, the stash, the Ritual window, shops and Expedition rewards, and looks up rares on the trade site by itself.")

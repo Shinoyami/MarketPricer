@@ -1,20 +1,27 @@
     // ---- "Scan prices" of the stash (inside MarketPricerPlugin) -------------------------------------------
-    // Nothing in the stash is searched by itself. The button above the open tab, or its key, queues every item of the
-    // tab the price list does not know, but waystones; what was found before shows at once and stays.
+    // Nothing in the stash is searched by itself. The button above the open tab, or its key, queues every item of all
+    // tabs the price list does not know, but waystones (of a merchant or guild tab: of that one); what was found before shows at once and stays.
 
     bool IsScanned(const PluginSDK::Inventory& inv) { return inv.Grid.Valid && (IsMerchantTab(inv.InventoryId) || inv.InventoryId == PSDK_INVENTORY_ID_GUILD_STASH || IsOwnStash(inv)); }
 
     void StartScan() {
-        bool open = false;
+        bool open = false, all = false;
         for (const auto& inv : m_CachedInventories) {
             if (!IsScanned(inv)) continue;
             open = true;
+            all |= IsOwnStash(inv);
             m_ScanAt = { inv.Grid.GridScreenX + ImGui::GetFontSize(), inv.Grid.GridScreenY + ImGui::GetFontSize() * 3.0f };   // inside the tab: the button and the totals stand above it
             for (const auto& item : inv.Items) if (item.Address) m_Scan.insert(item.Address);
         }
         if (!open) return;   // the map device and other windows with items: the key does nothing there
+        if (all) {   // the open tab first, then the others: RunTabs reads them
+            m_ScanAll = true;
+            m_ScanFollow = true;
+            m_ScanDone.clear();
+            StartTabPass();
+        }
         m_ScanQueued = 0;
-        m_ScanUntil = m_FrameNow + std::chrono::seconds(20);   // the items are read a few a frame
+        m_ScanUntil = m_FrameNow + std::chrono::seconds(all ? 90 : 20);   // the items are read a few a frame
     }
 
     void RunScanKey() {
@@ -26,8 +33,11 @@
         if (m_ScanUntil == std::chrono::steady_clock::time_point{}) return;
         if (!m_Scan.empty() && m_FrameNow < m_ScanUntil) return;   // items of a tab closed meanwhile are given up
         m_Scan.clear();
+        m_ScanAll = false;
         m_ScanUntil = {};
-        Tell(m_ScanQueued ? I18n::TrF("scan_started", { { "count", Num("%d", m_ScanQueued) } }) : std::string(I18n::Tr("scan_all_known")), m_ScanAt);
+        std::string text = m_ScanQueued ? I18n::TrF("scan_started", { { "count", Num("%d", m_ScanQueued) } }) : std::string(I18n::Tr("scan_all_known"));
+        if (m_ScanFollow) text += std::string("\n") + I18n::Tr("scan_follow");
+        Tell(text, m_ScanAt);
     }
 
     // The price found for an item of the stash, which `scan` has searched when it is this one's turn.
@@ -45,10 +55,10 @@
         return m.item ? m_Market->Known(m.key) : Market::Price{};
     }
 
-    void DrawScanButton(float x, float bottom, int inventoryId) {
+    void DrawScanButton(float x, float bottom, int inventoryId, bool own) {
         if (!m_ScanButton || !m_Market) return;
         const Market::Status st = m_Market->GetStatus();
-        std::string text = I18n::Tr("scan_button");
+        std::string text = I18n::Tr(own ? "scan_button_all" : "scan_button");
         if (m_ScanKey) text += " (" + NinjaPricerHotkeys::KeyName(m_ScanKey) + ")";
         if (st.scanning) {
             text = I18n::TrF("scan_left", { { "count", Num("%zu", st.scanning) } });

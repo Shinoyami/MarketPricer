@@ -42,6 +42,12 @@ static std::vector<Thing> g_items = {
     { 4018, 40, 8, 2, 1, 1, 1, "Gold Ring", "", 1, 82, true, { { "base_item_found_rarity_+%", "19% increased Rarity of Items found", 19, 0 } } },
     { 4020, 40, 10, 2, 1, 1, 1, "Gold Ring", "", 1, 82, true, { { "base_item_found_rarity_+%", "21% increased Rarity of Items found", 21, 0 }, { "base_maximum_life", "+101 to maximum Life", 101, 0 } } },
     { 4019, 40, 9, 2, 1, 1, 1, "Gold Ring", "", 0, 82, true, {} },
+    { 4501, 170, 0, 0, 1, 1, 10, "Divine Orb", "", -1, 0, true, {} },
+    { 4502, 170, 1, 0, 1, 1, 50, "Chaos Orb", "", -1, 0, true, {} },
+    { 4503, 171, 0, 0, 1, 1, 1, "Pearl Ring", "Far Coil", 2, 82, true, { { "base_maximum_life", "+119 to maximum Life", 119, 0 }, { "base_item_found_rarity_+%", "27% increased Rarity of Items found", 27, 0 } } },
+    { 4504, 171, 1, 0, 1, 1, 1, "Waystone (Tier 15)", "Far Path", 2, 79, true, { { "map_item_drop_quantity_+%", "10% increased Quantity of Items found", 10, 0 } } },
+    { 4506, 172, 0, 0, 1, 1, 1, "Topaz Ring", "Late Coil", 2, 82, true, { { "base_maximum_life", "+109 to maximum Life", 109, 0 }, { "base_item_found_rarity_+%", "26% increased Rarity of Items found", 26, 0 } } },
+    { 4505, -2147483645, 0, 0, 1, 1, 100, "Divine Orb", "", -1, 0, true, {} },
     { 5001, 0, 200, 520, 1, 1, 1, "Divine Orb", "", -1, 0, true, {} },
     { 5002, 0, 420, 520, 1, 1, 1, "Gold Amulet", "", 2, 80, false, {} },
     { 5004, 0, 420, 600, 1, 1, 9, "Orb of Annulment", "", -1, 0, true, {} },
@@ -59,10 +65,12 @@ static int32_t PriceOf(const char* name, PriceResultAbi* out) {
     strcpy_s(out->category, std::string(name) == "Headhunter" ? "UniqueAccessories" : "Currency");
     return 1;
 }
+static const bool g_tabs = std::getenv("HOST_TABS") != nullptr;   // the stash also has lists of its own: 174 is the open tab, 170 to 172 are closed, a negative one is for sale
 static struct { int id; float x, y; int w, h; const char* name; } g_grids[] = { { 1, 40, 60, 12, 5, "MainInventory1" }, { 40, 700, 60, 12, 12, "Stash" }, { PSDK_INVENTORY_ID_RITUAL_SHOP, 40, 380, 6, 2, "Ritual" }, { PSDK_INVENTORY_ID_MERCHANT_TAB_FIRST + 3, 40, 540, 6, 3, "MerchantTab" } };
 static InventoryAbi Grid(int id) { InventoryAbi a{}; for (const auto& g : g_grids) if (g.id == id) { a.inventory_id = id; a.total_boxes_x = g.w; a.total_boxes_y = g.h; a.address = 1; a.grid_screen_x = g.x; a.grid_screen_y = g.y; a.cell_size = 50; a.grid_valid = 1; a.server_request_counter = 1; } return a; }
 static void Items(int id, PsdkInventoryItemVisitorFn cb, void* ud) {
-    for (const Thing& t : g_items) if (t.inv == id && id) {
+    static const ULONGLONG began = GetTickCount64(); if (id == 172 && GetTickCount64() - began < 8000) return;   // opened later
+    for (const Thing& t : g_items) if (id && t.inv == (id == 174 ? 40 : id)) {
         InventoryItemAbi i{}; i.address = t.at; i.slot_x = t.x; i.slot_y = t.y; i.width = t.w; i.height = t.h; i.stack_count = t.stack; i.path_addr = A(PathOf(t)); i.base_type_name_addr = A(t.base); i.unique_name_addr = A(t.name);
         if (!cb(&i, ud)) return;
     }
@@ -84,7 +92,7 @@ static HostAbi Host() {
     h.get_world_item_inner = [](uintptr_t at, EntityInfoAbi* e, ComponentAddressesAbi* c) { *e = {}; *c = {}; e->address = at + 1000; return Find(at) ? 1 : 0; };
     h.render.world_to_screen = [](float x, float y, float, float* sx, float* sy) { *sx = x; *sy = y; return 1; };
     h.inventory.get = [](int32_t id, InventoryAbi* o) { *o = Grid(id); return o->inventory_id ? 1 : 0; };
-    h.inventory.enumerate = [](PsdkInventoryVisitorFn cb, void* ud) { for (const auto& g : g_grids) { if (g.id >= PSDK_INVENTORY_ID_MERCHANT_TAB_FIRST) continue; const InventoryAbi a = Grid(g.id); if (!cb(&a, ud)) return; } };
+    h.inventory.enumerate = [](PsdkInventoryVisitorFn cb, void* ud) { for (const auto& g : g_grids) { if (g.id >= PSDK_INVENTORY_ID_MERCHANT_TAB_FIRST) continue; const InventoryAbi a = Grid(g.id); if (!cb(&a, ud)) return; } if (g_tabs) for (const int id : { 174, 170, 171, 172, -2147483645 }) { InventoryAbi a{}; a.inventory_id = id; a.total_boxes_x = 53; a.total_boxes_y = 4; a.address = 2; a.server_request_counter = 1; if (!cb(&a, ud)) return; } };
     h.inventory.enumerate_items = Items;
     // HOST_STASH: "device" = the window with items is not the stash, "small" = it is, but with few cells.
     static const char* const stash = std::getenv("HOST_STASH");
