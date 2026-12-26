@@ -457,7 +457,7 @@ inline Search BuildSearch(const Item& item, const std::string& category, const S
     bool physical = false;
     // A weapon is bought for its damage per second: fire, cold and lightning add up, whatever the mix.
     double addedPhysical = 0, morePhysical = 0, addedElemental = 0, faster = 0;
-    bool damage = false, best = false;
+    bool damage = false;
     std::vector<double> toAttacks;   // damage added to attacks by a ring, gloves, a quiver
     for (const Stat& s : item.stats) {
         const auto e = table.Find(s);
@@ -474,7 +474,6 @@ inline Search BuildSearch(const Item& item, const std::string& category, const S
         if (mods) w = (std::max)(w, 2);
         if (v && *v < 0) w = 0;      // a drawback is nothing to ask for
         if (w >= 2) score += w;
-        best = best || w >= 3;
         if (s.key.starts_with("local_")) {
             if (weapon && base && v) {
                 const bool adds = e->text.starts_with("Adds # to # ");
@@ -519,7 +518,7 @@ inline Search BuildSearch(const Item& item, const std::string& category, const S
         out.wider.push_back(ComposeQuery(item, category, {}, 0, o, same));
         return out;
     }
-    if ((lines.empty() && !bulk) || (gear && !magic && o.skipWeak && !best && score < 4)) { out.weak = true; return out; }
+    if ((lines.empty() && !bulk) || (gear && !magic && o.skipWeak && score < 2)) { out.weak = true; return out; }
     // The lines that say little only when nothing better is there.
     if (std::any_of(lines.begin(), lines.end(), [](const Line& l) { return l.f.weight >= 2; }))
         std::erase_if(lines, [](const Line& l) { return l.f.weight < 2; });

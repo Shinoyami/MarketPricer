@@ -127,7 +127,7 @@ int main(int argc, char** argv) try {
       { Item n = m; n.base = "Emerald"; const std::string b1 = BuildSearch(n, "jewel", t, o).body; CHECK(level(b1) == 79 && json::parse(b1)["query"]["type"] == "Emerald"); }
       CHECK(level(BuildSearch(boots, "armour.boots", t, o).body) == 0);   // a rare is worth its rolls
       m.stats = { S("base_maximum_mana", "+20 to maximum Mana", 20) }; CHECK(!BuildSearch(m, "accessory.ring", t, o).weak);   // the skipping is for rares
-      { Item r = m; r.rarity = Rarity::Rare; CHECK(BuildSearch(r, "accessory.ring", t, o).weak); }
+      { Item r = m; r.rarity = Rarity::Rare; CHECK(!BuildSearch(r, "accessory.ring", t, o).weak); r.stats = { S("base_projectile_speed_+%", "20% increased Projectile Speed", 20) }; CHECK(BuildSearch(r, "accessory.ring", t, o).weak); }
       // Two magic weapons that were skipped once: by the damage, and by the base when no modifier is worth asking for
       { Item w; w.base = "Giant Maul"; w.rarity = Rarity::Magic; w.byLevel = true; w.itemLevel = 78; w.stats = { S("local_minimum_added_fire_damage", "Adds 72 to 127 Fire Damage", 72, 127), S("local_hit_damage_stun_multiplier_+%", "Causes 71% increased Stun Buildup", 71) };
         const Search a = BuildSearch(w, bases.Category(w.base), t, o, weapons.Find(w.base)); CHECK(!a.weak && !a.body.empty()); const json f = json::parse(a.body)["query"]["filters"]; std::printf("  maul: %s\n", a.body.c_str());
@@ -215,6 +215,8 @@ int main(int argc, char** argv) try {
     { TypeTable ty; CHECK(!ty.Load("{}")); CHECK(ty.Load(*ReadWhole(argv[4]))); Item i; i.base = "Exalted Orb"; CHECK(ty.Knows(i)); i.base = "Fireball"; CHECK(!ty.Knows(i)); i.base = "Quest Thing"; CHECK(!ty.Knows(i));
       i.rarity = Rarity::Unique; i.name = "Headhunter"; CHECK(ty.Knows(i)); }
     Item junk; junk.base = "Emerald Ring"; junk.rarity = Rarity::Rare; junk.stats = { S("base_maximum_mana", "+20 to maximum Mana", 20) };
+    CHECK(!BuildSearch(junk, "accessory.ring", t, o).weak);   // one good modifier is enough
+    junk.stats = { S("base_projectile_speed_+%", "20% increased Projectile Speed", 20) };
     CHECK(BuildSearch(junk, "accessory.ring", t, o).weak);
     o.skipWeak = false; CHECK(!BuildSearch(junk, "accessory.ring", t, o).weak); o.skipWeak = true;
     Item uniq; uniq.base = "Heavy Belt"; uniq.name = "Headhunter"; uniq.rarity = Rarity::Unique;
@@ -307,6 +309,12 @@ int main(int argc, char** argv) try {
         sv.Look(ItemKey(r3), i3, Place::Inventory); run(sv, 60); CHECK(searches == b3 + 2); CHECK(sv.Look(ItemKey(r3), i3, Place::Inventory).state == State::NoListings);
         empty = false; CHECK(sv.Look(ItemKey(junk), std::make_shared<Item>(junk), Place::Stash).state == State::Waiting); const int b4 = searches; run(sv, 20);
         CHECK(sv.Look(ItemKey(junk), std::make_shared<Item>(junk), Place::Stash).state == State::Weak && searches == b4);
+        // Normal items of a low level wait for the others, wherever they lie
+        { Item low; low.base = "Sapphire Ring"; low.rarity = Rarity::Normal; low.crafting = low.byLevel = true; low.itemLevel = 12; Item other = ring; other.stats[0].v0 = 777;
+          sv.Look(ItemKey(low), std::make_shared<Item>(low), Place::Ritual); sv.Look(ItemKey(other), std::make_shared<Item>(other), Place::Stash); const int b5 = searches;
+          for (int i = 0; i < 400 && searches == b5; ++i) run(sv, 1);
+          CHECK(sv.Look(ItemKey(other), std::make_shared<Item>(other), Place::Stash).state == State::Priced && sv.Look(ItemKey(low), std::make_shared<Item>(low), Place::Ritual).state == State::Waiting);
+          run(sv, 60); CHECK(sv.Look(ItemKey(low), std::make_shared<Item>(low), Place::Ritual).state == State::Priced); }
         // A full stash tab
         when.clear(); std::vector<std::shared_ptr<Item>> many;
         for (int i = 0; i < 144; ++i) { Item x = ring; x.stats[0].v0 = 200.f + i; many.push_back(std::make_shared<Item>(x)); sv.Look(ItemKey(x), many.back(), Place::Stash); }
