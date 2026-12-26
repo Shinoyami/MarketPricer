@@ -1,5 +1,5 @@
 // A stand-in for PoE Fixer: loads the built DLL, gives it made-up items and writes the frames as pictures.
-// Usage: host <MarketPricer folder> <output folder> <seconds>. It searches the real trade site for a few items
+// Usage: host <MarketPricer folder> <output folder> <seconds> [check: the price check window instead of the settings]. It searches the real trade site for a few items
 // (unless the settings in the folder turn that off).
 #include "plugin_sdk/PluginSDK.h"
 #include "imgui/imgui.h"
@@ -146,9 +146,22 @@ int main(int argc, char** argv) {
     const ULONGLONG start = GetTickCount64(), length = std::strtoull(argv[3], nullptr, 10) * 1000;
     double slowest = 0; int frames = 0; bool early = false;
     while (true) {
+        std::string name;
         const ULONGLONG t = GetTickCount64() - start; const bool last = t >= length, shot = last || (!early && t > 1500);
-        if (t > length / 2) { io.AddMousePosEvent(822, 167); io.AddMouseButtonEvent(0, frames % 40 < 5); }   // the Market tab
+        if (argc < 5 && t > length / 2) { io.AddMousePosEvent(822, 167); io.AddMouseButtonEvent(0, frames % 40 < 5); }   // the Market tab
         if (t > 2500) for (Thing& i : g_items) if (i.at == 1009) i.identified = true;
+        if (argc > 4) {   // "<ms> k <key>", "<ms> m <x> <y>", "<ms> c <x> <y>", "<ms> r <x> <y>", "<ms> p <name>" lines: the script of a player
+            static std::ifstream script(argv[4]); static ULONGLONG due = 0; static char what = 0; static std::string a1, a2; static bool up = false;
+            if (up) { io.AddMouseButtonEvent(0, false); io.AddMouseButtonEvent(1, false); up = false; }
+            else if (!what && !(script >> due >> what >> a1 && (!std::strchr("mcr", what) || script >> a2))) what = 0;
+            if (what && t >= due) {
+                if (what == 'k') PostMessageW(FindWindowExW(HWND_MESSAGE, nullptr, L"STATIC", L"MarketPricerKeys"), WM_HOTKEY, std::atoi(a1.c_str()), 0);
+                if (std::strchr("mcr", what)) io.AddMousePosEvent((float)std::atoi(a1.c_str()), (float)std::atoi(a2.c_str()));
+                if (what == 'c' || what == 'r') { io.AddMouseButtonEvent(what == 'r', true); up = true; }
+                if (what == 'p') name = a1;
+                what = 0;
+            }
+        }
         ImGui::NewFrame();
         ImDrawList* bg = ImGui::GetBackgroundDrawList();
         for (const auto& g : g_grids) for (int x = 0; x <= g.w; ++x) bg->AddLine({ g.x + x * 50, g.y }, { g.x + x * 50, g.y + g.h * 50 }, 0x40FFFFFF);
@@ -157,11 +170,14 @@ int main(int argc, char** argv) {
         LARGE_INTEGER a, b, f; QueryPerformanceFrequency(&f); QueryPerformanceCounter(&a);
         bind(plugin, ImGui::GetCurrentContext()); plugin->DrawUI();
         QueryPerformanceCounter(&b); if (frames > 3) slowest = max(slowest, 1000.0 * (b.QuadPart - a.QuadPart) / f.QuadPart);
-        ImGui::SetNextWindowPos({ 700, 130 }); ImGui::SetNextWindowSize({ 690, 620 });
-        ImGui::Begin("Settings"); plugin->DrawSettings(); ImGui::End();
+        if (argc < 5) {
+            ImGui::SetNextWindowPos({ 700, 130 }); ImGui::SetNextWindowSize({ 690, 620 });
+            ImGui::Begin("Settings"); plugin->DrawSettings(); ImGui::End();
+        }
         ImGui::Render();
-        g_pixels.assign(1400 * 760, 0xFF181818); if (shot || frames < 2) Raster(ImGui::GetDrawData(), 1400, 760);
+        g_pixels.assign(1400 * 760, 0xFF181818); if (shot || frames < 2 || !name.empty()) Raster(ImGui::GetDrawData(), 1400, 760);
         if (shot) { Save(out + (last ? "\\last.ppm" : "\\early.ppm"), 1400, 760); early = true; }
+        if (!name.empty()) Save(out + "\\" + name + ".ppm", 1400, 760);
         ++frames; if (last) break; Sleep(30);
     }
     plugin->SaveSettings();

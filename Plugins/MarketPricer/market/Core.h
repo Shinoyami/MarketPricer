@@ -102,7 +102,7 @@ struct Stat {
     std::string key;            // the game's stat key
     std::string text;           // English text with the rolled values, "" when the host has none
     float v0 = 0, v1 = 0;
-    bool implicit = false;
+    bool implicit = false, enchant = false;
 };
 
 struct Item {
@@ -196,6 +196,7 @@ public:
 
 private:
     static std::vector<const char*> Groups(const Stat& s) {
+        if (s.enchant) return { "enchant", "rune" };
         if (s.implicit) return { "implicit" };
         return { "explicit", "desecrated", "fractured", "crafted" };
     }

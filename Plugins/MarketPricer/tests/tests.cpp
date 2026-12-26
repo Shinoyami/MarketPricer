@@ -3,6 +3,7 @@
 #include <cstring>
 // Tests of the market engine, offline. Usage: tests <stats.json> <fetch answer.json> <bases.txt> <items.json>
 #include "../market/Service.h"
+#include "../market/Keys.h"
 #include "../market/Tabs.h"
 #include "../market/Sockets.h"
 #include "../RunePanel.h"
@@ -255,6 +256,46 @@ int main(int argc, char** argv) try {
       Limiter other({ { 5, 10 } }, 100); other.Update("5:10:60", "5:10:0", now); CHECK(other.WaitSeconds(now) > 0);
       other.Update("5:10:60", "6:10:60", now); CHECK(other.WaitSeconds(now) >= 60); }
 
+    // The price check window: rows, ticks and the search made of them
+    {
+        CHECK(ReadTime("1970-01-02T00:00:01Z") == 86401); CHECK(ReadTime("2026-12-25T10:20:30Z") == 1798194030); CHECK(ReadTime("soon") == 0);
+        Item r; r.base = "Sapphire Ring"; r.rarity = Rarity::Rare; r.itemLevel = 84; r.requiredLevel = 60;
+        r.stats = { { "base_cold_damage_resistance_%", "+20% to Cold Resistance", 20, 0, true }, { "base_maximum_life", "+110 to maximum Life", 110, 0 }, { "base_item_found_rarity_+%", "25% increased Rarity of Items found", 25, 0 },
+                    { "base_item_found_rarity_+%", "15% increased Rarity of Items found", 15, 0 }, { "base_fire_damage_resistance_%", "+40% to Fire Resistance", 40, 0 }, { "no_such_stat", "", 1, 0 } };
+        CheckForm f = MakeForm(r, "accessory.ring", t, nullptr, 10);
+        const auto row = [&](std::string_view text) -> CheckRow* { for (CheckRow& x : f.rows) if (Has(x.text, text)) return &x; return nullptr; };
+        CHECK(f.canWiden && !f.sameBase && f.noCorrupted);
+        CHECK(row("Rarity of Items") && row("Rarity of Items")->value == 40 && row("Rarity of Items")->on && row("Rarity of Items")->min == 36);   // two of a kind are one
+        CHECK(row("Total elemental") && row("Total elemental")->value == 60 && row("Total elemental")->on && row("Total maximum life")->on);
+        CHECK(!row("to Fire Resistance")->on && !row("to maximum Life")->on && !row("to Cold Resistance")->on && row("to Cold Resistance")->kind == CheckRow::Implicit);
+        json q = json::parse(ComposeCheck(f, "online"))["query"];
+        CHECK(q["status"]["option"] == "online" && !q.contains("type") && q["filters"]["type_filters"]["filters"]["category"]["option"] == "accessory.ring" && q["filters"]["type_filters"]["filters"]["rarity"]["option"] == "nonunique");
+        CHECK(q["stats"].size() == 1 && q["stats"][0]["type"] == "and" && q["stats"][0]["filters"].size() == 3 && !q["filters"].contains("equipment_filters"));
+        f.missing = 1; f.sameBase = true; row("Item level")->on = true; row("Rarity of Items")->max = 50; row("Total maximum life")->min.reset();
+        q = json::parse(ComposeCheck(f, "securable"))["query"];
+        CHECK(q["type"] == "Sapphire Ring" && q["stats"][0]["type"] == "count" && q["stats"][0]["value"]["min"] == 2 && q["filters"]["type_filters"]["filters"]["ilvl"]["min"] == 82);
+        bool bounds = false, open = false; for (const json& x : q["stats"][0]["filters"]) { bounds |= x.contains("value") && x["value"].value("max", 0.0) == 50; open |= !x.contains("value"); } CHECK(bounds && open);
+        Tick(f, Pick::Exact, 10); CHECK(row("to Fire Resistance")->on && row("to Fire Resistance")->min == 40 && !row("Total elemental")->on && f.missing == 0);
+        Tick(f, Pick::Base, 10); CHECK(f.Mods() == 0); q = json::parse(ComposeCheck(f, "any"))["query"]; CHECK(q["stats"][0]["filters"].empty() && q["type"] == "Sapphire Ring");
+        Item u; u.base = "Heavy Belt"; u.name = "Headhunter"; u.rarity = Rarity::Unique; u.stats = { { "base_maximum_life", "+60 to maximum Life", 60, 0 } };
+        const CheckForm uf = MakeForm(u, "accessory.belt", t, nullptr, 10); CHECK(uf.Mods() == 0); q = json::parse(ComposeCheck(uf, "any"))["query"]; CHECK(q["name"] == "Headhunter" && q["type"] == "Heavy Belt");
+        Item w; w.base = "Crude Bow"; w.rarity = Rarity::Rare; w.stats = { { "local_physical_damage_+%", "100% increased Physical Damage", 100, 0 } }; const Weapon bow{ 10, 20, 1000 };
+        f = MakeForm(w, "weapon.bow", t, &bow, 0); CHECK(row("Physical damage per second") && row("Physical damage per second")->value == 36 && row("Physical damage per second")->on && !row("increased Physical Damage")->on);
+        q = json::parse(ComposeCheck(f, "any"))["query"]; CHECK(q["filters"]["equipment_filters"]["filters"]["pdps"]["min"] == 36);
+        Item b; b.base = "Iron Ring"; b.rarity = Rarity::Normal; b.crafting = b.byLevel = true; b.itemLevel = 80; f = MakeForm(b, "accessory.ring", t, nullptr, 10); q = json::parse(ComposeCheck(f, "any"))["query"];
+        CHECK(q["type"] == "Iron Ring" && q["filters"]["type_filters"]["filters"]["ilvl"]["min"] == 80 && q["filters"]["type_filters"]["filters"]["rarity"]["option"] == "normal");
+        Item c; c.base = "Divine Orb"; c.rarity = Rarity::Other; f = MakeForm(c, "", t, nullptr, 10); q = json::parse(ComposeCheck(f, "any"))["query"]; CHECK(q["type"] == "Divine Orb" && !q["filters"].contains("misc_filters") && !q["filters"].contains("type_filters"));
+        CHECK(Keys::Allowed('E', MOD_CONTROL) && !Keys::Allowed('E', 0) && !Keys::Allowed('E', MOD_SHIFT) && Keys::Allowed(VK_F7, 0) && !Keys::Allowed(VK_ESCAPE, 0));
+    }
+
+    // The shortcut is taken while it is asked for, given back when it is not, and tried again after another program had it
+    { const UINT mods = MOD_CONTROL | MOD_ALT | MOD_SHIFT; const auto free = [&](UINT key) { const bool ok = RegisterHotKey(nullptr, 99, mods, key); if (ok) UnregisterHotKey(nullptr, 99); return ok; };
+      Keys k; k.Start(); const auto ask = [&](int key, int ms) { for (int i = 0; i < ms; i += 20) { k.Want({ key, mods }); Sleep(20); } };
+      CHECK(free(VK_F11)); ask(VK_F11, 200); CHECK(!free(VK_F11) && !k.Refused()); ask(VK_F12 - 2, 200); CHECK(free(VK_F11) && !free(VK_F12 - 2)); ask(0, 200); CHECK(free(VK_F12 - 2));
+      ask(VK_F11, 200); Sleep(1700); CHECK(free(VK_F11));   // no frames any more
+      RegisterHotKey(nullptr, 98, mods, VK_F9); ask(VK_F9, 200); CHECK(k.Refused()); UnregisterHotKey(nullptr, 98); ask(VK_F9, 1200); CHECK(!k.Refused() && !free(VK_F9));
+      k.Stop(); CHECK(free(VK_F9)); k.Start(); ask(VK_F9, 200); CHECK(!free(VK_F9)); }
+
     // Usage of the last hours must not count as usage of the last seconds
     { Limiter l({ { 5, 10 } }, 80); l.Update("5:10:60,15:60:300,30:300:1800,600:21600:3600", "1:10:0,1:60:0,1:300:0,300:21600:0", 5000000); CHECK(l.WaitSeconds(5000000) == 0);
       Limiter m({ { 5, 10 } }, 80); m.Update("5:10:60,15:60:300,30:300:1800,600:21600:3600", "1:10:0,1:60:0,24:300:0,24:21600:0", 5000000); const auto w = m.WaitSeconds(5000000); CHECK(w > 60 && w <= 301); }
@@ -346,6 +387,22 @@ int main(int argc, char** argv) try {
         // Changed while a search is on its way: that answer is not the last word
         during = [&] { next.search.emptySlots = false; later.Configure(next); }; later.Forget(); later.Look(key, item, Place::Stash); run(later, 900); during = nullptr;
         CHECK(later.Look(key, item, Place::Stash).state == State::Priced); const int d = searches; run(later, 900); CHECK(searches == d + 1);
+    }
+    // The player's own search: also with the background off, before the queue, over its share, and patient at a limit
+    {
+        std::filesystem::remove_all(dir); searches = fetches = fail = 0; empty = false; now += 100000;
+        Service sv(dir, argv[3], site, clock); sv.SetRates({ rate.begin(), rate.end() }); Settings off; off.enabled = false; sv.Configure(off);
+        CHECK(!sv.Form(ring, 10)); run(sv, 5); CHECK(sv.Form(ring, 10).has_value()); CHECK(searches == 0);
+        sv.Check(ComposeCheck(*sv.Form(ring, 10), "any")); CHECK(sv.Checked().state == CheckResult::Waiting); run(sv, 5);
+        const CheckResult r = sv.Checked(); CHECK(r.state == CheckResult::Done && r.offers.size() == 2 && r.offers[0].amount == 2 && r.offers[0].account == "x" && r.worth && searches == 1 && Has(r.address, "/trade2/search/poe2/Test%20League/q"));
+        empty = true; sv.Check("{}"); run(sv, 30); CHECK(sv.Checked().state == CheckResult::Done && sv.Checked().offers.empty()); empty = false;
+        fail = 1; sv.Check("{}"); run(sv, 10); CHECK(sv.Checked().state == CheckResult::Failed && sv.Checked().status == 0); fail = 0; run(sv, 60);
+        fail = 429; const int before = searches; sv.Check("{}"); run(sv, 20); CHECK(sv.Checked().state == CheckResult::Waiting && sv.Checked().readyAt >= now && searches == before + 1);
+        fail = 0; run(sv, 130); CHECK(sv.Checked().state == CheckResult::Done && searches == before + 2);
+        sv.Check("{}"); sv.DropCheck(); run(sv, 30); CHECK(sv.Checked().state == CheckResult::None && searches == before + 2);
+        during = [&] { during = {}; sv.Check("{\"second\":1}"); }; sv.Check("{}"); run(sv, 30); CHECK(sv.Checked().state == CheckResult::Done && lastBody == "{\"second\":1}");
+        Settings on; sv.Configure(on); for (int i = 0; i < 60; ++i) { Item one = ring; one.itemLevel = i; sv.Look(ItemKey(one), std::make_shared<Item>(one), Place::Stash); }
+        run(sv, 240); const int used = searches; sv.Check("{\"mine\":1}"); run(sv, 20); CHECK(sv.Checked().state == CheckResult::Done && searches > used);
     }
     { Service sv(dir, argv[3]); Settings off; off.enabled = false; sv.Configure(off); sv.Start(); const auto a = GetTickCount64(); sv.Stop(); CHECK(GetTickCount64() - a < 1000); }
     {   // the stash tabs, known by what they hold

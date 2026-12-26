@@ -46,6 +46,16 @@ public:
     // POST with a body, GET without.
     Answer Ask(const std::string& path, const std::string& body = {}) {
         Answer a;
+#ifdef MARKET_TEST_SITE   // tests/host.cpp: a made-up site, from the files in %MARKET_TEST_SITE%
+        const std::string at = std::string(std::getenv("MARKET_TEST_SITE")) + (path.find("/search/") != std::string::npos ? "\\s.json" : path.find("/fetch/") != std::string::npos ? "\\f.json" : "\\" + path.substr(path.rfind('/') + 1) + ".json");
+        if (!body.empty()) std::ofstream(std::string(std::getenv("MARKET_TEST_SITE")) + "\\asked.txt", std::ios::app) << body << "\n";
+        std::ifstream f(at, std::ios::binary);
+        a.body.assign(std::istreambuf_iterator<char>(f), {});
+        a.ok = true;
+        a.status = 200;
+        Sleep(150);
+        return a;
+#endif
         if (!m_connect) return a;
         const std::wstring wide(path.begin(), path.end());   // paths are percent-encoded ASCII
         HINTERNET req = WinHttpOpenRequest(m_connect, body.empty() ? L"GET" : L"POST", wide.c_str(), nullptr, WINHTTP_NO_REFERER,

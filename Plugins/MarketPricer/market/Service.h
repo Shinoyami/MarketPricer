@@ -5,7 +5,7 @@
 // keeps every price in a file per league.
 #pragma once
 
-#include "Core.h"
+#include "Check.h"
 #include "Http.h"
 
 #include <atomic>
@@ -41,6 +41,17 @@ struct Status {
     bool ready = false;          // the site's tables are loaded
     std::string league, problem, current;
     std::vector<std::string> leagues;
+};
+
+// The player's own search from the price check window.
+struct CheckResult {
+    enum State { None, Waiting, Done, Failed } state = None;
+    std::vector<Offer> offers;       // the cheapest, in the site's order
+    std::optional<Estimate> worth;
+    int total = 0;
+    int status = 0;                  // of the answer that failed; 0 = no answer
+    int64_t readyAt = 0;             // when the site's limits let it start
+    std::string address;             // the search on the site
 };
 
 inline std::string UrlEncode(const std::string& s) {
@@ -156,6 +167,28 @@ public:
         }
         return known ? *known : Price{};
     }
+    // The form of the price check window; nothing before the site's tables are there, which this asks for.
+    std::optional<CheckForm> Form(const Item& item, double percentBelow) {
+        std::lock_guard lock(m_mutex);
+        m_tablesWanted = true;
+        if (!m_table.Loaded()) { m_wake.notify_all(); return std::nullopt; }
+        return MakeForm(item, m_bases.Category(item.base), m_table, m_weapons.Find(item.base), percentBelow);
+    }
+    // Before everything else waiting. A new one replaces the one before.
+    void Check(std::string body) {
+        {
+            std::lock_guard lock(m_mutex);
+            m_check = {};
+            m_check.state = CheckResult::Waiting;
+            m_checkBody = std::move(body);
+            ++m_checkId;
+        }
+        m_wake.notify_all();
+    }
+    void DropCheck() { std::lock_guard lock(m_mutex); m_check = {}; m_checkBody.clear(); ++m_checkId; }
+    CheckResult Checked() const { std::lock_guard lock(m_mutex); return m_check; }
+    int64_t Time() const { return Now(); }
+
     // Searched again when it is seen next.
     void Forget() {
         std::lock_guard lock(m_mutex);
@@ -206,8 +239,36 @@ public:
         if (unsaved) SaveAll(false);   // cleared prices too, without a search after them
         m_searchLimit.SetShare(set.share);
         m_fetchLimit.SetShare(set.share);
-        if (!set.enabled) return Next(now, 5);
+        std::string check;
+        uint64_t checkId;
+        bool tables;
+        {
+            std::lock_guard lock(m_mutex);
+            check = m_checkBody;
+            checkId = m_checkId;
+            tables = m_tablesWanted && !m_table.Loaded();
+        }
+        if (!set.enabled && check.empty() && !tables) return Next(now, 5);
         if (const int64_t wait = Prepare(set, now)) return Next(now, wait);
+        if (!check.empty()) {
+            // The player waits for this one: it may use what the background leaves free.
+            m_searchLimit.SetShare(100);
+            m_fetchLimit.SetShare(100);
+            const int64_t wait = (std::max)({ m_searchLimit.WaitSeconds(now), m_fetchLimit.WaitSeconds(now), m_pauseUntil - now });
+            m_searchLimit.SetShare(set.share);
+            m_fetchLimit.SetShare(set.share);
+            if (wait > 0) {
+                std::lock_guard lock(m_mutex);
+                if (checkId == m_checkId) m_check.readyAt = now + wait;
+                m_nextAt = now + wait;
+                return wait;
+            }
+            RunCheck(checkId, check, rates);
+            m_last = Now();
+            SaveAll(false);
+            return Next(m_last, 0);
+        }
+        if (!set.enabled) return Next(now, 5);
         {
             std::lock_guard lock(m_mutex);
             // Dropped items picked up or left behind long ago are nobody's question any more.
@@ -259,6 +320,9 @@ private:
         int promise = -1;
     };
 
+    // With the lock held: a search of the player's to start now, not one that waits for the site.
+    bool CheckReady() const { return (!m_checkBody.empty() && m_check.readyAt <= Now()) || (m_tablesWanted && !m_table.Loaded() && !std::exchange(m_tablesAsked, true)); }
+
     int64_t Now() const { return m_clock ? m_clock() : static_cast<int64_t>(std::time(nullptr)); }
     int64_t Next(int64_t now, int64_t wait) {
         std::lock_guard lock(m_mutex);
@@ -279,7 +343,7 @@ private:
             lock.lock();
             if (m_quit) break;
             // At most 5 s at a time: a change of the settings must not wait for the site.
-            if (wait > 0) m_wake.wait_for(lock, std::chrono::seconds((std::min<int64_t>)(wait, 5)), [this] { return m_quit.load(); });
+            if (wait > 0) m_wake.wait_for(lock, std::chrono::seconds((std::min<int64_t>)(wait, 5)), [this] { return m_quit.load() || CheckReady(); });
         }
         lock.unlock();
         if (m_ownSend) { m_send = {}; m_ownSend = false; }
@@ -438,6 +502,60 @@ private:
         Finish(key, job, price);
     }
 
+    void RunCheck(uint64_t id, const std::string& body, const std::map<std::string, double>& rates) {
+        CheckResult out;
+        const auto finish = [&](CheckResult::State state, const Answer& a) {
+            out.state = state;
+            out.status = a.ok ? a.status : 0;
+            std::lock_guard lock(m_mutex);
+            if (id != m_checkId) return;   // another one was asked for meanwhile
+            if (a.ok && a.status == 429) { m_check.readyAt = Now() + 1; return; }   // stays, and starts when the site lets it
+            m_check = std::move(out);
+            m_checkBody.clear();
+        };
+        const std::string league = m_league;
+        m_searchLimit.Sent(Now());
+        const Answer a = m_send("/api/trade2/search/poe2/" + UrlEncode(league), body);
+        Limits(m_searchLimit, a);
+        {
+            std::lock_guard lock(m_mutex);
+            ++m_searches;
+        }
+        const json j = a.ok && a.status == 200 ? json::parse(a.body, nullptr, false) : json();
+        if (!j.is_object() || !j.contains("result") || !j["result"].is_array() || !j.contains("id") || !j["id"].is_string()) return finish(CheckResult::Failed, a);
+        const std::string query = UrlEncode(j["id"].get<std::string>());
+        out.address = "https://www.pathofexile.com/trade2/search/poe2/" + UrlEncode(league) + "/" + query;
+        if (j.contains("total") && j["total"].is_number_integer()) out.total = j["total"];
+        std::string ids;
+        int n = 0;
+        for (const json& one : j["result"]) if (one.is_string() && n < 10) ids += (n++ ? "," : "") + UrlEncode(one.get<std::string>());
+        if (!n) return finish(CheckResult::Done, a);
+        m_fetchLimit.Sent(Now());
+        const Answer f = m_send("/api/trade2/fetch/" + ids + "?query=" + query + "&realm=poe2", "");
+        Limits(m_fetchLimit, f);
+        const json r = f.ok && f.status == 200 ? json::parse(f.body, nullptr, false) : json();
+        if (!r.is_object() || !r.contains("result") || !r["result"].is_array()) return finish(CheckResult::Failed, f);
+        std::vector<Listing> listings;
+        for (const json& e : r["result"]) {
+            if (!e.is_object() || !e.contains("listing") || !e["listing"].is_object()) continue;
+            const json& l = e["listing"];
+            if (!l.contains("price") || !l["price"].is_object()) continue;
+            const json& p = l["price"];
+            if (!p.contains("amount") || !p["amount"].is_number() || !p.contains("currency") || !p["currency"].is_string()) continue;
+            Offer o;
+            o.amount = p["amount"];
+            o.currency = p["currency"];
+            if (l.contains("account") && l["account"].is_object() && l["account"].contains("name") && l["account"]["name"].is_string()) o.account = l["account"]["name"];
+            if (l.contains("indexed") && l["indexed"].is_string()) o.listed = ReadTime(l["indexed"]);
+            if (e.contains("item") && e["item"].is_object() && e["item"].contains("ilvl") && e["item"]["ilvl"].is_number_integer()) o.itemLevel = e["item"]["ilvl"];
+            if (const auto rate = rates.find(o.currency); rate != rates.end()) o.chaos = static_cast<float>(o.amount * rate->second);
+            listings.push_back({ o.amount, o.currency, o.account });
+            out.offers.push_back(std::move(o));
+        }
+        out.worth = EstimatePrice(listings, rates);
+        finish(CheckResult::Done, f);
+    }
+
     void Finish(uint64_t key, const Job& job, Price p) {
         p.time = Now();
         p.label = Label(*job.item);
@@ -538,6 +656,11 @@ private:
     std::vector<std::string> m_leagues;
     std::string m_league, m_problem, m_current;
     uint64_t m_revision = 1;
+    CheckResult m_check;
+    std::string m_checkBody;     // still to be searched
+    uint64_t m_checkId = 0;
+    bool m_tablesWanted = false;
+    mutable bool m_tablesAsked = false;
     int64_t m_nextAt = 0, m_saved = 0;
     int m_searches = 0;
     bool m_dirty = false;

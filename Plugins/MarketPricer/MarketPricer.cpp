@@ -25,6 +25,7 @@
 #include "SettingsFile.h"
 #include "market/Sockets.h"
 #include "market/Service.h"
+#include "market/Keys.h"
 #include "market/Tabs.h"
 
 #include <array>
@@ -454,12 +455,15 @@ public:
         m_MarketSettings.version = PluginSDK_GetInfo()->version;
         m_Market->Configure(m_MarketSettings);
         m_Market->Start();
+        m_Keys.Start();
         m_Tabs.Load(TabsFile());
         ctx()->Log.Info("[MarketPricer] Plugin enabled");
     }
 
     void OnDisable() override {
         EndHotkeyCapture();
+        CloseCheck();
+        m_Keys.Stop();
         m_Debug = {};
         m_Tabs.Save(TabsFile());
         m_Market.reset();   // stops a request under way and writes the prices
@@ -538,6 +542,8 @@ public:
             ImGui::EndCombo();
         }
 
+        ImGui::Spacing();
+        DrawCheckSettings();
         ImGui::Spacing();
         ImGui::TextUnformatted(I18n::Tr("market_where"));
         static constexpr const char* places[] = { "market_ritual", "market_shop", "market_expedition", "market_inventory", "market_ground", "market_stash" };
@@ -637,8 +643,8 @@ public:
         bool unidentified = false;                        // looked at often: searched as soon as it is identified
     };
 
-    // `english`: the name the program knows the item by, "" when it has none.
-    void ReadMarketItem(MarketItem& m, uintptr_t address, const std::string& english, bool all) {
+    // `english`: the name the program knows the item by, "" when it has none. `full`: with every modifier, also of what is priced by its name.
+    void ReadMarketItem(MarketItem& m, uintptr_t address, const std::string& english, bool all, bool full = false) {
         ++m_Frame.marketReads;
         const MarketItem before = m;
         m.item.reset();
@@ -703,18 +709,20 @@ public:
             if (!all && (!m_MarketOther || category.starts_with("flask"))) return;
             item->rarity = Market::Rarity::Other;
         }
-        if (item->rarity == Market::Rarity::Rare || item->rarity == Market::Rarity::Magic) {
+        const bool rolled = item->rarity == Market::Rarity::Rare || item->rarity == Market::Rarity::Magic;
+        if (rolled || (full && gear)) {
             bool anyText = false;
-            const auto add = [&](const std::vector<PluginSDK::Mod>& list, bool implicit) {
+            const auto add = [&](const std::vector<PluginSDK::Mod>& list, bool implicit, bool enchant = false) {
                 for (const PluginSDK::Mod& mod : list) {
                     if (mod.StatKey.empty()) continue;
-                    Market::Stat stat{ mod.StatKey, ctx()->Inventory.FormatStat(mod.StatKey, mod.Value0, mod.Value1), mod.Value0, mod.Value1, implicit };
+                    Market::Stat stat{ mod.StatKey, ctx()->Inventory.FormatStat(mod.StatKey, mod.Value0, mod.Value1), mod.Value0, mod.Value1, implicit, enchant };
                     anyText = anyText || !stat.text.empty();
                     item->stats.push_back(std::move(stat));
                 }
             };
             add(mods.ImplicitMods, true);
             add(mods.ExplicitMods, false);
+            if (full) add(mods.EnchantMods, false, true);
             item->prefixes = item->suffixes = 0;
             for (const PluginSDK::Mod& mod : mods.ExplicitMods) {
                 if (mod.GenerationType == 1) ++item->prefixes;
@@ -726,7 +734,7 @@ public:
                     item->defences = { own.Armour, own.Evasion, own.EnergyShield };
             // No text at all: the program is still loading its stat texts. A search without the rolls would price
             // another item.
-            if (!anyText) { m.readAt = m_FrameNow + std::chrono::seconds(2); return; }
+            if (!anyText && rolled) { m.readAt = m_FrameNow + std::chrono::seconds(2); return; }
         }
         m.key = Market::ItemKey(*item);
         m.item = std::move(item);
@@ -863,6 +871,7 @@ public:
         m_GroundPricePosition = static_cast<GroundPricePosition>(gndPos);
     }
 
+    static std::string ModsText(UINT mods) { return std::string(mods & MOD_CONTROL ? "Ctrl + " : "") + (mods & MOD_ALT ? "Alt + " : "") + (mods & MOD_SHIFT ? "Shift + " : ""); }
     void BeginHotkeyCapture(int* target) {
         NinjaPricerHotkeys::Arm(m_CaptureIgnoredDown, NinjaPricerHotkeys::ReadKeyState());
         m_CaptureTarget = target;
@@ -909,7 +918,7 @@ public:
 
         // The ids stay "###hotkey_set_<row>" / "###hotkey_clear_<row>" in every language.
         const std::string text = waiting ? std::string(KitText("plugin_kit_press_key", "Press a key... (Esc cancels)"))
-                                         : NinjaPricerHotkeys::KeyName(vk);
+                                         : (&vk == &m_CheckKey && vk ? ModsText(m_CheckMods) : std::string()) + NinjaPricerHotkeys::KeyName(vk);
         const std::string clearLabel =
             std::string(KitText("plugin_kit_clear", "Clear")) + "###hotkey_clear_" + idSuffix;
 
@@ -944,12 +953,18 @@ public:
             if ((ImGui::IsMouseClicked(ImGuiMouseButton_Left) && !hovered) || CaptureLostFocus()) {
                 EndHotkeyCapture();   // clicked away (Clear, another row, anywhere, the game)
             } else {
-                const int captured =
-                    NinjaPricerHotkeys::Capture(NinjaPricerHotkeys::ReadKeyState(), m_CaptureIgnoredDown);
+                NinjaPricerHotkeys::KeyState state = NinjaPricerHotkeys::ReadKeyState();
+                const bool combined = &vk == &m_CheckKey;   // together with Ctrl, Alt or Shift, and no mouse button
+                const UINT with = !combined ? 0u : (state[VK_CONTROL] ? MOD_CONTROL : 0u) | (state[VK_MENU] ? MOD_ALT : 0u) | (state[VK_SHIFT] ? MOD_SHIFT : 0u);
+                if (combined)
+                    for (const int k : { VK_CONTROL, VK_MENU, VK_SHIFT, VK_LCONTROL, VK_RCONTROL, VK_LMENU, VK_RMENU, VK_LSHIFT, VK_RSHIFT, VK_LWIN, VK_RWIN, VK_RBUTTON, VK_MBUTTON, VK_XBUTTON1, VK_XBUTTON2 })
+                        state[static_cast<size_t>(k)] = false;
+                const int captured = NinjaPricerHotkeys::Capture(state, m_CaptureIgnoredDown);
                 if (captured == NinjaPricerHotkeys::kCancel) {
                     EndHotkeyCapture();
                 } else if (captured != NinjaPricerHotkeys::kWaiting) {
                     vk = captured;
+                    if (combined) m_CheckMods = with;
                     EndHotkeyCapture();
                 }
             }
@@ -1137,7 +1152,9 @@ public:
         m_Frame = FrameStats{};
         m_SectionMs.fill(0.0);
         m_OverlayInputWanted = false;
+        m_CheckLive = false;
         DrawFrame();
+        if (m_CheckLive) DrawCheckWindow(); else m_Keys.Want({});
         // Whatever way DrawFrame ended (hidden, out of the game, no prices, in town): without the Runeshape
         // window in the game this plugin takes no clicks from it.
         if (!m_OverlayInputWanted) ctx()->Overlay.SetWantsOverlayInput(false);
@@ -1164,6 +1181,9 @@ public:
             }
             m_RuneshapeWinHotkeyWasDown = down;
         }
+
+        m_CheckLive = true;
+        RunCheckKeys();
 
         if (HiddenByHoldHotkey()) return;
 
@@ -1242,7 +1262,7 @@ public:
         }
 
         if (m_ShowInventoryPrices || m_ShowOtherInventoryPrices || m_ShowRitualPrices || m_ShowNpcShopPrices ||
-            m_ShowItemContainerPrices || m_ShowMerchantPrices) {
+            m_ShowItemContainerPrices || m_ShowMerchantPrices || m_FrameNow < m_CheckLookUntil) {
             auto now = std::chrono::steady_clock::now();
             if (InventoryReadOutdated(now)) ForgetInventoryRead();   // a read is requested now
 
@@ -1949,7 +1969,7 @@ private:
     // Prices draw over the game, but behind the program's menu while it is open: the background list lies
     // under every ImGui window.
     ImDrawList* OverlayDrawList() {
-        return ctx()->Game.IsMenuVisible() ? ImGui::GetBackgroundDrawList()
+        return ctx()->Game.IsMenuVisible() || m_CheckOpen ? ImGui::GetBackgroundDrawList()
                                            : ImGui::GetForegroundDrawList();
     }
 
@@ -3549,6 +3569,7 @@ private:
         j["groundPricePosition"] = static_cast<int>(m_GroundPricePosition);
         j["priceDisplayStyle"] = static_cast<int>(m_PriceDisplayStyle);
         j["scanIntervalMs"] = m_PerfScanIntervalMs;
+        j["check"] = { { "key", m_CheckKey }, { "mods", m_CheckMods }, { "atOnce", m_CheckAtOnce }, { "status", m_CheckStatus } };
         j["market"] = { { "enabled", m_MarketSettings.enabled }, { "league", m_MarketSettings.league }, { "places", m_MarketPlaces },
                         { "rares", m_MarketRares }, { "skipWeak", m_MarketSettings.search.skipWeak }, { "jewels", m_MarketJewels },
                         { "uniques", m_MarketUniques }, { "other", m_MarketOther }, { "normalBases", m_MarketBases }, { "magicGear", m_MarketMagic }, { "exactBase", m_MarketSettings.search.exactBase }, { "runeSockets", m_MarketSettings.search.runeSockets },
@@ -3663,6 +3684,13 @@ private:
                 std::clamp(j["priceDisplayStyle"].get<int>(), 0, 1));
         if (j.contains("scanIntervalMs") && j["scanIntervalMs"].is_number_integer())
             m_PerfScanIntervalMs = std::clamp(j["scanIntervalMs"].get<int>(), 50, 2000);
+        if (const auto c = j.find("check"); c != j.end() && c->is_object()) {
+            if (const auto v = c->find("key"); v != c->end() && v->is_number_integer()) m_CheckKey = SavedHotkey(*v);
+            if (const auto v = c->find("mods"); v != c->end() && v->is_number_unsigned()) m_CheckMods = v->get<UINT>() & (MOD_CONTROL | MOD_ALT | MOD_SHIFT);
+            if (const auto v = c->find("atOnce"); v != c->end() && v->is_boolean()) m_CheckAtOnce = v->get<bool>();
+            if (const auto v = c->find("status"); v != c->end() && v->is_string())
+                for (const char* known : { "securable", "available", "online", "any" }) if (*v == known) m_CheckStatus = known;
+        }
         if (const auto m = j.find("market"); m != j.end() && m->is_object()) {
             const auto flag = [&](const char* key, bool& value) { if (const auto v = m->find(key); v != m->end() && v->is_boolean()) value = v->get<bool>(); };
             const auto number = [&](const char* key, int& value, int low, int high) {
@@ -3697,6 +3725,7 @@ private:
     float m_TextScale = 1.0f;
     bool m_ShowGroundPrices = true;
     std::unique_ptr<Market::Service> m_Market;   // while the plugin is on
+#include "CheckWindow.inl"
     Market::Settings m_MarketSettings;
     bool m_StashAll = false;   // Everything
     Market::Tabs m_Tabs;       // what the stash tabs hold
@@ -3978,6 +4007,6 @@ extern "C" PLUGIN_API void DestroyPlugin(PluginSDK::Plugin* plugin) {
 POEFIXER_PLUGIN_INFO(
     "MarketPricer",
     "Market Pricer",
-    "0.2.6",
+    "0.3.0",
     "Shinoyami",
     "Shows prices on dropped items, in the inventory, the stash, the Ritual window, shops and Expedition rewards, and looks up rares on the trade site by itself.")
