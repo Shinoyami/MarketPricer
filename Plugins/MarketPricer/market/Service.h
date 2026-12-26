@@ -368,13 +368,12 @@ private:
         return true;
     }
 
-    // The most useful item: what is on the screen first, then its place, then how good it looks. A normal item of a low
-    // level is rarely worth much: after all the others.
+    // The most useful item: what is on the screen first, then its place, then how good it looks.
     bool Pick(int64_t now, uint64_t& key, Job& job) {
         std::lock_guard lock(m_mutex);
         const auto rank = [&](Job& j) {
             if (j.promise < 0) j.promise = Promise(*j.item, m_table);
-            return std::tuple{ now - j.seen > 5, j.item->crafting && j.item->itemLevel < 80, static_cast<int>(j.place), j.failures, -j.stage, -j.promise, j.since };
+            return std::tuple{ now - j.seen > 5, static_cast<int>(j.place), j.failures, -j.stage, -j.promise, j.since };
         };
         auto best = m_queue.end();
         for (auto it = m_queue.begin(); it != m_queue.end(); ++it)

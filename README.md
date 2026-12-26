@@ -34,7 +34,8 @@ A price belongs to the item itself, so it stays when the item moves. Prices are 
 - Damage added to attacks on rings, gloves and quivers: any of physical, fire, cold and lightning counts.
 - Armour, evasion and energy shield by the item's totals.
 - The prices of waystones, tablets, jewels, uncut gems, fragments, trial keys, currency and socket items (runes, soul cores, idols) can each be hidden in the inventory and the stash.
-- Magic gear and jewels among magic ones, and normal ones among normal ones of the same base, both with at least the same item level (82 and up count as 82).
+- Rare and magic gear needs one modifier that buyers pay for, such as life, a resistance or damage; the tip of the option "Skip rare and magic gear without a good modifier" lists them. Without the option all of it is searched.
+- Magic gear and jewels among magic ones, and normal ones (item level 80 or more only) among normal ones of the same base, both with at least the same item level (82 and up count as 82).
 - Optional: rare and magic gear only among the same base (a Spectral Kris among Spectral Krises).
 - Optional: rares only among items of at least the same item level; gear only among items with at least the same level requirement; gear only among items with at least as many rune sockets.
 - Another version or other search options: every price is searched again, the one from before shows until then.

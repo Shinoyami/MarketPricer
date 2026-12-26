@@ -667,8 +667,8 @@ public:
                 item->rarity = Market::Rarity::Magic;
                 item->byLevel = wearable || category == "jewel";
             } else {
-                // A base to craft on, compared from its item level up.
-                if (!m_MarketBases || (!wearable && category != "jewel") || mods.Rarity != 0 || mods.IsCorrupted || mods.IsMirrored) return;
+                // A base to craft on: worth something only with the best modifiers open to it.
+                if (!m_MarketBases || (!wearable && category != "jewel") || mods.Rarity != 0 || mods.ItemLevel < 80 || mods.IsCorrupted || mods.IsMirrored) return;
                 item->rarity = Market::Rarity::Normal;
                 item->crafting = item->byLevel = true;
             }
@@ -3866,6 +3866,6 @@ extern "C" PLUGIN_API void DestroyPlugin(PluginSDK::Plugin* plugin) {
 POEFIXER_PLUGIN_INFO(
     "MarketPricer",
     "Market Pricer",
-    "0.2.4",
+    "0.2.5",
     "Shinoyami",
     "Shows prices on dropped items, in the inventory, the stash, the Ritual window, shops and Expedition rewards, and looks up rares on the trade site by itself.")
