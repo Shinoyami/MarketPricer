@@ -269,7 +269,6 @@
   "scan_next": "next in {minutes}:{seconds}",
   "scan_started": "Scanning {count} items",
   "scan_all_known": "Nothing new to search in this tab",
-  "scan_no_stash": "Open a stash tab first",
   "slowed": "{waiting} waiting, next in {minutes}:{seconds} (trade site limit)",
   "market_good_rare": "Good modifiers a rare needs",
   "market_good_rare_tip": "More means fewer searches. Movement speed, levels of skills, spirit, item rarity and extra projectiles count as two.\n\nA rare with fewer shows no price; the key to search an item first still searches it.",

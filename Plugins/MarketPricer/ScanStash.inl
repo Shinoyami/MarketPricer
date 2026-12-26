@@ -5,8 +5,6 @@
     bool IsScanned(const PluginSDK::Inventory& inv) { return inv.Grid.Valid && (IsMerchantTab(inv.InventoryId) || inv.InventoryId == PSDK_INVENTORY_ID_GUILD_STASH || IsOwnStash(inv)); }
 
     void StartScan() {
-        const ImVec2 screen = ImGui::GetIO().DisplaySize;
-        m_ScanAt = { screen.x * 0.4f, screen.y * 0.2f };
         bool open = false;
         for (const auto& inv : m_CachedInventories) {
             if (!IsScanned(inv)) continue;
@@ -14,7 +12,7 @@
             m_ScanAt = { inv.Grid.GridScreenX + ImGui::GetFontSize(), inv.Grid.GridScreenY + ImGui::GetFontSize() * 3.0f };   // inside the tab: the button and the totals stand above it
             for (const auto& item : inv.Items) if (item.Address) m_Scan.insert(item.Address);
         }
-        if (!open) { Tell(I18n::Tr("scan_no_stash"), m_ScanAt); return; }
+        if (!open) return;   // the map device and other windows with items: the key does nothing there
         m_ScanQueued = 0;
         m_ScanUntil = m_FrameNow + std::chrono::seconds(20);   // the items are read a few a frame
     }

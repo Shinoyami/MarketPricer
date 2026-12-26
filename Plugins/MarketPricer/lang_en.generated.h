@@ -263,7 +263,6 @@ inline constexpr PluginSDK::I18n::Entry kPluginLangEn[] = {
     { "scan_key_tip", "Press it with a stash or merchant tab open. Items that have a price are searched again only when it is older than 6 hours. Works only while the game is in front; the game gets the key too." },
     { "scan_left", "Scanning: {count} left" },
     { "scan_next", "next in {minutes}:{seconds}" },
-    { "scan_no_stash", "Open a stash tab first" },
     { "scan_show_button", "Button above the open tab" },
     { "scan_started", "Scanning {count} items" },
     { "scan_title", "Scan the stash" },
