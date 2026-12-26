@@ -151,9 +151,9 @@ public:
         const Price* known = m_cache.Find(key);
         if (known && !Cache::Stale(*known, now, m_settings.hours)) return *known;
         if (const auto weak = m_weak.find(key); weak != m_weak.end() && (weak->second || !item || !item->all)) return { State::Weak };
-        if (item && m_settings.enabled) {
+        if (item) {
             auto it = m_queue.find(key);
-            if (it == m_queue.end() && m_queue.size() < 1500) {
+            if (it == m_queue.end() && m_settings.enabled && m_queue.size() < 1500) {
                 it = m_queue.emplace(key, Job{ item }).first;
                 it->second.since = now;
                 m_wake.notify_one();
@@ -167,6 +167,25 @@ public:
         }
         return known ? *known : Price{};
     }
+    // The player wants this one now: before everything else waiting, the last one asked for first. Also with the
+    // background search off. False: its price is not a minute old.
+    bool First(uint64_t key, const std::shared_ptr<const Item>& item) {
+        {
+            const int64_t now = Now();
+            std::lock_guard lock(m_mutex);
+            if (const Price* known = m_cache.Find(key); known && !known->old && now - known->time < 60) return false;
+            m_weak.erase(key);
+            const auto [it, fresh] = m_queue.try_emplace(key, Job{ item });
+            if (fresh) it->second.since = now;
+            it->second.item = item;
+            it->second.seen = now;
+            it->second.first = ++m_firsts;
+            m_ownAt = 0;
+        }
+        m_wake.notify_all();
+        return true;
+    }
+    bool IsFirst(uint64_t key) const { std::lock_guard lock(m_mutex); const auto it = m_queue.find(key); return it != m_queue.end() && it->second.first; }
     // The form of the price check window; nothing before the site's tables are there, which this asks for.
     std::optional<CheckForm> Form(const Item& item, double percentBelow) {
         std::lock_guard lock(m_mutex);
@@ -182,6 +201,7 @@ public:
             m_check.state = CheckResult::Waiting;
             m_checkBody = std::move(body);
             ++m_checkId;
+            m_ownAt = 0;
         }
         m_wake.notify_all();
     }
@@ -241,22 +261,18 @@ public:
         m_fetchLimit.SetShare(set.share);
         std::string check;
         uint64_t checkId;
-        bool tables;
+        bool tables, first;
         {
             std::lock_guard lock(m_mutex);
             check = m_checkBody;
             checkId = m_checkId;
             tables = m_tablesWanted && !m_table.Loaded();
+            first = std::any_of(m_queue.begin(), m_queue.end(), [](const auto& e) { return e.second.first != 0; });
         }
-        if (!set.enabled && check.empty() && !tables) return Next(now, 5);
+        if (!set.enabled && check.empty() && !tables && !first) return Next(now, 5);
         if (const int64_t wait = Prepare(set, now)) return Next(now, wait);
         if (!check.empty()) {
-            // The player waits for this one: it may use what the background leaves free.
-            m_searchLimit.SetShare(100);
-            m_fetchLimit.SetShare(100);
-            const int64_t wait = (std::max)({ m_searchLimit.WaitSeconds(now), m_fetchLimit.WaitSeconds(now), m_pauseUntil - now });
-            m_searchLimit.SetShare(set.share);
-            m_fetchLimit.SetShare(set.share);
+            const int64_t wait = OwnWait(now, set.share);
             if (wait > 0) {
                 std::lock_guard lock(m_mutex);
                 if (checkId == m_checkId) m_check.readyAt = now + wait;
@@ -268,16 +284,18 @@ public:
             SaveAll(false);
             return Next(m_last, 0);
         }
-        if (!set.enabled) return Next(now, 5);
+        if (!set.enabled && !first) return Next(now, 5);
         {
             std::lock_guard lock(m_mutex);
             // Dropped items picked up or left behind long ago are nobody's question any more.
-            std::erase_if(m_queue, [&](const auto& e) { return now - e.second.seen > (e.second.place == Place::Ground ? 60 : 3600); });
+            std::erase_if(m_queue, [&](const auto& e) { return !e.second.first && now - e.second.seen > (e.second.place == Place::Ground ? 60 : 3600); });
             if (m_queue.empty()) { m_problem.clear(); m_nextAt = 0; return 1; }
         }
         if (rates.empty()) return Next(now, 2);   // no prices of the currencies yet
         if (now < m_pauseUntil) return Next(now, m_pauseUntil - now);
-        if (const int64_t wait = (std::max)({ m_searchLimit.WaitSeconds(now), m_fetchLimit.WaitSeconds(now), m_last + set.gap - now }); wait > 0)
+        if (first) {
+            if (const int64_t wait = OwnWait(now, set.share); wait > 0) return Next(now, wait);
+        } else if (const int64_t wait = (std::max)({ m_searchLimit.WaitSeconds(now), m_fetchLimit.WaitSeconds(now), m_last + set.gap - now }); wait > 0)
             return Next(now, wait);
 
         uint64_t key = 0;
@@ -318,10 +336,21 @@ private:
         int stage = 0;        // how many searches found nothing: the next is that much wider
         int failures = 0;
         int promise = -1;
+        uint64_t first = 0;   // asked for by the player: the highest number was the last
     };
 
     // With the lock held: a search of the player's to start now, not one that waits for the site.
-    bool CheckReady() const { return (!m_checkBody.empty() && m_check.readyAt <= Now()) || (m_tablesWanted && !m_table.Loaded() && !std::exchange(m_tablesAsked, true)); }
+    bool CheckReady() const { return (m_ownAt <= Now() && (!m_checkBody.empty() || std::any_of(m_queue.begin(), m_queue.end(), [](const auto& e) { return e.second.first != 0; }))) || (m_tablesWanted && !m_table.Loaded() && !std::exchange(m_tablesAsked, true)); }
+
+    // The player waits for this one: it may use what the background leaves free, and needs no pause after the last.
+    int64_t OwnWait(int64_t now, int share) {
+        m_searchLimit.SetShare(100);
+        m_fetchLimit.SetShare(100);
+        const int64_t wait = (std::max)({ m_searchLimit.WaitSeconds(now), m_fetchLimit.WaitSeconds(now), m_pauseUntil - now });
+        m_searchLimit.SetShare(share);
+        m_fetchLimit.SetShare(share);
+        return wait;
+    }
 
     int64_t Now() const { return m_clock ? m_clock() : static_cast<int64_t>(std::time(nullptr)); }
     int64_t Next(int64_t now, int64_t wait) {
@@ -338,9 +367,13 @@ private:
         }
         std::unique_lock lock(m_mutex);
         while (!m_quit) {
+            const uint64_t asked = m_firsts + m_checkId;
+            m_ownAt = 0;
             lock.unlock();
             const int64_t wait = Step();
             lock.lock();
+            // Not again before that time, unless the player has asked for another one meanwhile.
+            if (wait > 0 && asked == m_firsts + m_checkId) m_ownAt = Now() + wait;
             if (m_quit) break;
             // At most 5 s at a time: a change of the settings must not wait for the site.
             if (wait > 0) m_wake.wait_for(lock, std::chrono::seconds((std::min<int64_t>)(wait, 5)), [this] { return m_quit.load() || CheckReady(); });
@@ -411,7 +444,7 @@ private:
             m_cache.Clear();
             if (saved) m_cache.Load(*saved, league, m_maker);
             m_cache.Prune(now);
-            m_queue.clear();
+            std::erase_if(m_queue, [](const auto& e) { return !e.second.first; });
             ++m_revision;
         }
         return 0;
@@ -439,7 +472,7 @@ private:
         std::lock_guard lock(m_mutex);
         const auto rank = [&](Job& j) {
             if (j.promise < 0) j.promise = Promise(*j.item, m_table);
-            return std::tuple{ now - j.seen > 5, static_cast<int>(j.place), j.failures, -j.stage, -j.promise, j.since };
+            return std::tuple{ j.first ? ~j.first : ~uint64_t{ 0 }, now - j.seen > 5, static_cast<int>(j.place), j.failures, -j.stage, -j.promise, j.since };
         };
         auto best = m_queue.end();
         for (auto it = m_queue.begin(); it != m_queue.end(); ++it)
@@ -658,7 +691,8 @@ private:
     uint64_t m_revision = 1;
     CheckResult m_check;
     std::string m_checkBody;     // still to be searched
-    uint64_t m_checkId = 0;
+    uint64_t m_checkId = 0, m_firsts = 0;
+    int64_t m_ownAt = 0;         // when to try again what the player asked for
     bool m_tablesWanted = false;
     mutable bool m_tablesAsked = false;
     int64_t m_nextAt = 0, m_saved = 0;

@@ -58,6 +58,7 @@ static void Items(int id, PsdkInventoryItemVisitorFn cb, void* ud) {
 }
 static int64_t __stdcall Nothing() { return 0; }
 static int g_messages = 0;
+static uintptr_t g_selected = 0;
 
 static HostAbi Host() {
     HostAbi h;
@@ -89,6 +90,16 @@ static HostAbi Host() {
     h.inventory.enumerate_item_mods_by_entity = [](uintptr_t a, PsdkModVisitorFn cb, void* ud) { if (const Thing* t = Find(a)) for (const Mod& m : t->mods) { ModAbi o{}; o.generation_type = 1; o.value0 = m.v0; o.value1 = m.v1; o.name_addr = o.stat_key_addr = A(m.key); o.affix_name_addr = o.id_addr = A(""); if (!cb(&o, static_cast<PsdkModKind>(m.kind), ud)) return; } };
     h.read_item_base_stats = [](uintptr_t a, int32_t* o) { const Thing* t = Find(a); if (!t || !(t->def[0] + t->def[1] + t->def[2])) return 0; o[0] = t->def[0]; o[1] = t->def[1]; o[2] = t->def[2]; o[3] = 0; return 1; };
     h.format_stat_description = [](const char* key, float v0, float, char* o, int32_t n) { for (const Thing& t : g_items) for (const Mod& m : t.mods) if (!std::strcmp(m.key, key) && m.v0 == v0) { strcpy_s(o, n, m.text); return static_cast<int32_t>(std::strlen(m.text)); } return 0; };
+    // The game's interface as far as Market::Hover reads it, with a controller once an item is selected.
+    static uintptr_t manager[0x200], root[0x40], cell[0x100];
+    root[0x90 / 8] = reinterpret_cast<uintptr_t>(manager); manager[0x850 / 8] = reinterpret_cast<uintptr_t>(cell);
+    h.ui.get_ui_root = [] { cell[0x4E0 / 8] = g_selected; return g_selected ? reinterpret_cast<uintptr_t>(root) : uintptr_t{ 0 }; };
+    h.gamepad_get_status = [](void*, GamepadStatusAbi* o) { o->controller_ui = g_selected ? 1 : 0; return int32_t{ 1 }; };
+    h.memory.read = [](uintptr_t at, void* to, size_t size) {
+        for (const auto& [from, bytes] : { std::pair{ reinterpret_cast<uintptr_t>(manager), sizeof(manager) }, { reinterpret_cast<uintptr_t>(root), sizeof(root) }, { reinterpret_cast<uintptr_t>(cell), sizeof(cell) } })
+            if (at >= from && at + size <= from + bytes) { std::memcpy(to, reinterpret_cast<const void*>(at), size); return int32_t{ 1 }; }
+        return int32_t{ 0 };
+    };
     h.memory.read_string = [](uintptr_t a, char* b, size_t n) { return a ? Give(reinterpret_cast<const char*>(a), b, n) : size_t{ 0 }; };
     h.log.log = [](const char* level, const char* text) { ++g_messages; std::printf("log %s: %s\n", level, text); };
     h.prices.lookup_price = PriceOf;
@@ -154,8 +165,9 @@ int main(int argc, char** argv) {
         const ULONGLONG t = GetTickCount64() - start; const bool last = t >= length, shot = last || (!early && t > 1500);
         if (argc < 5 && t > length / 2) { io.AddMousePosEvent(822, 167); io.AddMouseButtonEvent(0, frames % 40 < 5); }   // the Market tab
         if (t > 2500) for (Thing& i : g_items) if (i.at == 1009) i.identified = true;
-        if (argc > 4) {   // "<ms> k <key>", "<ms> m <x> <y>", "<ms> c <x> <y>", "<ms> r <x> <y>", "<ms> p <name>" lines: the script of a player
+        if (argc > 4) {   // "<ms> k <key>", "<ms> m <x> <y>", "<ms> c <x> <y>", "<ms> r <x> <y>", "<ms> p <name>", and for "search this first" "<ms> w <key>", "<ms> g <controller buttons>", "<ms> s <item a controller selects>" lines: the script of a player
             static std::ifstream script(argv[4]); static ULONGLONG due = 0; static char what = 0; static std::string a1, a2; static bool up = false;
+            static ULONGLONG held = 0; if (held && t > held + 150) { held = 0; SetEnvironmentVariableA("MARKET_TEST_KEY", nullptr); SetEnvironmentVariableA("MARKET_TEST_PAD", nullptr); }
             if (up) { io.AddMouseButtonEvent(0, false); io.AddMouseButtonEvent(1, false); up = false; }
             else if (!what && !(script >> due >> what >> a1 && (!std::strchr("mcr", what) || script >> a2))) what = 0;
             if (what && t >= due) {
@@ -163,6 +175,8 @@ int main(int argc, char** argv) {
                 if (std::strchr("mcr", what)) io.AddMousePosEvent((float)std::atoi(a1.c_str()), (float)std::atoi(a2.c_str()));
                 if (what == 'c' || what == 'r') { io.AddMouseButtonEvent(what == 'r', true); up = true; }
                 if (what == 'p') name = a1;
+                if (what == 'w' || what == 'g') { SetEnvironmentVariableA(what == 'w' ? "MARKET_TEST_KEY" : "MARKET_TEST_PAD", a1.c_str()); held = t; }
+                if (what == 's') g_selected = static_cast<uintptr_t>(std::atoi(a1.c_str()));
                 what = 0;
             }
         }

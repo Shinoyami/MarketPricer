@@ -242,5 +242,17 @@
   "check_seller": "Seller",
   "check_minutes": "{count} min",
   "check_hours": "{count} h",
-  "check_days": "{count} d"
+  "check_days": "{count} d",
+  "first_title": "Search an item first",
+  "first_key": "Key",
+  "first_key_tip": "Hover an item in an open inventory, stash, shop or merchant tab and press it: the item is searched before everything else that waits, also when the options would skip it or the search by itself is off. An item that has a price already is searched again. Works only while the game is in front; the game gets the key too.",
+  "first_pad": "Controller",
+  "first_pad_tip": "The same for the item selected with a controller. Click, then press one or more buttons together. The game gets the buttons too, so choose some it does not use in the inventory. Xbox controllers, and others that Steam or another program shows to Windows as one.",
+  "first_pad_wait": "Press the buttons...",
+  "first_pad_none": "None",
+  "first_next": "Searching this one first",
+  "first_fresh": "Its price is less than a minute old",
+  "first_listed": "This one is priced from the price list at once",
+  "first_no_item": "No item hovered or selected",
+  "debug_first": "Search first, last press: {found}"
 }

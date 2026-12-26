@@ -4,6 +4,8 @@
 // Tests of the market engine, offline. Usage: tests <stats.json> <fetch answer.json> <bases.txt> <items.json>
 #include "../market/Service.h"
 #include "../market/Keys.h"
+#include "../market/Hover.h"
+#include "../market/Pad.h"
 #include "../market/Tabs.h"
 #include "../market/Sockets.h"
 #include "../RunePanel.h"
@@ -387,6 +389,55 @@ int main(int argc, char** argv) try {
         // Changed while a search is on its way: that answer is not the last word
         during = [&] { next.search.emptySlots = false; later.Configure(next); }; later.Forget(); later.Look(key, item, Place::Stash); run(later, 900); during = nullptr;
         CHECK(later.Look(key, item, Place::Stash).state == State::Priced); const int d = searches; run(later, 900); CHECK(searches == d + 1);
+    }
+    // "Search this first": before the ritual and everything else, the last asked for first, without the pause between
+    // two items, over the background's share, also with the search by itself off
+    {
+        std::filesystem::remove_all(dir); searches = fetches = fail = 0; empty = false; now += 100000;
+        Service sv(dir, argv[3], site, clock); sv.SetRates({ rate.begin(), rate.end() });
+        const auto one = [&](float roll) { Item x = ring; x.stats[0].v0 = roll; return std::make_shared<Item>(x); };
+        const auto a = one(301), b = one(302), rit = one(303), done = one(304), early = one(308);
+        const auto price = [&](const std::shared_ptr<Item>& x) { return sv.Look(ItemKey(*x), nullptr, Place::Stash).state == State::Priced; };
+        for (int i = 0; i < 40; ++i) { const auto x = one(400.f + i); sv.Look(ItemKey(*x), x, Place::Stash); }
+        CHECK(sv.First(ItemKey(*early), early)); for (int i = 0; i < 50 && searches < 1; ++i) now += (std::max<int64_t>)(1, sv.Step()); CHECK(price(early)); searches = 0;   // before the site's lists were there
+        for (int i = 0; i < 40; ++i) { const auto x = one(400.f + i); sv.Look(ItemKey(*x), x, Place::Stash); }
+        sv.Look(ItemKey(*rit), rit, Place::Ritual); sv.Look(ItemKey(*a), a, Place::Stash);
+        CHECK(sv.First(ItemKey(*a), a) && sv.First(ItemKey(*b), b) && sv.IsFirst(ItemKey(*a)) && !sv.IsFirst(ItemKey(*rit)));
+        for (int i = 0; i < 50 && searches < 1; ++i) now += (std::max<int64_t>)(1, sv.Step()); CHECK(price(b) && !price(a) && !price(rit));
+        const int64_t at = now; sv.Step(); CHECK(searches == 2 && now == at && price(a) && !price(rit) && !sv.IsFirst(ItemKey(*a)));
+        CHECK(!sv.First(ItemKey(*a), a)); now += 61; CHECK(sv.First(ItemKey(*a), a) && price(a)); const int again = searches; sv.Step(); CHECK(searches == again + 1);
+        run(sv, 200); const int used = searches; CHECK(sv.GetStatus().waiting > 10); sv.First(ItemKey(*done), done); run(sv, 12); CHECK(price(done) && searches > used);
+        empty = true; const auto rare = one(305); sv.First(ItemKey(*rare), rare); run(sv, 120); CHECK(sv.Look(ItemKey(*rare), nullptr, Place::Stash).state == State::NoListings); empty = false;
+        sv.ClearQueue(); Settings off; off.enabled = false; sv.Configure(off); const auto c = one(306), d = one(307); now += 400; const int quiet = searches;
+        sv.Look(ItemKey(*c), c, Place::Ritual); run(sv, 60); CHECK(searches == quiet && !price(c));
+        sv.First(ItemKey(*d), d); CHECK(sv.Look(ItemKey(*d), d, Place::Stash).state == State::Waiting); run(sv, 60); CHECK(searches == quiet + 1 && price(d) && !price(c));
+        fail = 429; sv.First(ItemKey(*c), c); const int told = searches; run(sv, 100); CHECK(searches == told + 1); fail = 0; run(sv, 60); CHECK(price(c));
+    }
+    {   // awake at once for it, and not busy while it has to wait
+        std::filesystem::remove_all(dir); std::atomic<int> asked = 0, steps = 0; std::atomic<bool> refuse = false; std::mutex one;
+        Service sv(dir, argv[3], [&](const std::string& path, const std::string& body) { std::lock_guard l(one); ++asked; if (refuse) return Answer{}; return site(path, body); }, [&] { ++steps; return static_cast<int64_t>(std::time(nullptr)); });
+        sv.SetRates({ rate.begin(), rate.end() }); Settings off; off.enabled = false; sv.Configure(off); sv.Start(); Sleep(300);
+        ULONGLONG t = GetTickCount64(); sv.First(key, item); while (sv.IsFirst(key) && GetTickCount64() - t < 4000) Sleep(5); CHECK(GetTickCount64() - t < 1000);
+        refuse = true; Item other = ring; other.stats[0].v0 = 500; sv.First(ItemKey(other), std::make_shared<Item>(other)); Sleep(200); const int s = steps, n = asked; Sleep(1500); CHECK(steps - s < 100 && asked - n < 3); sv.Stop();
+    }
+    {   // the item whose tooltip shows, by the game's record
+        std::map<uintptr_t, uintptr_t> memory; const auto read = [&](uintptr_t p, void* to, size_t size) { for (size_t i = 0; i < size; i += 8) { const auto it = memory.find(p + i); const uintptr_t v = it == memory.end() ? 0 : it->second; std::memcpy(static_cast<char*>(to) + i, &v, 8); } return true; };
+        const auto known = [](uintptr_t p) { return p == 0x700000 || p == 0x700100; }; const uintptr_t root = 0x100000, manager = 0x200000, cell = 0x300000, other = 0x310000, kid = 0x320000;
+        CHECK(!Hover::Find(0, read, known, true).item && !Hover::Find(root, read, known, true).item); memory[root + 0x90] = manager;
+        CHECK(!Hover::Find(root, read, known, true).item);
+        memory[cell + 0x4E0] = 0x700000; memory[other + 0x4E0] = 0x700100; memory[manager + 0x770] = other; CHECK(Hover::Find(root, read, known, false).item == 0x700100);
+        memory[manager + 0x850] = cell; CHECK(Hover::Find(root, read, known, false).item == 0x700000 && Hover::Find(root, read, known, false).place == 0x850);
+        memory[manager + 0x770] = 0; memory[manager + 0x850] = kid; memory[kid + 0xB8] = cell; CHECK(Hover::Find(root, read, known, false).item == 0x700000);   // a picture in the cell
+        memory[kid + 0xB8] = 0; memory[kid + 0x10] = 0x400000; memory[kid + 0x18] = 0x400008; memory[0x400000] = other; CHECK(Hover::Find(root, read, known, false).item == 0x700100);   // the item on a child
+        memory[manager + 0x850] = 0; memory[manager + 0x900] = cell; CHECK(!Hover::Find(root, read, known, false).item && Hover::Find(root, read, known, true).item == 0x700000 && Hover::Find(root, read, known, true).place == 0x900);
+        memory[manager + 0x908] = other; CHECK(!Hover::Find(root, read, known, true).item);   // two: no guess
+        memory[cell + 0x4E0] = 0x700200; memory[manager + 0x908] = 0; CHECK(!Hover::Find(root, read, known, true).item);   // not on the screen
+    }
+    {   // the controller's buttons
+        Pad p; const uint32_t both = Pad::kDefault, left = XINPUT_GAMEPAD_LEFT_THUMB; CHECK(Pad::Name(both) == "L3 + R3" && Pad::Name(XINPUT_GAMEPAD_BACK | Pad::kLeftTrigger) == "View + LT");
+        CHECK(!p.Pressed(left, both) && p.Pressed(both, both) && !p.Pressed(both, both) && !p.Pressed(left, both) && p.Pressed(both | XINPUT_GAMEPAD_A, both) && !p.Pressed(both, 0));
+        p.Choose(); CHECK(!p.Chosen(left) && !p.Chosen(0) && !p.Chosen(XINPUT_GAMEPAD_LEFT_SHOULDER) && !p.Chosen(XINPUT_GAMEPAD_LEFT_SHOULDER | XINPUT_GAMEPAD_Y) && !p.Chosen(XINPUT_GAMEPAD_Y) && p.Chosen(0) == (XINPUT_GAMEPAD_LEFT_SHOULDER | XINPUT_GAMEPAD_Y));
+        p.Read();
     }
     // The player's own search: also with the background off, before the queue, over its share, and patient at a limit
     {

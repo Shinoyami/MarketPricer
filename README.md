@@ -26,6 +26,12 @@ Hover an item in an open inventory, stash, shop or merchant tab and press **Ctrl
 
 The shortcut is in the Market tab. Only one program can use a shortcut: if the PriceCheck plugin has the same one, change it in one of them. The game does not get the shortcut, nor the numbers typed into the window.
 
+## Search an item first
+
+Items wait in one queue and are searched one by one, at least 2 seconds apart. Hover an item and press **F5** (with a controller: select it and press **both sticks in**, L3 + R3) and it is searched before all the others, without the 2 seconds. That also works for items the options skip, for prices you want to renew, and with the automatic search off. The trade site's own limits still count.
+
+The key and the controller buttons are in the Market tab. The game gets them too, so choose some it does not use. The controller needs to be one that Windows sees as an Xbox controller.
+
 ## Speed
 
 The trade site allows about 30 searches in 5 minutes per connection. The plugin uses 80% of that and pauses at least 2 seconds between two items: the first few are quick, a long list runs at about one item every 12 seconds. The Ritual window comes first, then shops, Expedition, inventory, ground and stash.
