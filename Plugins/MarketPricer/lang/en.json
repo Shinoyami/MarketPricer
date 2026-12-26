@@ -225,6 +225,7 @@
   "check_box_tip": "Click to type a number, right-click to clear it.\nEnter searches, Tab goes to the next box, Esc leaves it as it was.",
   "check_implicit": "implicit",
   "check_enchant": "enchant",
+  "check_not_on_site": "The trade site cannot search for this.",
   "check_needed": "At least {need} of {all} modifiers",
   "check_instant": "Instant buyout",
   "check_available": "Instant or in person",

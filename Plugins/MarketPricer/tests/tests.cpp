@@ -8,6 +8,7 @@
 #include "../market/Pad.h"
 #include "../market/Tabs.h"
 #include "../market/Sockets.h"
+#include "../market/ModValues.h"
 #include "../RunePanel.h"
 #include "../ItemKind.h"
 #include <cstdio>
@@ -401,6 +402,60 @@ int main(int argc, char** argv) try {
           b.sockets = 0; f = MakeForm(b, "armour.boots", t, nullptr, 10, true, true); CHECK(row("Rune sockets") && row("Rune sockets")->value == 0 && !row("Rune sockets")->on && !row("Rune sockets")->unknown); b.socketsKnown = false; f = MakeForm(b, "weapon.bow", t, nullptr, 10); CHECK(row("Rune sockets")->unknown);
           f = MakeForm(b, "armour.quiver", t, nullptr, 10); CHECK(!row("Rune sockets")); }
         CHECK(Keys::Allowed('E', MOD_CONTROL) && !Keys::Allowed('E', 0) && !Keys::Allowed('E', MOD_SHIFT) && Keys::Allowed(VK_F7, 0) && !Keys::Allowed(VK_ESCAPE, 0));
+    }
+
+    // Every modifier of a unique has a row: choices by their name, several lines each, and what the site does not know.
+    {
+        const auto uniq = [](const char* name, const char* base, std::vector<Stat> stats) { Item i; i.base = base; i.name = name; i.rarity = Rarity::Unique; i.listed = true; i.itemLevel = 82; i.stats = std::move(stats); return i; };
+        const auto mods = [](const CheckForm& f) { std::vector<CheckRow> out; for (const CheckRow& r : f.rows) if (r.kind == CheckRow::Mod || r.kind == CheckRow::Implicit || r.kind == CheckRow::Enchant) out.push_back(r); return out; };
+        Item pale = uniq("Pale Sovereign's Demand", "Diamond", { { "unique_jewel_conquerors_demand_lesser_affinity_selection", "", 14, 0 }, { "unique_jewel_conquerors_demand_medium_affinity_selection", "", 26, 0 } });
+        CheckForm f = MakeForm(pale, "jewel", t, nullptr, 10); auto m = mods(f);
+        CHECK(m.size() == 2 && m[0].on && m[1].on && m[0].choice && !m[0].valued);
+        const auto has = [&](const char* id, const char* text) { return std::any_of(m.begin(), m.end(), [&](const CheckRow& r) { return r.id == id && r.text == text; }); };
+        CHECK(has("explicit.stat_1867001943|14", "Grants Lesser Influence Affinity") && has("explicit.stat_3850797892|26", "Grants Moderate Welling Affinity"));
+        const std::string q = ComposeCheck(f, "any"); CHECK(Has(q, "explicit.stat_1867001943|14") && Has(q, "explicit.stat_3850797892|26"));
+        pale.stats[0].v0 = 999; f = MakeForm(pale, "jewel", t, nullptr, 10); m = mods(f); CHECK(m.size() == 1);   // a choice the site does not have, and no text for it
+        pale.stats[0].text = "Grants Lesser New Affinity"; f = MakeForm(pale, "jewel", t, nullptr, 10); m = mods(f); CHECK(m.size() == 2);
+        { const auto odd = std::find_if(f.rows.begin(), f.rows.end(), [](const CheckRow& r) { return r.text == "Grants Lesser New Affinity"; }); CHECK(odd != f.rows.end() && !odd->Searchable() && !odd->on); }
+        for (const Pick p : { Pick::Suggested, Pick::Exact, Pick::Base }) { Tick(f, p, 10); CHECK(std::none_of(f.rows.begin(), f.rows.end(), [](const CheckRow& r) { return !r.Searchable() && r.on; }) && !Has(ComposeCheck(f, "any"), "\"id\":\"\"")); }
+
+        // A timeless jewel: whose name it bears, and the seed only where the very same is asked for
+        f = MakeForm(uniq("Heroic Tragedy", "Timeless Jewel", { { kTimeless, "6417", 22, 6417 } }), "jewel", t, nullptr, 10); m = mods(f);
+        CHECK(m.size() == 1 && m[0].id == "explicit.stat_3418580811|22" && Has(m[0].text, "Remembrancing 6417 songworthy deeds by the line of Medved") && !m[0].min && !m[0].max);
+        Tick(f, Pick::Exact, 10); m = mods(f); CHECK(m.size() == 1 && m[0].min == 6417 && m[0].max == 6417);
+
+        // Choices known only by their text have a number as well
+        f = MakeForm(uniq("Prism of Belief", "Diamond", { { "unknown_key", "+2 to Level of all Spark Skills", 2, 0 } }), "jewel", t, nullptr, 10); m = mods(f);
+        CHECK(m.size() == 1 && m[0].id == "explicit.stat_448592698|154" && m[0].valued && m[0].value == 2);
+
+        // The lines of a modifier
+        LineTable lines; std::ifstream in(std::filesystem::path(argv[3]).parent_path() / "lines.txt"); lines.Load(in);
+        CHECK(lines.Size() > 1000 && !lines.Find("NoSuchMod"));
+        const auto* two = lines.Find("LocalIncreasedPhysicalDamagePercentAndAccuracyRating1"); CHECK(two && two->size() == 2 && LineTable::Needs(*two) == 2);
+        if (two) { const auto s = LineTable::Expand(*two, { 23, 41 }, false, false); CHECK(s.size() == 2 && s[0].text == "23% increased Physical Damage" && s[0].v0 == 23 && s[1].text == "+41 to Accuracy Rating" && s[1].v0 == 41 && s[1].key == "local_accuracy_rating");
+            Item r; r.base = "Crude Bow"; r.rarity = Rarity::Rare; r.stats = s; f = MakeForm(r, "weapon.bow", t, nullptr, 10); m = mods(f); CHECK(m.size() == 2 && m[0].valued && m[1].valued); }
+        LineTable own; { std::istringstream text("=A\nk1\t2\t-1\t0\t+{2:0.5} metres,\\n{1:1} times\nbroken\n"); own.Load(text); } CHECK(own.Size() == 1 && own.Find("A") && own.Find("A")->size() == 1 && LineTable::Needs(*own.Find("A")) == 3);
+        { const auto s = LineTable::Expand(*own.Find("A"), { 1, 2, 5 }, false, false); CHECK(s.size() == 1 && s[0].text == "+2.5 metres,\n2 times" && s[0].v0 == 5); CHECK(LineTable::Expand(*own.Find("A"), { 1, 2 }, false, false)[0].text == "+# metres,\n2 times"); }
+
+        // Which number of the text the site means
+        const auto value = [](const char* text, const char* site, float v0 = 1) { return StatValue(Stat{ "x", text, v0, 0 }, site); };
+        CHECK(value("Creates Ground for 4 seconds, dealing 500% of your Life", "Creates Ground for 4 seconds, dealing #% of your Life") == 500 && !value("Has 3 Sockets", "Has 3 Sockets") && value("-1.5 seconds to the timer", "-# seconds to the timer") == 1.5);
+        CHECK(value("Adds 8 to 12 Damage", "Adds # to # Damage") == 10 && value("20% reduced Speed", "#% increased Speed", -20) == -20);
+    }
+    // The values the SDK does not tell, from the item in memory
+    {
+        std::map<uintptr_t, std::vector<uint8_t>> memory; uintptr_t next = 0x100000;
+        const auto make = [&](size_t size) { const uintptr_t at = next; next += 0x10000; memory[at].resize(size); return at; };
+        const auto put = [&](uintptr_t at, const auto& v) { auto it = std::prev(memory.upper_bound(at)); std::memcpy(it->second.data() + (at - it->first), &v, sizeof(v)); };
+        const auto read = [&](uintptr_t at, void* to, size_t size) { auto it = memory.upper_bound(at); if (it == memory.begin()) return false; --it; if (at - it->first + size > it->second.size()) return false; std::memcpy(to, it->second.data() + (at - it->first), size); return true; };
+        const auto span = [&](uintptr_t at, uintptr_t first, size_t size) { put(at, uint64_t{ first }); put(at + 8, uint64_t{ first + size }); put(at + 16, uint64_t{ first + size }); };
+        const uintptr_t item = make(0x100), details = make(0x80), lookup = make(0x80), parts = make(16), names = make(32), name = make(8), other = make(8), part = make(0x600), mod = make(0x40), values = make(12), row = make(0x10), id = make(20);
+        put(item + 8, uint64_t{ details }); span(item + 0x10, parts, 16); put(details + 0x28, uint64_t{ lookup }); span(lookup + 0x28, names, 32);
+        put(names, uint64_t{ other }); put(names + 16, uint64_t{ name }); put(names + 24, 1); put(other, "Base"); put(name, "Mods"); put(parts + 8, uint64_t{ part });
+        put(part + 8, uint64_t{ item }); span(part + 0xB8, mod, 0x40); span(mod, values, 12); put(mod + 0x28, uint64_t{ row }); put(row, uint64_t{ id }); put(id, u"Timeless"); put(values, 6); put(values + 4, 6417); put(values + 8, 2);
+        const auto got = ReadModValues(item, read); CHECK(got.size() == 1 && got[0].id == "Timeless" && got[0].values == (std::vector<float>{ 6, 6417, 2 }));
+        put(part + 8, uint64_t{ item + 8 }); CHECK(ReadModValues(item, read).empty()); put(part + 8, uint64_t{ item });   // not this item's
+        put(part + 0xC0, uint64_t{ mod + 0x3F }); CHECK(ReadModValues(item, read).empty()); CHECK(ReadModValues(0, read).empty() && ReadModValues(0x5000000, read).empty());
     }
 
     // The shortcut is taken while it is asked for, given back when it is not, and tried again after another program had it

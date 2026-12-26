@@ -38,6 +38,7 @@ inline constexpr PluginSDK::I18n::Entry kPluginLangEn[] = {
     { "check_no_item", "No item found. Hover one, or select it with the controller, in an open inventory, stash or shop and press the shortcut again." },
     { "check_none", "Only the base" },
     { "check_none_tip", "No modifiers." },
+    { "check_not_on_site", "The trade site cannot search for this." },
     { "check_nothing", "Nobody sells one like it. Ask for fewer modifiers or lower the numbers." },
     { "check_online", "In person, online" },
     { "check_price", "Price" },

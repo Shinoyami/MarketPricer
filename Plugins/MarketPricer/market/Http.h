@@ -102,10 +102,10 @@ private:
     }
 
     bool Run(HINTERNET req, Step& step, const std::string& body, std::string& chunk, DWORD_PTR self, Answer& a) {
-        const auto wait = [&](BOOL started) {
+        const auto wait = [&](BOOL started, DWORD most = 40000) {   // a connection can stand still without an error
             if (!started) return false;
             const HANDLE both[] = { m_stop, step.done };
-            return WaitForMultipleObjects(2, both, FALSE, INFINITE) == WAIT_OBJECT_0 + 1 && !step.failed;
+            return WaitForMultipleObjects(2, both, FALSE, most) == WAIT_OBJECT_0 + 1 && !step.failed;
         };
         const wchar_t* head = body.empty() ? L"Accept: application/json" : L"Accept: application/json\r\nContent-Type: application/json";
         const DWORD size = static_cast<DWORD>(body.size());
@@ -119,11 +119,11 @@ private:
         a.status = static_cast<int>(status);
         ReadHeaders(req, a);
         for (;;) {
-            if (!wait(WinHttpQueryDataAvailable(req, nullptr))) return false;
+            if (!wait(WinHttpQueryDataAvailable(req, nullptr), 10000)) return false;
             if (!step.bytes) return true;
             if (a.body.size() + step.bytes > 16u * 1024 * 1024) return false;
             chunk.resize(step.bytes);
-            if (!wait(WinHttpReadData(req, chunk.data(), step.bytes, nullptr))) return false;
+            if (!wait(WinHttpReadData(req, chunk.data(), step.bytes, nullptr), 10000)) return false;
             a.body.append(chunk, 0, step.bytes);
         }
     }

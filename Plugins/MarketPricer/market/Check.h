@@ -18,6 +18,8 @@ struct CheckRow {
     double width = -1;                   // of a unique: from its lowest to its highest roll
     bool less = false;                   // the less, the better: it has a most
     bool unknown = false;                // the item could not be read for it: `value` says nothing
+    bool choice = false;                 // which one it is, not how much: `value` is the seed of a timeless jewel
+    bool Searchable() const { return !id.empty(); }   // else only shown: the site has no such modifier
 };
 
 struct CheckForm {
@@ -48,7 +50,9 @@ inline void Tick(CheckForm& f, Pick pick, double percentBelow) {
             continue;
         }
         r.on = false; r.max.reset(); r.min.reset();
-        if (r.valued) (r.less ? r.max : r.min) = pick == Pick::Exact ? r.value : r.width >= 0 ? RollBound(r.value, r.width, percentBelow, r.less) : r.less ? r.value : Below(r.value, percentBelow);
+        if (!r.Searchable()) continue;
+        if (r.choice && r.valued) { if (pick == Pick::Exact) r.min = r.max = r.value; }   // no seed is better than another
+        else if (r.valued) (r.less ? r.max : r.min) = pick == Pick::Exact ? r.value : r.width >= 0 ? RollBound(r.value, r.width, percentBelow, r.less) : r.less ? r.value : Below(r.value, percentBelow);
         if (r.id == "ilvl") { r.on = f.item.crafting || (pick == Pick::Base && f.item.byLevel); r.min = (std::min)(r.value, 82.0); }
         else if (r.id == "rune_sockets") { r.min = (std::max)(1.0, r.value); r.on = f.sockets && pick != Pick::Base && r.value > 0; }
         else if (r.id == "lvl") r.min = r.value;
@@ -64,7 +68,9 @@ inline void Tick(CheckForm& f, Pick pick, double percentBelow) {
         if (r->weight < 2 || free == 0) continue;
         r->on = true; --free;
     }
-    if (pick == Pick::Suggested && f.Mods() > 3) f.missing = 1;
+    // All that is ticked, as every other copy of a unique has the same modifiers. Where only the choice differs, hardly any has the same three.
+    const auto choices = std::count_if(f.rows.begin(), f.rows.end(), [](const CheckRow& r) { return r.on && r.choice; });
+    if (pick == Pick::Suggested && (f.item.rarity == Rarity::Unique ? choices > 2 : f.Mods() > 3)) f.missing = 1;
 
 }
 
@@ -90,12 +96,20 @@ inline CheckForm MakeForm(const Item& item, const std::string& category, const S
     const bool unique = item.rarity == Rarity::Unique;   // compared with the others of its name line by line
     for (const Stat& s : item.stats) {
         const auto e = table.Find(s, item.base);
-        if (!e) continue;   // the site can not be asked for it
-        const auto v = unique ? RollValue(s, e->text) : StatValue(s);
-        CheckRow r{ e->id, s.text.empty() ? e->text : StripMarkup(s.text), v.value_or(0), {}, {}, false, v.has_value(), StatWeight(e->text), s.enchant ? CheckRow::Enchant : s.implicit ? CheckRow::Implicit : CheckRow::Mod };
+        const auto kind = s.enchant ? CheckRow::Enchant : s.implicit ? CheckRow::Implicit : CheckRow::Mod;
+        if (!e) {   // the site can not be asked for it: shown all the same
+            if (!s.text.empty()) mods.push_back({ "", StripMarkup(s.text), 0, {}, {}, false, false, 0, kind });
+            continue;
+        }
+        const auto v = unique ? RollValue(s, e->text) : StatValue(s, e->text);
+        // Of a choice the program tells only a number: the site has its name.
+        std::string shown = e->choice || s.text.empty() ? StripMarkup(e->text) : StripMarkup(s.text);
+        if (e->choice && s.key == kTimeless && v) shown = Replace(shown, "#", std::to_string(std::lround(*v)));
+        CheckRow r{ e->id, shown, v.value_or(0), {}, {}, false, v.has_value(), StatWeight(e->text), kind };
+        r.choice = e->choice;
         if (IsModItem(category) && !RolledUnique(item.name)) r.weight = (std::max)(r.weight, 2);
-        if (item.rarity == Rarity::Unique) r.weight = !IsRoll(s) || !v ? 0 : Has(e->text, "Charm Slot") ? 4 : RolledUnique(item.name) ? r.weight : (std::max)(r.weight, 2);
-        if (unique) { r.width = s.width; r.less = LessIsMore(e->text); }
+        if (item.rarity == Rarity::Unique) r.weight = !IsRoll(s) ? 0 : e->choice ? 3 : !v ? 0 : Has(e->text, "Charm Slot") ? 4 : RolledUnique(item.name) ? r.weight : (std::max)(r.weight, 2);
+        if (unique) { r.width = e->choice ? -1 : s.width; r.less = LessIsMore(e->text); }
         else if (v && *v < 0) r.weight = 0;
         bool counted = false;   // part of a sum buyers ask for
         if (v && !s.implicit && !s.enchant && s.key.starts_with("local_")) {
@@ -120,14 +134,15 @@ inline CheckForm MakeForm(const Item& item, const std::string& category, const S
         if (counted) r.weight = 0;
         // Two modifiers of the same stat are one to the site.
         const auto same = std::find_if(mods.begin(), mods.end(), [&](const CheckRow& m) { return m.id == r.id; });
-        if (same != mods.end() && same->valued && r.valued) {
+        if (same != mods.end() && same->valued && r.valued && !r.choice) {
             same->value += r.value;
             same->weight = (std::max)(same->weight, r.weight);
             char n[32]; std::snprintf(n, sizeof(n), "%g", same->value);
             if (const std::string t = StripMarkup(e->text); std::count(t.begin(), t.end(), '#') == 1) same->text = Replace(t, "#", n);
             continue;
         }
-        if (same == mods.end()) mods.push_back(std::move(r));
+        if (same != mods.end() && !r.valued && same->text != r.text) { r.id.clear(); r.weight = 0; }   // another text of the same stat: shown
+        if (same == mods.end() || !r.Searchable()) mods.push_back(std::move(r));
     }
     if (weapon) {
         const double speed = 1000 / base->attackMs * (1 + faster / 100);

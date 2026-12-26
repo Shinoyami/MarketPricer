@@ -23,6 +23,7 @@
 #include "RunePanel.h"
 #include "ItemKind.h"
 #include "SettingsFile.h"
+#include "market/ModValues.h"
 #include "market/Sockets.h"
 #include "market/Service.h"
 #include "market/Keys.h"
@@ -743,9 +744,31 @@ public:
         const bool rolled = item->rarity == Market::Rarity::Rare || item->rarity == Market::Rarity::Magic || item->rarity == Market::Rarity::Unique;
         if (rolled || (full && gear)) {
             bool anyText = false;
+            // The SDK tells two values of a modifier. What shows more is read from the item, once and only when there is such a one.
+            std::optional<std::vector<Market::ModValues>> raw;
+            const auto values = [&](const PluginSDK::Mod& mod, size_t needed) {
+                std::vector<float> told{ mod.Value0, mod.Value1 };
+                if (needed <= told.size()) return told;
+                if (!raw) raw = Market::ReadModValues(address, [this](uintptr_t at, void* to, size_t size) { return ctx()->Memory.Read(at, to, size); });
+                const auto same = std::find_if(raw->begin(), raw->end(), [&](const Market::ModValues& r) { return r.id == mod.Id && r.values.size() >= needed && r.values[0] == mod.Value0; });
+                return same == raw->end() ? told : same->values;
+            };
             const auto add = [&](const std::vector<PluginSDK::Mod>& list, bool implicit, bool enchant = false) {
                 for (const PluginSDK::Mod& mod : list) {
                     if (mod.StatKey.empty()) continue;
+                    if (const auto* lines = m_Market->Lines(mod.Id)) {   // several lines: every one of them
+                        for (Market::Stat& s : Market::LineTable::Expand(*lines, values(mod, static_cast<size_t>(Market::LineTable::Needs(*lines))), implicit, enchant)) item->stats.push_back(std::move(s));
+                        anyText = true;
+                        continue;
+                    }
+                    if (mod.StatKey.starts_with("local_unique_jewel_alternate_tree_"))
+                        if (const auto v = values(mod, 3); v.size() > 2 && (v[0] == 6 || v[0] == 7)) {   // whose name it bears, and its seed
+                            item->stats.push_back({ Market::kTimeless, std::to_string(std::lround(v[1])), v[2] + (v[0] == 6 ? 20 : 23), v[1], implicit, enchant });
+                            item->stats.push_back({ "", "Historic", 0, 0, implicit, enchant });
+                            item->stats.back().fixed = true;
+                            anyText = true;
+                            continue;
+                        }
                     Market::Stat stat{ mod.StatKey, ctx()->Inventory.FormatStat(mod.StatKey, mod.Value0, mod.Value1), mod.Value0, mod.Value1, implicit, enchant };
                     if (mods.Rarity == 3) m_Market->Rolls(mod.Id, mods.IsCorrupted, stat);
                     anyText = anyText || !stat.text.empty();
@@ -4103,6 +4126,6 @@ extern "C" PLUGIN_API void DestroyPlugin(PluginSDK::Plugin* plugin) {
 POEFIXER_PLUGIN_INFO(
     "MarketPricer",
     "Market Pricer",
-    "0.6.8",
+    "0.6.9",
     "Shinoyami",
     "Shows prices on dropped items, in the inventory, the stash, the Ritual window, shops and Expedition rewards, and looks up rares on the trade site by itself.")

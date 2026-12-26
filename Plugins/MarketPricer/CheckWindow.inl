@@ -218,9 +218,13 @@
                 for (char& c : text) if (c == '\n') c = ' ';
                 if (r.kind == Market::CheckRow::Implicit) text += std::string("  (") + I18n::Tr("check_implicit") + ")";
                 if (r.kind == Market::CheckRow::Enchant) text += std::string("  (") + I18n::Tr("check_enchant") + ")";
+                ImGui::BeginDisabled(!r.Searchable());
                 if (ImGui::Checkbox((text + "###row" + std::to_string(i)).c_str(), &r.on)) f.missing = std::clamp(f.missing, 0, (std::max)(0, f.Mods() - 1));
                 ImGui::PopStyleColor();
-                if (ImGui::CalcTextSize(text.c_str()).x > full - 2 * box - em * 3.0f) NinjaPricerText::Tooltip(text.c_str());
+                ImGui::EndDisabled();
+                if (!r.Searchable()) {
+                    if (ImGui::IsItemHovered(ImGuiHoveredFlags_AllowWhenDisabled)) ImGui::SetTooltip("%s\n%s", text.c_str(), I18n::Tr("check_not_on_site"));
+                } else if (ImGui::CalcTextSize(text.c_str()).x > full - 2 * box - em * 3.0f) NinjaPricerText::Tooltip(text.c_str());
                 ImGui::TableNextColumn();
                 if (r.valued) NumberBox('a', i, r.min, box);
                 ImGui::TableNextColumn();

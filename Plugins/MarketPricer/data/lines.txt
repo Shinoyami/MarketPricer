@@ -1,0 +1,2718 @@
+# Modifiers with several lines, each with its stat, the places of its two values, how far apart its lowest and highest roll are (-1: the same on every copy) and its text. From the RePoE export.
+=LocalBaseArmourAndEvasionRating1
+local_base_physical_damage_reduction_rating	0	-1	7	+{0:1} to Armour
+local_base_evasion_rating	1	-1	4	+{1:1} to Evasion Rating
+=LocalBaseArmourAndEvasionRating2
+local_base_physical_damage_reduction_rating	0	-1	29	+{0:1} to Armour
+local_base_evasion_rating	1	-1	30	+{1:1} to Evasion Rating
+=LocalBaseArmourAndEvasionRating3
+local_base_physical_damage_reduction_rating	0	-1	24	+{0:1} to Armour
+local_base_evasion_rating	1	-1	22	+{1:1} to Evasion Rating
+=LocalBaseArmourAndEvasionRating4
+local_base_physical_damage_reduction_rating	0	-1	13	+{0:1} to Armour
+local_base_evasion_rating	1	-1	13	+{1:1} to Evasion Rating
+=LocalBaseArmourAndEvasionRating5
+local_base_physical_damage_reduction_rating	0	-1	16	+{0:1} to Armour
+local_base_evasion_rating	1	-1	15	+{1:1} to Evasion Rating
+=LocalBaseArmourAndEvasionRating6_
+local_base_physical_damage_reduction_rating	0	-1	24	+{0:1} to Armour
+local_base_evasion_rating	1	-1	24	+{1:1} to Evasion Rating
+=LocalBaseArmourAndEvasionRating7
+local_base_physical_damage_reduction_rating	0	-1	21	+{0:1} to Armour
+local_base_evasion_rating	1	-1	21	+{1:1} to Evasion Rating
+=LocalBaseArmourAndEvasionRating8
+local_base_physical_damage_reduction_rating	0	-1	20	+{0:1} to Armour
+local_base_evasion_rating	1	-1	19	+{1:1} to Evasion Rating
+=LocalBaseArmourAndEnergyShield1
+local_base_physical_damage_reduction_rating	0	-1	7	+{0:1} to Armour
+local_energy_shield	1	-1	3	+{1:1} to maximum Energy Shield
+=LocalBaseArmourAndEnergyShield2_
+local_base_physical_damage_reduction_rating	0	-1	29	+{0:1} to Armour
+local_energy_shield	1	-1	6	+{1:1} to maximum Energy Shield
+=LocalBaseArmourAndEnergyShield3
+local_base_physical_damage_reduction_rating	0	-1	24	+{0:1} to Armour
+local_energy_shield	1	-1	5	+{1:1} to maximum Energy Shield
+=LocalBaseArmourAndEnergyShield4
+local_base_physical_damage_reduction_rating	0	-1	13	+{0:1} to Armour
+local_energy_shield	1	-1	3	+{1:1} to maximum Energy Shield
+=LocalBaseArmourAndEnergyShield5
+local_base_physical_damage_reduction_rating	0	-1	16	+{0:1} to Armour
+local_energy_shield	1	-1	3	+{1:1} to maximum Energy Shield
+=LocalBaseArmourAndEnergyShield6
+local_base_physical_damage_reduction_rating	0	-1	24	+{0:1} to Armour
+local_energy_shield	1	-1	6	+{1:1} to maximum Energy Shield
+=LocalBaseArmourAndEnergyShield7
+local_base_physical_damage_reduction_rating	0	-1	21	+{0:1} to Armour
+local_energy_shield	1	-1	5	+{1:1} to maximum Energy Shield
+=LocalBaseArmourAndEnergyShield8
+local_base_physical_damage_reduction_rating	0	-1	20	+{0:1} to Armour
+local_energy_shield	1	-1	5	+{1:1} to maximum Energy Shield
+=LocalBaseEvasionRatingAndEnergyShield1
+local_base_evasion_rating	0	-1	4	+{0:1} to Evasion Rating
+local_energy_shield	1	-1	3	+{1:1} to maximum Energy Shield
+=LocalBaseEvasionRatingAndEnergyShield2
+local_base_evasion_rating	0	-1	30	+{0:1} to Evasion Rating
+local_energy_shield	1	-1	6	+{1:1} to maximum Energy Shield
+=LocalBaseEvasionRatingAndEnergyShield3
+local_base_evasion_rating	0	-1	22	+{0:1} to Evasion Rating
+local_energy_shield	1	-1	5	+{1:1} to maximum Energy Shield
+=LocalBaseEvasionRatingAndEnergyShield4
+local_base_evasion_rating	0	-1	13	+{0:1} to Evasion Rating
+local_energy_shield	1	-1	3	+{1:1} to maximum Energy Shield
+=LocalBaseEvasionRatingAndEnergyShield5_
+local_base_evasion_rating	0	-1	15	+{0:1} to Evasion Rating
+local_energy_shield	1	-1	3	+{1:1} to maximum Energy Shield
+=LocalBaseEvasionRatingAndEnergyShield6
+local_base_evasion_rating	0	-1	24	+{0:1} to Evasion Rating
+local_energy_shield	1	-1	6	+{1:1} to maximum Energy Shield
+=LocalBaseEvasionRatingAndEnergyShield7___
+local_base_evasion_rating	0	-1	21	+{0:1} to Evasion Rating
+local_energy_shield	1	-1	5	+{1:1} to maximum Energy Shield
+=LocalBaseEvasionRatingAndEnergyShield8___
+local_base_evasion_rating	0	-1	19	+{0:1} to Evasion Rating
+local_energy_shield	1	-1	5	+{1:1} to maximum Energy Shield
+=LocalArmourAndStunThreshold1
+local_physical_damage_reduction_rating_+%	0	-1	7	{0:1}% increased Armour
+stun_threshold_+	1	-1	5	+{1:1} to Stun Threshold
+=LocalArmourAndStunThreshold2
+local_physical_damage_reduction_rating_+%	0	-1	6	{0:1}% increased Armour
+stun_threshold_+	1	-1	10	+{1:1} to Stun Threshold
+=LocalArmourAndStunThreshold3
+local_physical_damage_reduction_rating_+%	0	-1	5	{0:1}% increased Armour
+stun_threshold_+	1	-1	15	+{1:1} to Stun Threshold
+=LocalArmourAndStunThreshold4
+local_physical_damage_reduction_rating_+%	0	-1	5	{0:1}% increased Armour
+stun_threshold_+	1	-1	22	+{1:1} to Stun Threshold
+=LocalArmourAndStunThreshold5
+local_physical_damage_reduction_rating_+%	0	-1	5	{0:1}% increased Armour
+stun_threshold_+	1	-1	30	+{1:1} to Stun Threshold
+=LocalArmourAndStunThreshold6
+local_physical_damage_reduction_rating_+%	0	-1	3	{0:1}% increased Armour
+stun_threshold_+	1	-1	41	+{1:1} to Stun Threshold
+=LocalEvasionAndStunThreshold1
+local_evasion_rating_+%	0	-1	7	{0:1}% increased Evasion Rating
+stun_threshold_+	1	-1	5	+{1:1} to Stun Threshold
+=LocalEvasionAndStunThreshold2
+local_evasion_rating_+%	0	-1	6	{0:1}% increased Evasion Rating
+stun_threshold_+	1	-1	10	+{1:1} to Stun Threshold
+=LocalEvasionAndStunThreshold3
+local_evasion_rating_+%	0	-1	5	{0:1}% increased Evasion Rating
+stun_threshold_+	1	-1	15	+{1:1} to Stun Threshold
+=LocalEvasionAndStunThreshold4
+local_evasion_rating_+%	0	-1	5	{0:1}% increased Evasion Rating
+stun_threshold_+	1	-1	22	+{1:1} to Stun Threshold
+=LocalEvasionAndStunThreshold5
+local_evasion_rating_+%	0	-1	5	{0:1}% increased Evasion Rating
+stun_threshold_+	1	-1	30	+{1:1} to Stun Threshold
+=LocalEvasionAndStunThreshold6
+local_evasion_rating_+%	0	-1	3	{0:1}% increased Evasion Rating
+stun_threshold_+	1	-1	41	+{1:1} to Stun Threshold
+=LocalEnergyShieldAndStunThreshold1
+local_energy_shield_+%	0	-1	7	{0:1}% increased Energy Shield
+stun_threshold_+	1	-1	5	+{1:1} to Stun Threshold
+=LocalEnergyShieldAndStunThreshold2
+local_energy_shield_+%	0	-1	6	{0:1}% increased Energy Shield
+stun_threshold_+	1	-1	10	+{1:1} to Stun Threshold
+=LocalEnergyShieldAndStunThreshold3
+local_energy_shield_+%	0	-1	5	{0:1}% increased Energy Shield
+stun_threshold_+	1	-1	15	+{1:1} to Stun Threshold
+=LocalEnergyShieldAndStunThreshold4
+local_energy_shield_+%	0	-1	5	{0:1}% increased Energy Shield
+stun_threshold_+	1	-1	22	+{1:1} to Stun Threshold
+=LocalEnergyShieldAndStunThreshold5
+local_energy_shield_+%	0	-1	5	{0:1}% increased Energy Shield
+stun_threshold_+	1	-1	30	+{1:1} to Stun Threshold
+=LocalEnergyShieldAndStunThreshold6
+local_energy_shield_+%	0	-1	3	{0:1}% increased Energy Shield
+stun_threshold_+	1	-1	41	+{1:1} to Stun Threshold
+=LocalArmourAndEvasionAndStunThreshold1
+local_armour_and_evasion_+%	0	-1	7	{0:1}% increased Armour and Evasion
+stun_threshold_+	1	-1	5	+{1:1} to Stun Threshold
+=LocalArmourAndEvasionAndStunThreshold2
+local_armour_and_evasion_+%	0	-1	6	{0:1}% increased Armour and Evasion
+stun_threshold_+	1	-1	10	+{1:1} to Stun Threshold
+=LocalArmourAndEvasionAndStunThreshold3
+local_armour_and_evasion_+%	0	-1	5	{0:1}% increased Armour and Evasion
+stun_threshold_+	1	-1	15	+{1:1} to Stun Threshold
+=LocalArmourAndEvasionAndStunThreshold4
+local_armour_and_evasion_+%	0	-1	5	{0:1}% increased Armour and Evasion
+stun_threshold_+	1	-1	22	+{1:1} to Stun Threshold
+=LocalArmourAndEvasionAndStunThreshold5
+local_armour_and_evasion_+%	0	-1	5	{0:1}% increased Armour and Evasion
+stun_threshold_+	1	-1	30	+{1:1} to Stun Threshold
+=LocalArmourAndEvasionAndStunThreshold6
+local_armour_and_evasion_+%	0	-1	3	{0:1}% increased Armour and Evasion
+stun_threshold_+	1	-1	41	+{1:1} to Stun Threshold
+=LocalArmourAndEnergyShieldAndStunThreshold1
+local_armour_and_energy_shield_+%	0	-1	7	{0:1}% increased Armour and Energy Shield
+stun_threshold_+	1	-1	5	+{1:1} to Stun Threshold
+=LocalArmourAndEnergyShieldAndStunThreshold2
+local_armour_and_energy_shield_+%	0	-1	6	{0:1}% increased Armour and Energy Shield
+stun_threshold_+	1	-1	10	+{1:1} to Stun Threshold
+=LocalArmourAndEnergyShieldAndStunThreshold3
+local_armour_and_energy_shield_+%	0	-1	5	{0:1}% increased Armour and Energy Shield
+stun_threshold_+	1	-1	15	+{1:1} to Stun Threshold
+=LocalArmourAndEnergyShieldAndStunThreshold4
+local_armour_and_energy_shield_+%	0	-1	5	{0:1}% increased Armour and Energy Shield
+stun_threshold_+	1	-1	22	+{1:1} to Stun Threshold
+=LocalArmourAndEnergyShieldAndStunThreshold5
+local_armour_and_energy_shield_+%	0	-1	5	{0:1}% increased Armour and Energy Shield
+stun_threshold_+	1	-1	30	+{1:1} to Stun Threshold
+=LocalArmourAndEnergyShieldAndStunThreshold6
+local_armour_and_energy_shield_+%	0	-1	3	{0:1}% increased Armour and Energy Shield
+stun_threshold_+	1	-1	41	+{1:1} to Stun Threshold
+=LocalEvasionAndEnergyShieldAndStunThreshold1
+local_evasion_and_energy_shield_+%	0	-1	7	{0:1}% increased Evasion and Energy Shield
+stun_threshold_+	1	-1	5	+{1:1} to Stun Threshold
+=LocalEvasionAndEnergyShieldAndStunThreshold2
+local_evasion_and_energy_shield_+%	0	-1	6	{0:1}% increased Evasion and Energy Shield
+stun_threshold_+	1	-1	10	+{1:1} to Stun Threshold
+=LocalEvasionAndEnergyShieldAndStunThreshold3
+local_evasion_and_energy_shield_+%	0	-1	5	{0:1}% increased Evasion and Energy Shield
+stun_threshold_+	1	-1	15	+{1:1} to Stun Threshold
+=LocalEvasionAndEnergyShieldAndStunThreshold4
+local_evasion_and_energy_shield_+%	0	-1	5	{0:1}% increased Evasion and Energy Shield
+stun_threshold_+	1	-1	22	+{1:1} to Stun Threshold
+=LocalEvasionAndEnergyShieldAndStunThreshold5
+local_evasion_and_energy_shield_+%	0	-1	5	{0:1}% increased Evasion and Energy Shield
+stun_threshold_+	1	-1	30	+{1:1} to Stun Threshold
+=LocalEvasionAndEnergyShieldAndStunThreshold6
+local_evasion_and_energy_shield_+%	0	-1	3	{0:1}% increased Evasion and Energy Shield
+stun_threshold_+	1	-1	41	+{1:1} to Stun Threshold
+=LocalIncreasedArmourAndLife1
+local_physical_damage_reduction_rating_+%	0	-1	7	{0:1}% increased Armour
+base_maximum_life	1	-1	3	+{1:1} to maximum Life
+=LocalIncreasedArmourAndLife2
+local_physical_damage_reduction_rating_+%	0	-1	6	{0:1}% increased Armour
+base_maximum_life	1	-1	8	+{1:1} to maximum Life
+=LocalIncreasedArmourAndLife3
+local_physical_damage_reduction_rating_+%	0	-1	5	{0:1}% increased Armour
+base_maximum_life	1	-1	5	+{1:1} to maximum Life
+=LocalIncreasedArmourAndLife4
+local_physical_damage_reduction_rating_+%	0	-1	5	{0:1}% increased Armour
+base_maximum_life	1	-1	6	+{1:1} to maximum Life
+=LocalIncreasedArmourAndLife5
+local_physical_damage_reduction_rating_+%	0	-1	5	{0:1}% increased Armour
+base_maximum_life	1	-1	8	+{1:1} to maximum Life
+=LocalIncreasedArmourAndLife6
+local_physical_damage_reduction_rating_+%	0	-1	3	{0:1}% increased Armour
+base_maximum_life	1	-1	7	+{1:1} to maximum Life
+=LocalIncreasedEvasionAndLife1
+local_evasion_rating_+%	0	-1	7	{0:1}% increased Evasion Rating
+base_maximum_life	1	-1	3	+{1:1} to maximum Life
+=LocalIncreasedEvasionAndLife2
+local_evasion_rating_+%	0	-1	6	{0:1}% increased Evasion Rating
+base_maximum_life	1	-1	8	+{1:1} to maximum Life
+=LocalIncreasedEvasionAndLife3
+local_evasion_rating_+%	0	-1	5	{0:1}% increased Evasion Rating
+base_maximum_life	1	-1	5	+{1:1} to maximum Life
+=LocalIncreasedEvasionAndLife4
+local_evasion_rating_+%	0	-1	5	{0:1}% increased Evasion Rating
+base_maximum_life	1	-1	6	+{1:1} to maximum Life
+=LocalIncreasedEvasionAndLife5
+local_evasion_rating_+%	0	-1	5	{0:1}% increased Evasion Rating
+base_maximum_life	1	-1	8	+{1:1} to maximum Life
+=LocalIncreasedEvasionAndLife6
+local_evasion_rating_+%	0	-1	3	{0:1}% increased Evasion Rating
+base_maximum_life	1	-1	7	+{1:1} to maximum Life
+=LocalIncreasedEnergyShieldAndLife1
+local_energy_shield_+%	0	-1	7	{0:1}% increased Energy Shield
+base_maximum_life	1	-1	3	+{1:1} to maximum Life
+=LocalIncreasedEnergyShieldAndLife2
+local_energy_shield_+%	0	-1	6	{0:1}% increased Energy Shield
+base_maximum_life	1	-1	8	+{1:1} to maximum Life
+=LocalIncreasedEnergyShieldAndLife3
+local_energy_shield_+%	0	-1	5	{0:1}% increased Energy Shield
+base_maximum_life	1	-1	5	+{1:1} to maximum Life
+=LocalIncreasedEnergyShieldAndLife4
+local_energy_shield_+%	0	-1	5	{0:1}% increased Energy Shield
+base_maximum_life	1	-1	6	+{1:1} to maximum Life
+=LocalIncreasedEnergyShieldAndLife5
+local_energy_shield_+%	0	-1	5	{0:1}% increased Energy Shield
+base_maximum_life	1	-1	8	+{1:1} to maximum Life
+=LocalIncreasedEnergyShieldAndLife6
+local_energy_shield_+%	0	-1	3	{0:1}% increased Energy Shield
+base_maximum_life	1	-1	7	+{1:1} to maximum Life
+=LocalIncreasedArmourAndEvasionAndLife1
+local_armour_and_evasion_+%	0	-1	7	{0:1}% increased Armour and Evasion
+base_maximum_life	1	-1	3	+{1:1} to maximum Life
+=LocalIncreasedArmourAndEvasionAndLife2
+local_armour_and_evasion_+%	0	-1	6	{0:1}% increased Armour and Evasion
+base_maximum_life	1	-1	8	+{1:1} to maximum Life
+=LocalIncreasedArmourAndEvasionAndLife3
+local_armour_and_evasion_+%	0	-1	5	{0:1}% increased Armour and Evasion
+base_maximum_life	1	-1	5	+{1:1} to maximum Life
+=LocalIncreasedArmourAndEvasionAndLife4
+local_armour_and_evasion_+%	0	-1	5	{0:1}% increased Armour and Evasion
+base_maximum_life	1	-1	6	+{1:1} to maximum Life
+=LocalIncreasedArmourAndEvasionAndLife5
+local_armour_and_evasion_+%	0	-1	5	{0:1}% increased Armour and Evasion
+base_maximum_life	1	-1	8	+{1:1} to maximum Life
+=LocalIncreasedArmourAndEvasionAndLife6
+local_armour_and_evasion_+%	0	-1	3	{0:1}% increased Armour and Evasion
+base_maximum_life	1	-1	7	+{1:1} to maximum Life
+=LocalIncreasedArmourAndEnergyShieldAndLife1
+local_armour_and_energy_shield_+%	0	-1	7	{0:1}% increased Armour and Energy Shield
+base_maximum_life	1	-1	3	+{1:1} to maximum Life
+=LocalIncreasedArmourAndEnergyShieldAndLife2
+local_armour_and_energy_shield_+%	0	-1	6	{0:1}% increased Armour and Energy Shield
+base_maximum_life	1	-1	8	+{1:1} to maximum Life
+=LocalIncreasedArmourAndEnergyShieldAndLife3
+local_armour_and_energy_shield_+%	0	-1	5	{0:1}% increased Armour and Energy Shield
+base_maximum_life	1	-1	5	+{1:1} to maximum Life
+=LocalIncreasedArmourAndEnergyShieldAndLife4
+local_armour_and_energy_shield_+%	0	-1	5	{0:1}% increased Armour and Energy Shield
+base_maximum_life	1	-1	6	+{1:1} to maximum Life
+=LocalIncreasedArmourAndEnergyShieldAndLife5
+local_armour_and_energy_shield_+%	0	-1	5	{0:1}% increased Armour and Energy Shield
+base_maximum_life	1	-1	8	+{1:1} to maximum Life
+=LocalIncreasedArmourAndEnergyShieldAndLife6
+local_armour_and_energy_shield_+%	0	-1	3	{0:1}% increased Armour and Energy Shield
+base_maximum_life	1	-1	7	+{1:1} to maximum Life
+=LocalIncreasedEvasionAndEnergyShieldAndLife1
+local_evasion_and_energy_shield_+%	0	-1	7	{0:1}% increased Evasion and Energy Shield
+base_maximum_life	1	-1	3	+{1:1} to maximum Life
+=LocalIncreasedEvasionAndEnergyShieldAndLife2
+local_evasion_and_energy_shield_+%	0	-1	6	{0:1}% increased Evasion and Energy Shield
+base_maximum_life	1	-1	8	+{1:1} to maximum Life
+=LocalIncreasedEvasionAndEnergyShieldAndLife3
+local_evasion_and_energy_shield_+%	0	-1	5	{0:1}% increased Evasion and Energy Shield
+base_maximum_life	1	-1	5	+{1:1} to maximum Life
+=LocalIncreasedEvasionAndEnergyShieldAndLife4
+local_evasion_and_energy_shield_+%	0	-1	5	{0:1}% increased Evasion and Energy Shield
+base_maximum_life	1	-1	6	+{1:1} to maximum Life
+=LocalIncreasedEvasionAndEnergyShieldAndLife5
+local_evasion_and_energy_shield_+%	0	-1	5	{0:1}% increased Evasion and Energy Shield
+base_maximum_life	1	-1	8	+{1:1} to maximum Life
+=LocalIncreasedEvasionAndEnergyShieldAndLife6
+local_evasion_and_energy_shield_+%	0	-1	3	{0:1}% increased Evasion and Energy Shield
+base_maximum_life	1	-1	7	+{1:1} to maximum Life
+=LocalIncreasedArmourAndMana1
+local_physical_damage_reduction_rating_+%	0	-1	7	{0:1}% increased Armour
+base_maximum_mana	1	-1	2	+{1:1} to maximum Mana
+=LocalIncreasedArmourAndMana2
+local_physical_damage_reduction_rating_+%	0	-1	6	{0:1}% increased Armour
+base_maximum_mana	1	-1	7	+{1:1} to maximum Mana
+=LocalIncreasedArmourAndMana3
+local_physical_damage_reduction_rating_+%	0	-1	5	{0:1}% increased Armour
+base_maximum_mana	1	-1	3	+{1:1} to maximum Mana
+=LocalIncreasedArmourAndMana4
+local_physical_damage_reduction_rating_+%	0	-1	5	{0:1}% increased Armour
+base_maximum_mana	1	-1	5	+{1:1} to maximum Mana
+=LocalIncreasedArmourAndMana5
+local_physical_damage_reduction_rating_+%	0	-1	5	{0:1}% increased Armour
+base_maximum_mana	1	-1	5	+{1:1} to maximum Mana
+=LocalIncreasedArmourAndMana6
+local_physical_damage_reduction_rating_+%	0	-1	3	{0:1}% increased Armour
+base_maximum_mana	1	-1	6	+{1:1} to maximum Mana
+=LocalIncreasedEvasionAndMana1
+local_evasion_rating_+%	0	-1	7	{0:1}% increased Evasion Rating
+base_maximum_mana	1	-1	2	+{1:1} to maximum Mana
+=LocalIncreasedEvasionAndMana2
+local_evasion_rating_+%	0	-1	6	{0:1}% increased Evasion Rating
+base_maximum_mana	1	-1	7	+{1:1} to maximum Mana
+=LocalIncreasedEvasionAndMana3
+local_evasion_rating_+%	0	-1	5	{0:1}% increased Evasion Rating
+base_maximum_mana	1	-1	3	+{1:1} to maximum Mana
+=LocalIncreasedEvasionAndMana4
+local_evasion_rating_+%	0	-1	5	{0:1}% increased Evasion Rating
+base_maximum_mana	1	-1	5	+{1:1} to maximum Mana
+=LocalIncreasedEvasionAndMana5
+local_evasion_rating_+%	0	-1	5	{0:1}% increased Evasion Rating
+base_maximum_mana	1	-1	5	+{1:1} to maximum Mana
+=LocalIncreasedEvasionAndMana6
+local_evasion_rating_+%	0	-1	3	{0:1}% increased Evasion Rating
+base_maximum_mana	1	-1	6	+{1:1} to maximum Mana
+=LocalIncreasedEnergyShieldAndMana1
+local_energy_shield_+%	0	-1	7	{0:1}% increased Energy Shield
+base_maximum_mana	1	-1	2	+{1:1} to maximum Mana
+=LocalIncreasedEnergyShieldAndMana2
+local_energy_shield_+%	0	-1	6	{0:1}% increased Energy Shield
+base_maximum_mana	1	-1	7	+{1:1} to maximum Mana
+=LocalIncreasedEnergyShieldAndMana3
+local_energy_shield_+%	0	-1	5	{0:1}% increased Energy Shield
+base_maximum_mana	1	-1	3	+{1:1} to maximum Mana
+=LocalIncreasedEnergyShieldAndMana4
+local_energy_shield_+%	0	-1	5	{0:1}% increased Energy Shield
+base_maximum_mana	1	-1	5	+{1:1} to maximum Mana
+=LocalIncreasedEnergyShieldAndMana5
+local_energy_shield_+%	0	-1	5	{0:1}% increased Energy Shield
+base_maximum_mana	1	-1	5	+{1:1} to maximum Mana
+=LocalIncreasedEnergyShieldAndMana6
+local_energy_shield_+%	0	-1	3	{0:1}% increased Energy Shield
+base_maximum_mana	1	-1	6	+{1:1} to maximum Mana
+=LocalIncreasedArmourAndEvasionAndMana1
+local_armour_and_evasion_+%	0	-1	7	{0:1}% increased Armour and Evasion
+base_maximum_mana	1	-1	2	+{1:1} to maximum Mana
+=LocalIncreasedArmourAndEvasionAndMana2
+local_armour_and_evasion_+%	0	-1	6	{0:1}% increased Armour and Evasion
+base_maximum_mana	1	-1	7	+{1:1} to maximum Mana
+=LocalIncreasedArmourAndEvasionAndMana3
+local_armour_and_evasion_+%	0	-1	5	{0:1}% increased Armour and Evasion
+base_maximum_mana	1	-1	3	+{1:1} to maximum Mana
+=LocalIncreasedArmourAndEvasionAndMana4
+local_armour_and_evasion_+%	0	-1	5	{0:1}% increased Armour and Evasion
+base_maximum_mana	1	-1	5	+{1:1} to maximum Mana
+=LocalIncreasedArmourAndEvasionAndMana5
+local_armour_and_evasion_+%	0	-1	5	{0:1}% increased Armour and Evasion
+base_maximum_mana	1	-1	5	+{1:1} to maximum Mana
+=LocalIncreasedArmourAndEvasionAndMana6
+local_armour_and_evasion_+%	0	-1	3	{0:1}% increased Armour and Evasion
+base_maximum_mana	1	-1	6	+{1:1} to maximum Mana
+=LocalIncreasedArmourAndEnergyShieldAndMana1
+local_armour_and_energy_shield_+%	0	-1	7	{0:1}% increased Armour and Energy Shield
+base_maximum_mana	1	-1	2	+{1:1} to maximum Mana
+=LocalIncreasedArmourAndEnergyShieldAndMana2
+local_armour_and_energy_shield_+%	0	-1	6	{0:1}% increased Armour and Energy Shield
+base_maximum_mana	1	-1	7	+{1:1} to maximum Mana
+=LocalIncreasedArmourAndEnergyShieldAndMana3
+local_armour_and_energy_shield_+%	0	-1	5	{0:1}% increased Armour and Energy Shield
+base_maximum_mana	1	-1	3	+{1:1} to maximum Mana
+=LocalIncreasedArmourAndEnergyShieldAndMana4
+local_armour_and_energy_shield_+%	0	-1	5	{0:1}% increased Armour and Energy Shield
+base_maximum_mana	1	-1	5	+{1:1} to maximum Mana
+=LocalIncreasedArmourAndEnergyShieldAndMana5
+local_armour_and_energy_shield_+%	0	-1	5	{0:1}% increased Armour and Energy Shield
+base_maximum_mana	1	-1	5	+{1:1} to maximum Mana
+=LocalIncreasedArmourAndEnergyShieldAndMana6
+local_armour_and_energy_shield_+%	0	-1	3	{0:1}% increased Armour and Energy Shield
+base_maximum_mana	1	-1	6	+{1:1} to maximum Mana
+=LocalIncreasedEvasionAndEnergyShieldAndMana1
+local_evasion_and_energy_shield_+%	0	-1	7	{0:1}% increased Evasion and Energy Shield
+base_maximum_mana	1	-1	2	+{1:1} to maximum Mana
+=LocalIncreasedEvasionAndEnergyShieldAndMana2
+local_evasion_and_energy_shield_+%	0	-1	6	{0:1}% increased Evasion and Energy Shield
+base_maximum_mana	1	-1	7	+{1:1} to maximum Mana
+=LocalIncreasedEvasionAndEnergyShieldAndMana3
+local_evasion_and_energy_shield_+%	0	-1	5	{0:1}% increased Evasion and Energy Shield
+base_maximum_mana	1	-1	3	+{1:1} to maximum Mana
+=LocalIncreasedEvasionAndEnergyShieldAndMana4
+local_evasion_and_energy_shield_+%	0	-1	5	{0:1}% increased Evasion and Energy Shield
+base_maximum_mana	1	-1	5	+{1:1} to maximum Mana
+=LocalIncreasedEvasionAndEnergyShieldAndMana5
+local_evasion_and_energy_shield_+%	0	-1	5	{0:1}% increased Evasion and Energy Shield
+base_maximum_mana	1	-1	5	+{1:1} to maximum Mana
+=LocalIncreasedEvasionAndEnergyShieldAndMana6
+local_evasion_and_energy_shield_+%	0	-1	3	{0:1}% increased Evasion and Energy Shield
+base_maximum_mana	1	-1	6	+{1:1} to maximum Mana
+=LocalIncreasedArmourAndBase1
+local_physical_damage_reduction_rating_+%	0	-1	7	{0:1}% increased Armour
+local_base_physical_damage_reduction_rating	1	-1	4	+{1:1} to Armour
+=LocalIncreasedArmourAndBase2
+local_physical_damage_reduction_rating_+%	0	-1	6	{0:1}% increased Armour
+local_base_physical_damage_reduction_rating	1	-1	19	+{1:1} to Armour
+=LocalIncreasedArmourAndBase3
+local_physical_damage_reduction_rating_+%	0	-1	5	{0:1}% increased Armour
+local_base_physical_damage_reduction_rating	1	-1	11	+{1:1} to Armour
+=LocalIncreasedArmourAndBase4
+local_physical_damage_reduction_rating_+%	0	-1	5	{0:1}% increased Armour
+local_base_physical_damage_reduction_rating	1	-1	15	+{1:1} to Armour
+=LocalIncreasedArmourAndBase5
+local_physical_damage_reduction_rating_+%	0	-1	5	{0:1}% increased Armour
+local_base_physical_damage_reduction_rating	1	-1	17	+{1:1} to Armour
+=LocalIncreasedArmourAndBase6
+local_physical_damage_reduction_rating_+%	0	-1	3	{0:1}% increased Armour
+local_base_physical_damage_reduction_rating	1	-1	19	+{1:1} to Armour
+=LocalIncreasedEvasionAndBase1
+local_evasion_rating_+%	0	-1	7	{0:1}% increased Evasion Rating
+local_base_evasion_rating	1	-1	2	+{1:1} to Evasion Rating
+=LocalIncreasedEvasionAndBase2
+local_evasion_rating_+%	0	-1	6	{0:1}% increased Evasion Rating
+local_base_evasion_rating	1	-1	19	+{1:1} to Evasion Rating
+=LocalIncreasedEvasionAndBase3
+local_evasion_rating_+%	0	-1	5	{0:1}% increased Evasion Rating
+local_base_evasion_rating	1	-1	11	+{1:1} to Evasion Rating
+=LocalIncreasedEvasionAndBase4
+local_evasion_rating_+%	0	-1	5	{0:1}% increased Evasion Rating
+local_base_evasion_rating	1	-1	14	+{1:1} to Evasion Rating
+=LocalIncreasedEvasionAndBase5
+local_evasion_rating_+%	0	-1	5	{0:1}% increased Evasion Rating
+local_base_evasion_rating	1	-1	16	+{1:1} to Evasion Rating
+=LocalIncreasedEvasionAndBase6
+local_evasion_rating_+%	0	-1	3	{0:1}% increased Evasion Rating
+local_base_evasion_rating	1	-1	19	+{1:1} to Evasion Rating
+=LocalIncreasedEnergyShieldAndBase1
+local_energy_shield_+%	0	-1	7	{0:1}% increased Energy Shield
+local_energy_shield	1	-1	3	+{1:1} to maximum Energy Shield
+=LocalIncreasedEnergyShieldAndBase2
+local_energy_shield_+%	0	-1	6	{0:1}% increased Energy Shield
+local_energy_shield	1	-1	5	+{1:1} to maximum Energy Shield
+=LocalIncreasedEnergyShieldAndBase3
+local_energy_shield_+%	0	-1	5	{0:1}% increased Energy Shield
+local_energy_shield	1	-1	2	+{1:1} to maximum Energy Shield
+=LocalIncreasedEnergyShieldAndBase4
+local_energy_shield_+%	0	-1	5	{0:1}% increased Energy Shield
+local_energy_shield	1	-1	3	+{1:1} to maximum Energy Shield
+=LocalIncreasedEnergyShieldAndBase5
+local_energy_shield_+%	0	-1	5	{0:1}% increased Energy Shield
+local_energy_shield	1	-1	4	+{1:1} to maximum Energy Shield
+=LocalIncreasedEnergyShieldAndBase6
+local_energy_shield_+%	0	-1	3	{0:1}% increased Energy Shield
+local_energy_shield	1	-1	4	+{1:1} to maximum Energy Shield
+=LocalIncreasedArmourAndEvasionAndBase1
+local_armour_and_evasion_+%	0	-1	7	{0:1}% increased Armour and Evasion
+local_base_physical_damage_reduction_rating	1	-1	2	+{1:1} to Armour
+local_base_evasion_rating	2	-1	1	+{2:1} to Evasion Rating
+=LocalIncreasedArmourAndEvasionAndBase2
+local_armour_and_evasion_+%	0	-1	6	{0:1}% increased Armour and Evasion
+local_base_physical_damage_reduction_rating	1	-1	10	+{1:1} to Armour
+local_base_evasion_rating	2	-1	10	+{2:1} to Evasion Rating
+=LocalIncreasedArmourAndEvasionAndBase3
+local_armour_and_evasion_+%	0	-1	5	{0:1}% increased Armour and Evasion
+local_base_physical_damage_reduction_rating	1	-1	6	+{1:1} to Armour
+local_base_evasion_rating	2	-1	6	+{2:1} to Evasion Rating
+=LocalIncreasedArmourAndEvasionAndBase4
+local_armour_and_evasion_+%	0	-1	5	{0:1}% increased Armour and Evasion
+local_base_physical_damage_reduction_rating	1	-1	8	+{1:1} to Armour
+local_base_evasion_rating	2	-1	7	+{2:1} to Evasion Rating
+=LocalIncreasedArmourAndEvasionAndBase5
+local_armour_and_evasion_+%	0	-1	5	{0:1}% increased Armour and Evasion
+local_base_physical_damage_reduction_rating	1	-1	8	+{1:1} to Armour
+local_base_evasion_rating	2	-1	9	+{2:1} to Evasion Rating
+=LocalIncreasedArmourAndEvasionAndBase6
+local_armour_and_evasion_+%	0	-1	3	{0:1}% increased Armour and Evasion
+local_base_physical_damage_reduction_rating	1	-1	10	+{1:1} to Armour
+local_base_evasion_rating	2	-1	10	+{2:1} to Evasion Rating
+=LocalIncreasedArmourAndEnergyShieldAndBase1
+local_armour_and_energy_shield_+%	0	-1	7	{0:1}% increased Armour and Energy Shield
+local_base_physical_damage_reduction_rating	1	-1	2	+{1:1} to Armour
+local_energy_shield	2	-1	2	+{2:1} to maximum Energy Shield
+=LocalIncreasedArmourAndEnergyShieldAndBase2
+local_armour_and_energy_shield_+%	0	-1	6	{0:1}% increased Armour and Energy Shield
+local_base_physical_damage_reduction_rating	1	-1	10	+{1:1} to Armour
+local_energy_shield	2	-1	1	+{2:1} to maximum Energy Shield
+=LocalIncreasedArmourAndEnergyShieldAndBase3
+local_armour_and_energy_shield_+%	0	-1	5	{0:1}% increased Armour and Energy Shield
+local_base_physical_damage_reduction_rating	1	-1	6	+{1:1} to Armour
+local_energy_shield	2	-1	1	+{2:1} to maximum Energy Shield
+=LocalIncreasedArmourAndEnergyShieldAndBase4
+local_armour_and_energy_shield_+%	0	-1	5	{0:1}% increased Armour and Energy Shield
+local_base_physical_damage_reduction_rating	1	-1	8	+{1:1} to Armour
+local_energy_shield	2	-1	1	+{2:1} to maximum Energy Shield
+=LocalIncreasedArmourAndEnergyShieldAndBase5
+local_armour_and_energy_shield_+%	0	-1	5	{0:1}% increased Armour and Energy Shield
+local_base_physical_damage_reduction_rating	1	-1	8	+{1:1} to Armour
+local_energy_shield	2	-1	1	+{2:1} to maximum Energy Shield
+=LocalIncreasedArmourAndEnergyShieldAndBase6
+local_armour_and_energy_shield_+%	0	-1	3	{0:1}% increased Armour and Energy Shield
+local_base_physical_damage_reduction_rating	1	-1	10	+{1:1} to Armour
+local_energy_shield	2	-1	2	+{2:1} to maximum Energy Shield
+=LocalIncreasedEvasionAndEnergyShieldAndBase1
+local_evasion_and_energy_shield_+%	0	-1	7	{0:1}% increased Evasion and Energy Shield
+local_base_evasion_rating	1	-1	1	+{1:1} to Evasion Rating
+local_energy_shield	2	-1	2	+{2:1} to maximum Energy Shield
+=LocalIncreasedEvasionAndEnergyShieldAndBase2
+local_evasion_and_energy_shield_+%	0	-1	6	{0:1}% increased Evasion and Energy Shield
+local_base_evasion_rating	1	-1	10	+{1:1} to Evasion Rating
+local_energy_shield	2	-1	1	+{2:1} to maximum Energy Shield
+=LocalIncreasedEvasionAndEnergyShieldAndBase3
+local_evasion_and_energy_shield_+%	0	-1	5	{0:1}% increased Evasion and Energy Shield
+local_base_evasion_rating	1	-1	6	+{1:1} to Evasion Rating
+local_energy_shield	2	-1	1	+{2:1} to maximum Energy Shield
+=LocalIncreasedEvasionAndEnergyShieldAndBase4
+local_evasion_and_energy_shield_+%	0	-1	5	{0:1}% increased Evasion and Energy Shield
+local_base_evasion_rating	1	-1	7	+{1:1} to Evasion Rating
+local_energy_shield	2	-1	1	+{2:1} to maximum Energy Shield
+=LocalIncreasedEvasionAndEnergyShieldAndBase5
+local_evasion_and_energy_shield_+%	0	-1	5	{0:1}% increased Evasion and Energy Shield
+local_base_evasion_rating	1	-1	9	+{1:1} to Evasion Rating
+local_energy_shield	2	-1	1	+{2:1} to maximum Energy Shield
+=LocalIncreasedEvasionAndEnergyShieldAndBase6
+local_evasion_and_energy_shield_+%	0	-1	3	{0:1}% increased Evasion and Energy Shield
+local_base_evasion_rating	1	-1	10	+{1:1} to Evasion Rating
+local_energy_shield	2	-1	2	+{2:1} to maximum Energy Shield
+=AttackerTakesDamage1
+thorns_minimum_base_physical_damage,thorns_maximum_base_physical_damage	0	1	1	{0:1} to {1:1} Physical Thorns damage
+=AttackerTakesDamage2
+thorns_minimum_base_physical_damage,thorns_maximum_base_physical_damage	0	1	2.5	{0:1} to {1:1} Physical Thorns damage
+=AttackerTakesDamage3
+thorns_minimum_base_physical_damage,thorns_maximum_base_physical_damage	0	1	5.5	{0:1} to {1:1} Physical Thorns damage
+=AttackerTakesDamage4
+thorns_minimum_base_physical_damage,thorns_maximum_base_physical_damage	0	1	14	{0:1} to {1:1} Physical Thorns damage
+=AttackerTakesDamage5
+thorns_minimum_base_physical_damage,thorns_maximum_base_physical_damage	0	1	25.5	{0:1} to {1:1} Physical Thorns damage
+=AttackerTakesDamage6
+thorns_minimum_base_physical_damage,thorns_maximum_base_physical_damage	0	1	40	{0:1} to {1:1} Physical Thorns damage
+=AttackerTakesDamage7
+thorns_minimum_base_physical_damage,thorns_maximum_base_physical_damage	0	1	59	{0:1} to {1:1} Physical Thorns damage
+=AddedPhysicalDamage1
+attack_minimum_added_physical_damage,attack_maximum_added_physical_damage	0	1	0.5	Adds {0:1} to {1:1} Physical Damage to Attacks
+=AddedPhysicalDamage2
+attack_minimum_added_physical_damage,attack_maximum_added_physical_damage	0	1	1.5	Adds {0:1} to {1:1} Physical Damage to Attacks
+=AddedPhysicalDamage3
+attack_minimum_added_physical_damage,attack_maximum_added_physical_damage	0	1	2.5	Adds {0:1} to {1:1} Physical Damage to Attacks
+=AddedPhysicalDamage4
+attack_minimum_added_physical_damage,attack_maximum_added_physical_damage	0	1	2.5	Adds {0:1} to {1:1} Physical Damage to Attacks
+=AddedPhysicalDamage5
+attack_minimum_added_physical_damage,attack_maximum_added_physical_damage	0	1	3	Adds {0:1} to {1:1} Physical Damage to Attacks
+=AddedPhysicalDamage6
+attack_minimum_added_physical_damage,attack_maximum_added_physical_damage	0	1	4.5	Adds {0:1} to {1:1} Physical Damage to Attacks
+=AddedPhysicalDamage7
+attack_minimum_added_physical_damage,attack_maximum_added_physical_damage	0	1	5	Adds {0:1} to {1:1} Physical Damage to Attacks
+=AddedPhysicalDamage8
+attack_minimum_added_physical_damage,attack_maximum_added_physical_damage	0	1	6.5	Adds {0:1} to {1:1} Physical Damage to Attacks
+=AddedPhysicalDamage9
+attack_minimum_added_physical_damage,attack_maximum_added_physical_damage	0	1	8.5	Adds {0:1} to {1:1} Physical Damage to Attacks
+=AddedFireDamage1
+attack_minimum_added_fire_damage,attack_maximum_added_fire_damage	0	1	0.5	Adds {0:1} to {1:1} Fire damage to Attacks
+=AddedFireDamage2
+attack_minimum_added_fire_damage,attack_maximum_added_fire_damage	0	1	2.5	Adds {0:1} to {1:1} Fire damage to Attacks
+=AddedFireDamage3
+attack_minimum_added_fire_damage,attack_maximum_added_fire_damage	0	1	2.5	Adds {0:1} to {1:1} Fire damage to Attacks
+=AddedFireDamage4
+attack_minimum_added_fire_damage,attack_maximum_added_fire_damage	0	1	2.5	Adds {0:1} to {1:1} Fire damage to Attacks
+=AddedFireDamage5
+attack_minimum_added_fire_damage,attack_maximum_added_fire_damage	0	1	1.5	Adds {0:1} to {1:1} Fire damage to Attacks
+=AddedFireDamage6
+attack_minimum_added_fire_damage,attack_maximum_added_fire_damage	0	1	5	Adds {0:1} to {1:1} Fire damage to Attacks
+=AddedFireDamage7
+attack_minimum_added_fire_damage,attack_maximum_added_fire_damage	0	1	5.5	Adds {0:1} to {1:1} Fire damage to Attacks
+=AddedFireDamage8
+attack_minimum_added_fire_damage,attack_maximum_added_fire_damage	0	1	3.5	Adds {0:1} to {1:1} Fire damage to Attacks
+=AddedFireDamage9
+attack_minimum_added_fire_damage,attack_maximum_added_fire_damage	0	1	6	Adds {0:1} to {1:1} Fire damage to Attacks
+=AddedColdDamage1
+attack_minimum_added_cold_damage,attack_maximum_added_cold_damage	0	1	0.5	Adds {0:1} to {1:1} Cold damage to Attacks
+=AddedColdDamage2
+attack_minimum_added_cold_damage,attack_maximum_added_cold_damage	0	1	2	Adds {0:1} to {1:1} Cold damage to Attacks
+=AddedColdDamage3
+attack_minimum_added_cold_damage,attack_maximum_added_cold_damage	0	1	1.5	Adds {0:1} to {1:1} Cold damage to Attacks
+=AddedColdDamage4
+attack_minimum_added_cold_damage,attack_maximum_added_cold_damage	0	1	1.5	Adds {0:1} to {1:1} Cold damage to Attacks
+=AddedColdDamage5
+attack_minimum_added_cold_damage,attack_maximum_added_cold_damage	0	1	1.5	Adds {0:1} to {1:1} Cold damage to Attacks
+=AddedColdDamage6
+attack_minimum_added_cold_damage,attack_maximum_added_cold_damage	0	1	2.5	Adds {0:1} to {1:1} Cold damage to Attacks
+=AddedColdDamage7
+attack_minimum_added_cold_damage,attack_maximum_added_cold_damage	0	1	1.5	Adds {0:1} to {1:1} Cold damage to Attacks
+=AddedColdDamage8
+attack_minimum_added_cold_damage,attack_maximum_added_cold_damage	0	1	5	Adds {0:1} to {1:1} Cold damage to Attacks
+=AddedColdDamage9
+attack_minimum_added_cold_damage,attack_maximum_added_cold_damage	0	1	4	Adds {0:1} to {1:1} Cold damage to Attacks
+=AddedLightningDamage1
+attack_minimum_added_lightning_damage,attack_maximum_added_lightning_damage	0	1	1	Adds {0:1} to {1:1} Lightning damage to Attacks
+=AddedLightningDamage2
+attack_minimum_added_lightning_damage,attack_maximum_added_lightning_damage	0	1	2.5	Adds {0:1} to {1:1} Lightning damage to Attacks
+=AddedLightningDamage3
+attack_minimum_added_lightning_damage,attack_maximum_added_lightning_damage	0	1	3	Adds {0:1} to {1:1} Lightning damage to Attacks
+=AddedLightningDamage4
+attack_minimum_added_lightning_damage,attack_maximum_added_lightning_damage	0	1	2	Adds {0:1} to {1:1} Lightning damage to Attacks
+=AddedLightningDamage5
+attack_minimum_added_lightning_damage,attack_maximum_added_lightning_damage	0	1	2	Adds {0:1} to {1:1} Lightning damage to Attacks
+=AddedLightningDamage6
+attack_minimum_added_lightning_damage,attack_maximum_added_lightning_damage	0	1	4	Adds {0:1} to {1:1} Lightning damage to Attacks
+=AddedLightningDamage7
+attack_minimum_added_lightning_damage,attack_maximum_added_lightning_damage	0	1	3.5	Adds {0:1} to {1:1} Lightning damage to Attacks
+=AddedLightningDamage8
+attack_minimum_added_lightning_damage,attack_maximum_added_lightning_damage	0	1	6.5	Adds {0:1} to {1:1} Lightning damage to Attacks
+=AddedLightningDamage9
+attack_minimum_added_lightning_damage,attack_maximum_added_lightning_damage	0	1	7	Adds {0:1} to {1:1} Lightning damage to Attacks
+=LocalAddedPhysicalDamage1
+local_minimum_added_physical_damage,local_maximum_added_physical_damage	0	1	1	Adds {0:1} to {1:1} Physical Damage
+=LocalAddedPhysicalDamage2
+local_minimum_added_physical_damage,local_maximum_added_physical_damage	0	1	3	Adds {0:1} to {1:1} Physical Damage
+=LocalAddedPhysicalDamage3
+local_minimum_added_physical_damage,local_maximum_added_physical_damage	0	1	4	Adds {0:1} to {1:1} Physical Damage
+=LocalAddedPhysicalDamage4
+local_minimum_added_physical_damage,local_maximum_added_physical_damage	0	1	5.5	Adds {0:1} to {1:1} Physical Damage
+=LocalAddedPhysicalDamage5
+local_minimum_added_physical_damage,local_maximum_added_physical_damage	0	1	6.5	Adds {0:1} to {1:1} Physical Damage
+=LocalAddedPhysicalDamage6
+local_minimum_added_physical_damage,local_maximum_added_physical_damage	0	1	9.5	Adds {0:1} to {1:1} Physical Damage
+=LocalAddedPhysicalDamage7
+local_minimum_added_physical_damage,local_maximum_added_physical_damage	0	1	11	Adds {0:1} to {1:1} Physical Damage
+=LocalAddedPhysicalDamage8
+local_minimum_added_physical_damage,local_maximum_added_physical_damage	0	1	13.5	Adds {0:1} to {1:1} Physical Damage
+=LocalAddedPhysicalDamage9
+local_minimum_added_physical_damage,local_maximum_added_physical_damage	0	1	17.5	Adds {0:1} to {1:1} Physical Damage
+=LocalAddedPhysicalDamageTwoHand1
+local_minimum_added_physical_damage,local_maximum_added_physical_damage	0	1	1.5	Adds {0:1} to {1:1} Physical Damage
+=LocalAddedPhysicalDamageTwoHand2
+local_minimum_added_physical_damage,local_maximum_added_physical_damage	0	1	4	Adds {0:1} to {1:1} Physical Damage
+=LocalAddedPhysicalDamageTwoHand3
+local_minimum_added_physical_damage,local_maximum_added_physical_damage	0	1	5.5	Adds {0:1} to {1:1} Physical Damage
+=LocalAddedPhysicalDamageTwoHand4
+local_minimum_added_physical_damage,local_maximum_added_physical_damage	0	1	8	Adds {0:1} to {1:1} Physical Damage
+=LocalAddedPhysicalDamageTwoHand5
+local_minimum_added_physical_damage,local_maximum_added_physical_damage	0	1	9	Adds {0:1} to {1:1} Physical Damage
+=LocalAddedPhysicalDamageTwoHand6
+local_minimum_added_physical_damage,local_maximum_added_physical_damage	0	1	12.5	Adds {0:1} to {1:1} Physical Damage
+=LocalAddedPhysicalDamageTwoHand7
+local_minimum_added_physical_damage,local_maximum_added_physical_damage	0	1	14.5	Adds {0:1} to {1:1} Physical Damage
+=LocalAddedPhysicalDamageTwoHand8
+local_minimum_added_physical_damage,local_maximum_added_physical_damage	0	1	18.5	Adds {0:1} to {1:1} Physical Damage
+=LocalAddedPhysicalDamageTwoHand9
+local_minimum_added_physical_damage,local_maximum_added_physical_damage	0	1	22.5	Adds {0:1} to {1:1} Physical Damage
+=LocalAddedFireDamage1
+local_minimum_added_fire_damage,local_maximum_added_fire_damage	0	1	1.5	Adds {0:1} to {1:1} Fire Damage
+=LocalAddedFireDamage2
+local_minimum_added_fire_damage,local_maximum_added_fire_damage	0	1	2.5	Adds {0:1} to {1:1} Fire Damage
+=LocalAddedFireDamage3
+local_minimum_added_fire_damage,local_maximum_added_fire_damage	0	1	5	Adds {0:1} to {1:1} Fire Damage
+=LocalAddedFireDamage4
+local_minimum_added_fire_damage,local_maximum_added_fire_damage	0	1	7	Adds {0:1} to {1:1} Fire Damage
+=LocalAddedFireDamage5
+local_minimum_added_fire_damage,local_maximum_added_fire_damage	0	1	4.5	Adds {0:1} to {1:1} Fire Damage
+=LocalAddedFireDamage6
+local_minimum_added_fire_damage,local_maximum_added_fire_damage	0	1	12	Adds {0:1} to {1:1} Fire Damage
+=LocalAddedFireDamage7
+local_minimum_added_fire_damage,local_maximum_added_fire_damage	0	1	12	Adds {0:1} to {1:1} Fire Damage
+=LocalAddedFireDamage8
+local_minimum_added_fire_damage,local_maximum_added_fire_damage	0	1	17.5	Adds {0:1} to {1:1} Fire Damage
+=LocalAddedFireDamage9
+local_minimum_added_fire_damage,local_maximum_added_fire_damage	0	1	25.5	Adds {0:1} to {1:1} Fire Damage
+=LocalAddedFireDamage10_
+local_minimum_added_fire_damage,local_maximum_added_fire_damage	0	1	17	Adds {0:1} to {1:1} Fire Damage
+=LocalAddedFireDamageTwoHand1
+local_minimum_added_fire_damage,local_maximum_added_fire_damage	0	1	2	Adds {0:1} to {1:1} Fire Damage
+=LocalAddedFireDamageTwoHand2
+local_minimum_added_fire_damage,local_maximum_added_fire_damage	0	1	5	Adds {0:1} to {1:1} Fire Damage
+=LocalAddedFireDamageTwoHand3
+local_minimum_added_fire_damage,local_maximum_added_fire_damage	0	1	7.5	Adds {0:1} to {1:1} Fire Damage
+=LocalAddedFireDamageTwoHand4
+local_minimum_added_fire_damage,local_maximum_added_fire_damage	0	1	10	Adds {0:1} to {1:1} Fire Damage
+=LocalAddedFireDamageTwoHand5
+local_minimum_added_fire_damage,local_maximum_added_fire_damage	0	1	9	Adds {0:1} to {1:1} Fire Damage
+=LocalAddedFireDamageTwoHand6
+local_minimum_added_fire_damage,local_maximum_added_fire_damage	0	1	16.5	Adds {0:1} to {1:1} Fire Damage
+=LocalAddedFireDamageTwoHand7
+local_minimum_added_fire_damage,local_maximum_added_fire_damage	0	1	17	Adds {0:1} to {1:1} Fire Damage
+=LocalAddedFireDamageTwoHand8_
+local_minimum_added_fire_damage,local_maximum_added_fire_damage	0	1	28.5	Adds {0:1} to {1:1} Fire Damage
+=LocalAddedFireDamageTwoHand9
+local_minimum_added_fire_damage,local_maximum_added_fire_damage	0	1	33	Adds {0:1} to {1:1} Fire Damage
+=LocalAddedFireDamageTwoHand10
+local_minimum_added_fire_damage,local_maximum_added_fire_damage	0	1	24.5	Adds {0:1} to {1:1} Fire Damage
+=LocalAddedColdDamage1
+local_minimum_added_cold_damage,local_maximum_added_cold_damage	0	1	1	Adds {0:1} to {1:1} Cold Damage
+=LocalAddedColdDamage2
+local_minimum_added_cold_damage,local_maximum_added_cold_damage	0	1	2.5	Adds {0:1} to {1:1} Cold Damage
+=LocalAddedColdDamage3
+local_minimum_added_cold_damage,local_maximum_added_cold_damage	0	1	4.5	Adds {0:1} to {1:1} Cold Damage
+=LocalAddedColdDamage4
+local_minimum_added_cold_damage,local_maximum_added_cold_damage	0	1	5.5	Adds {0:1} to {1:1} Cold Damage
+=LocalAddedColdDamage5
+local_minimum_added_cold_damage,local_maximum_added_cold_damage	0	1	4.5	Adds {0:1} to {1:1} Cold Damage
+=LocalAddedColdDamage6
+local_minimum_added_cold_damage,local_maximum_added_cold_damage	0	1	8.5	Adds {0:1} to {1:1} Cold Damage
+=LocalAddedColdDamage7
+local_minimum_added_cold_damage,local_maximum_added_cold_damage	0	1	9.5	Adds {0:1} to {1:1} Cold Damage
+=LocalAddedColdDamage8
+local_minimum_added_cold_damage,local_maximum_added_cold_damage	0	1	15.5	Adds {0:1} to {1:1} Cold Damage
+=LocalAddedColdDamage9
+local_minimum_added_cold_damage,local_maximum_added_cold_damage	0	1	18.5	Adds {0:1} to {1:1} Cold Damage
+=LocalAddedColdDamage10__
+local_minimum_added_cold_damage,local_maximum_added_cold_damage	0	1	11	Adds {0:1} to {1:1} Cold Damage
+=LocalAddedColdDamageTwoHand1
+local_minimum_added_cold_damage,local_maximum_added_cold_damage	0	1	1.5	Adds {0:1} to {1:1} Cold Damage
+=LocalAddedColdDamageTwoHand2
+local_minimum_added_cold_damage,local_maximum_added_cold_damage	0	1	4	Adds {0:1} to {1:1} Cold Damage
+=LocalAddedColdDamageTwoHand3
+local_minimum_added_cold_damage,local_maximum_added_cold_damage	0	1	6	Adds {0:1} to {1:1} Cold Damage
+=LocalAddedColdDamageTwoHand4
+local_minimum_added_cold_damage,local_maximum_added_cold_damage	0	1	8	Adds {0:1} to {1:1} Cold Damage
+=LocalAddedColdDamageTwoHand5
+local_minimum_added_cold_damage,local_maximum_added_cold_damage	0	1	6.5	Adds {0:1} to {1:1} Cold Damage
+=LocalAddedColdDamageTwoHand6
+local_minimum_added_cold_damage,local_maximum_added_cold_damage	0	1	13.5	Adds {0:1} to {1:1} Cold Damage
+=LocalAddedColdDamageTwoHand7
+local_minimum_added_cold_damage,local_maximum_added_cold_damage	0	1	14	Adds {0:1} to {1:1} Cold Damage
+=LocalAddedColdDamageTwoHand8
+local_minimum_added_cold_damage,local_maximum_added_cold_damage	0	1	23	Adds {0:1} to {1:1} Cold Damage
+=LocalAddedColdDamageTwoHand9
+local_minimum_added_cold_damage,local_maximum_added_cold_damage	0	1	27	Adds {0:1} to {1:1} Cold Damage
+=LocalAddedColdDamageTwoHand10
+local_minimum_added_cold_damage,local_maximum_added_cold_damage	0	1	15.5	Adds {0:1} to {1:1} Cold Damage
+=LocalAddedLightningDamage1
+local_minimum_added_lightning_damage,local_maximum_added_lightning_damage	0	1	1	Adds {0:1} to {1:1} Lightning Damage
+=LocalAddedLightningDamage2
+local_minimum_added_lightning_damage,local_maximum_added_lightning_damage	0	1	3	Adds {0:1} to {1:1} Lightning Damage
+=LocalAddedLightningDamage3
+local_minimum_added_lightning_damage,local_maximum_added_lightning_damage	0	1	5.5	Adds {0:1} to {1:1} Lightning Damage
+=LocalAddedLightningDamage4
+local_minimum_added_lightning_damage,local_maximum_added_lightning_damage	0	1	8.5	Adds {0:1} to {1:1} Lightning Damage
+=LocalAddedLightningDamage5
+local_minimum_added_lightning_damage,local_maximum_added_lightning_damage	0	1	3.5	Adds {0:1} to {1:1} Lightning Damage
+=LocalAddedLightningDamage6
+local_minimum_added_lightning_damage,local_maximum_added_lightning_damage	0	1	11	Adds {0:1} to {1:1} Lightning Damage
+=LocalAddedLightningDamage7
+local_minimum_added_lightning_damage,local_maximum_added_lightning_damage	0	1	13.5	Adds {0:1} to {1:1} Lightning Damage
+=LocalAddedLightningDamage8
+local_minimum_added_lightning_damage,local_maximum_added_lightning_damage	0	1	24	Adds {0:1} to {1:1} Lightning Damage
+=LocalAddedLightningDamage9
+local_minimum_added_lightning_damage,local_maximum_added_lightning_damage	0	1	24	Adds {0:1} to {1:1} Lightning Damage
+=LocalAddedLightningDamage10
+local_minimum_added_lightning_damage,local_maximum_added_lightning_damage	0	1	21.5	Adds {0:1} to {1:1} Lightning Damage
+=LocalAddedLightningDamageTwoHand1_
+local_minimum_added_lightning_damage,local_maximum_added_lightning_damage	0	1	2	Adds {0:1} to {1:1} Lightning Damage
+=LocalAddedLightningDamageTwoHand2
+local_minimum_added_lightning_damage,local_maximum_added_lightning_damage	0	1	4.5	Adds {0:1} to {1:1} Lightning Damage
+=LocalAddedLightningDamageTwoHand3
+local_minimum_added_lightning_damage,local_maximum_added_lightning_damage	0	1	7	Adds {0:1} to {1:1} Lightning Damage
+=LocalAddedLightningDamageTwoHand4
+local_minimum_added_lightning_damage,local_maximum_added_lightning_damage	0	1	12.5	Adds {0:1} to {1:1} Lightning Damage
+=LocalAddedLightningDamageTwoHand5
+local_minimum_added_lightning_damage,local_maximum_added_lightning_damage	0	1	5.5	Adds {0:1} to {1:1} Lightning Damage
+=LocalAddedLightningDamageTwoHand6
+local_minimum_added_lightning_damage,local_maximum_added_lightning_damage	0	1	16	Adds {0:1} to {1:1} Lightning Damage
+=LocalAddedLightningDamageTwoHand7
+local_minimum_added_lightning_damage,local_maximum_added_lightning_damage	0	1	19.5	Adds {0:1} to {1:1} Lightning Damage
+=LocalAddedLightningDamageTwoHand8
+local_minimum_added_lightning_damage,local_maximum_added_lightning_damage	0	1	34.5	Adds {0:1} to {1:1} Lightning Damage
+=LocalAddedLightningDamageTwoHand9
+local_minimum_added_lightning_damage,local_maximum_added_lightning_damage	0	1	35	Adds {0:1} to {1:1} Lightning Damage
+=LocalAddedLightningDamageTwoHand10
+local_minimum_added_lightning_damage,local_maximum_added_lightning_damage	0	1	31	Adds {0:1} to {1:1} Lightning Damage
+=NearbyAlliesAddedPhysicalDamage1
+allies_in_presence_attack_minimum_added_physical_damage,allies_in_presence_attack_maximum_added_physical_damage	0	1	1	Allies in your Presence deal {0:1} to {1:1} added Attack Physical Damage
+=NearbyAlliesAddedPhysicalDamage2
+allies_in_presence_attack_minimum_added_physical_damage,allies_in_presence_attack_maximum_added_physical_damage	0	1	1.5	Allies in your Presence deal {0:1} to {1:1} added Attack Physical Damage
+=NearbyAlliesAddedPhysicalDamage3
+allies_in_presence_attack_minimum_added_physical_damage,allies_in_presence_attack_maximum_added_physical_damage	0	1	2.5	Allies in your Presence deal {0:1} to {1:1} added Attack Physical Damage
+=NearbyAlliesAddedPhysicalDamage4
+allies_in_presence_attack_minimum_added_physical_damage,allies_in_presence_attack_maximum_added_physical_damage	0	1	2.5	Allies in your Presence deal {0:1} to {1:1} added Attack Physical Damage
+=NearbyAlliesAddedPhysicalDamage5
+allies_in_presence_attack_minimum_added_physical_damage,allies_in_presence_attack_maximum_added_physical_damage	0	1	3	Allies in your Presence deal {0:1} to {1:1} added Attack Physical Damage
+=NearbyAlliesAddedPhysicalDamage6
+allies_in_presence_attack_minimum_added_physical_damage,allies_in_presence_attack_maximum_added_physical_damage	0	1	4.5	Allies in your Presence deal {0:1} to {1:1} added Attack Physical Damage
+=NearbyAlliesAddedPhysicalDamage7
+allies_in_presence_attack_minimum_added_physical_damage,allies_in_presence_attack_maximum_added_physical_damage	0	1	5	Allies in your Presence deal {0:1} to {1:1} added Attack Physical Damage
+=NearbyAlliesAddedPhysicalDamage8
+allies_in_presence_attack_minimum_added_physical_damage,allies_in_presence_attack_maximum_added_physical_damage	0	1	6.5	Allies in your Presence deal {0:1} to {1:1} added Attack Physical Damage
+=NearbyAlliesAddedPhysicalDamage9
+allies_in_presence_attack_minimum_added_physical_damage,allies_in_presence_attack_maximum_added_physical_damage	0	1	8.5	Allies in your Presence deal {0:1} to {1:1} added Attack Physical Damage
+=UniqueNearbyAlliesAddedPhysicalDamage1
+allies_in_presence_attack_minimum_added_physical_damage,allies_in_presence_attack_maximum_added_physical_damage	0	1	4.5	Allies in your Presence deal {0:1} to {1:1} added Attack Physical Damage
+=NearbyAlliesAddedFireDamage1
+allies_in_presence_attack_minimum_added_fire_damage,allies_in_presence_attack_maximum_added_fire_damage	0	1	1	Allies in your Presence deal {0:1} to {1:1} added Attack Fire Damage
+=NearbyAlliesAddedFireDamage2
+allies_in_presence_attack_minimum_added_fire_damage,allies_in_presence_attack_maximum_added_fire_damage	0	1	2.5	Allies in your Presence deal {0:1} to {1:1} added Attack Fire Damage
+=NearbyAlliesAddedFireDamage3
+allies_in_presence_attack_minimum_added_fire_damage,allies_in_presence_attack_maximum_added_fire_damage	0	1	2.5	Allies in your Presence deal {0:1} to {1:1} added Attack Fire Damage
+=NearbyAlliesAddedFireDamage4
+allies_in_presence_attack_minimum_added_fire_damage,allies_in_presence_attack_maximum_added_fire_damage	0	1	2.5	Allies in your Presence deal {0:1} to {1:1} added Attack Fire Damage
+=NearbyAlliesAddedFireDamage5
+allies_in_presence_attack_minimum_added_fire_damage,allies_in_presence_attack_maximum_added_fire_damage	0	1	1.5	Allies in your Presence deal {0:1} to {1:1} added Attack Fire Damage
+=NearbyAlliesAddedFireDamage6
+allies_in_presence_attack_minimum_added_fire_damage,allies_in_presence_attack_maximum_added_fire_damage	0	1	3.5	Allies in your Presence deal {0:1} to {1:1} added Attack Fire Damage
+=NearbyAlliesAddedFireDamage7
+allies_in_presence_attack_minimum_added_fire_damage,allies_in_presence_attack_maximum_added_fire_damage	0	1	2.5	Allies in your Presence deal {0:1} to {1:1} added Attack Fire Damage
+=NearbyAlliesAddedFireDamage8
+allies_in_presence_attack_minimum_added_fire_damage,allies_in_presence_attack_maximum_added_fire_damage	0	1	5.5	Allies in your Presence deal {0:1} to {1:1} added Attack Fire Damage
+=NearbyAlliesAddedFireDamage9
+allies_in_presence_attack_minimum_added_fire_damage,allies_in_presence_attack_maximum_added_fire_damage	0	1	5	Allies in your Presence deal {0:1} to {1:1} added Attack Fire Damage
+=NearbyAlliesAddedColdDamage1
+allies_in_presence_attack_minimum_added_cold_damage,allies_in_presence_attack_maximum_added_cold_damage	0	1	1	Allies in your Presence deal {0:1} to {1:1} added Attack Cold Damage
+=NearbyAlliesAddedColdDamage2
+allies_in_presence_attack_minimum_added_cold_damage,allies_in_presence_attack_maximum_added_cold_damage	0	1	2	Allies in your Presence deal {0:1} to {1:1} added Attack Cold Damage
+=NearbyAlliesAddedColdDamage3
+allies_in_presence_attack_minimum_added_cold_damage,allies_in_presence_attack_maximum_added_cold_damage	0	1	1.5	Allies in your Presence deal {0:1} to {1:1} added Attack Cold Damage
+=NearbyAlliesAddedColdDamage4
+allies_in_presence_attack_minimum_added_cold_damage,allies_in_presence_attack_maximum_added_cold_damage	0	1	1.5	Allies in your Presence deal {0:1} to {1:1} added Attack Cold Damage
+=NearbyAlliesAddedColdDamage5
+allies_in_presence_attack_minimum_added_cold_damage,allies_in_presence_attack_maximum_added_cold_damage	0	1	1.5	Allies in your Presence deal {0:1} to {1:1} added Attack Cold Damage
+=NearbyAlliesAddedColdDamage6
+allies_in_presence_attack_minimum_added_cold_damage,allies_in_presence_attack_maximum_added_cold_damage	0	1	2.5	Allies in your Presence deal {0:1} to {1:1} added Attack Cold Damage
+=NearbyAlliesAddedColdDamage7
+allies_in_presence_attack_minimum_added_cold_damage,allies_in_presence_attack_maximum_added_cold_damage	0	1	1.5	Allies in your Presence deal {0:1} to {1:1} added Attack Cold Damage
+=NearbyAlliesAddedColdDamage8
+allies_in_presence_attack_minimum_added_cold_damage,allies_in_presence_attack_maximum_added_cold_damage	0	1	5	Allies in your Presence deal {0:1} to {1:1} added Attack Cold Damage
+=NearbyAlliesAddedColdDamage9
+allies_in_presence_attack_minimum_added_cold_damage,allies_in_presence_attack_maximum_added_cold_damage	0	1	4	Allies in your Presence deal {0:1} to {1:1} added Attack Cold Damage
+=NearbyAlliesAddedLightningDamage1
+allies_in_presence_attack_minimum_added_lightning_damage,allies_in_presence_attack_maximum_added_lightning_damage	0	1	1	Allies in your Presence deal {0:1} to {1:1} added Attack Lightning Damage
+=NearbyAlliesAddedLightningDamage2
+allies_in_presence_attack_minimum_added_lightning_damage,allies_in_presence_attack_maximum_added_lightning_damage	0	1	2.5	Allies in your Presence deal {0:1} to {1:1} added Attack Lightning Damage
+=NearbyAlliesAddedLightningDamage3
+allies_in_presence_attack_minimum_added_lightning_damage,allies_in_presence_attack_maximum_added_lightning_damage	0	1	3	Allies in your Presence deal {0:1} to {1:1} added Attack Lightning Damage
+=NearbyAlliesAddedLightningDamage4
+allies_in_presence_attack_minimum_added_lightning_damage,allies_in_presence_attack_maximum_added_lightning_damage	0	1	2	Allies in your Presence deal {0:1} to {1:1} added Attack Lightning Damage
+=NearbyAlliesAddedLightningDamage5
+allies_in_presence_attack_minimum_added_lightning_damage,allies_in_presence_attack_maximum_added_lightning_damage	0	1	2	Allies in your Presence deal {0:1} to {1:1} added Attack Lightning Damage
+=NearbyAlliesAddedLightningDamage6
+allies_in_presence_attack_minimum_added_lightning_damage,allies_in_presence_attack_maximum_added_lightning_damage	0	1	4	Allies in your Presence deal {0:1} to {1:1} added Attack Lightning Damage
+=NearbyAlliesAddedLightningDamage7
+allies_in_presence_attack_minimum_added_lightning_damage,allies_in_presence_attack_maximum_added_lightning_damage	0	1	3.5	Allies in your Presence deal {0:1} to {1:1} added Attack Lightning Damage
+=NearbyAlliesAddedLightningDamage8
+allies_in_presence_attack_minimum_added_lightning_damage,allies_in_presence_attack_maximum_added_lightning_damage	0	1	6.5	Allies in your Presence deal {0:1} to {1:1} added Attack Lightning Damage
+=NearbyAlliesAddedLightningDamage9
+allies_in_presence_attack_minimum_added_lightning_damage,allies_in_presence_attack_maximum_added_lightning_damage	0	1	7	Allies in your Presence deal {0:1} to {1:1} added Attack Lightning Damage
+=UniqueNearbyAlliesAddedChaosDamage1
+allies_in_presence_attack_minimum_added_chaos_damage,allies_in_presence_attack_maximum_added_chaos_damage	0	1	8	Allies in your Presence deal {0:1} to {1:1} added Attack Chaos Damage
+=LocalIncreasedPhysicalDamagePercentAndAccuracyRating1
+local_physical_damage_+%	0	-1	4	{0:1}% increased Physical Damage
+local_accuracy_rating	1	-1	4	+{1:1} to Accuracy Rating
+=LocalIncreasedPhysicalDamagePercentAndAccuracyRating2
+local_physical_damage_+%	0	-1	4	{0:1}% increased Physical Damage
+local_accuracy_rating	1	-1	25	+{1:1} to Accuracy Rating
+=LocalIncreasedPhysicalDamagePercentAndAccuracyRating3
+local_physical_damage_+%	0	-1	9	{0:1}% increased Physical Damage
+local_accuracy_rating	1	-1	25	+{1:1} to Accuracy Rating
+=LocalIncreasedPhysicalDamagePercentAndAccuracyRating4
+local_physical_damage_+%	0	-1	9	{0:1}% increased Physical Damage
+local_accuracy_rating	1	-1	24	+{1:1} to Accuracy Rating
+=LocalIncreasedPhysicalDamagePercentAndAccuracyRating5
+local_physical_damage_+%	0	-1	9	{0:1}% increased Physical Damage
+local_accuracy_rating	1	-1	25	+{1:1} to Accuracy Rating
+=LocalIncreasedPhysicalDamagePercentAndAccuracyRating6
+local_physical_damage_+%	0	-1	9	{0:1}% increased Physical Damage
+local_accuracy_rating	1	-1	25	+{1:1} to Accuracy Rating
+=LocalIncreasedPhysicalDamagePercentAndAccuracyRating7
+local_physical_damage_+%	0	-1	9	{0:1}% increased Physical Damage
+local_accuracy_rating	1	-1	24	+{1:1} to Accuracy Rating
+=LocalIncreasedPhysicalDamagePercentAndAccuracyRating8
+local_physical_damage_+%	0	-1	4	{0:1}% increased Physical Damage
+local_accuracy_rating	1	-1	25	+{1:1} to Accuracy Rating
+=SpellDamageAndManaOnWeapon1
+spell_damage_+%	0	-1	4	{0:1}% increased Spell Damage
+base_maximum_mana	1	-1	3	+{1:1} to maximum Mana
+=SpellDamageAndManaOnWeapon2
+spell_damage_+%	0	-1	4	{0:1}% increased Spell Damage
+base_maximum_mana	1	-1	3	+{1:1} to maximum Mana
+=SpellDamageAndManaOnWeapon3
+spell_damage_+%	0	-1	4	{0:1}% increased Spell Damage
+base_maximum_mana	1	-1	3	+{1:1} to maximum Mana
+=SpellDamageAndManaOnWeapon4
+spell_damage_+%	0	-1	4	{0:1}% increased Spell Damage
+base_maximum_mana	1	-1	4	+{1:1} to maximum Mana
+=SpellDamageAndManaOnWeapon5
+spell_damage_+%	0	-1	4	{0:1}% increased Spell Damage
+base_maximum_mana	1	-1	3	+{1:1} to maximum Mana
+=SpellDamageAndManaOnWeapon6
+spell_damage_+%	0	-1	4	{0:1}% increased Spell Damage
+base_maximum_mana	1	-1	3	+{1:1} to maximum Mana
+=SpellDamageAndManaOnWeapon7
+spell_damage_+%	0	-1	4	{0:1}% increased Spell Damage
+base_maximum_mana	1	-1	3	+{1:1} to maximum Mana
+=SpellDamageAndManaOnTwoHandWeapon1
+spell_damage_+%	0	-1	8	{0:1}% increased Spell Damage
+base_maximum_mana	1	-1	6	+{1:1} to maximum Mana
+=SpellDamageAndManaOnTwoHandWeapon2
+spell_damage_+%	0	-1	9	{0:1}% increased Spell Damage
+base_maximum_mana	1	-1	7	+{1:1} to maximum Mana
+=SpellDamageAndManaOnTwoHandWeapon3
+spell_damage_+%	0	-1	9	{0:1}% increased Spell Damage
+base_maximum_mana	1	-1	7	+{1:1} to maximum Mana
+=SpellDamageAndManaOnTwoHandWeapon4
+spell_damage_+%	0	-1	9	{0:1}% increased Spell Damage
+base_maximum_mana	1	-1	9	+{1:1} to maximum Mana
+=SpellDamageAndManaOnTwoHandWeapon5
+spell_damage_+%	0	-1	9	{0:1}% increased Spell Damage
+base_maximum_mana	1	-1	7	+{1:1} to maximum Mana
+=SpellDamageAndManaOnTwoHandWeapon6
+spell_damage_+%	0	-1	9	{0:1}% increased Spell Damage
+base_maximum_mana	1	-1	7	+{1:1} to maximum Mana
+=SpellDamageAndManaOnTwoHandWeapon7
+spell_damage_+%	0	-1	9	{0:1}% increased Spell Damage
+base_maximum_mana	1	-1	7	+{1:1} to maximum Mana
+=MoreSpellDamageAndManaOnWeapon1
+wand_mod_all_spell_damage_+%_final	0	-1	1	{0:1}% more Spell Damage
+base_maximum_mana	1	-1	3	+{1:1} to maximum Mana
+=MoreSpellDamageAndManaOnWeapon2
+wand_mod_all_spell_damage_+%_final	0	-1	1	{0:1}% more Spell Damage
+base_maximum_mana	1	-1	3	+{1:1} to maximum Mana
+=MoreSpellDamageAndManaOnWeapon3
+wand_mod_all_spell_damage_+%_final	0	-1	2	{0:1}% more Spell Damage
+base_maximum_mana	1	-1	3	+{1:1} to maximum Mana
+=MoreSpellDamageAndManaOnWeapon4
+wand_mod_all_spell_damage_+%_final	0	-1	2	{0:1}% more Spell Damage
+base_maximum_mana	1	-1	4	+{1:1} to maximum Mana
+=MoreSpellDamageAndManaOnWeapon5
+wand_mod_all_spell_damage_+%_final	0	-1	2	{0:1}% more Spell Damage
+base_maximum_mana	1	-1	3	+{1:1} to maximum Mana
+=MoreSpellDamageAndManaOnWeapon6
+wand_mod_all_spell_damage_+%_final	0	-1	2	{0:1}% more Spell Damage
+base_maximum_mana	1	-1	3	+{1:1} to maximum Mana
+=MoreSpellDamageAndManaOnWeapon7
+wand_mod_all_spell_damage_+%_final	0	-1	3	{0:1}% more Spell Damage
+base_maximum_mana	1	-1	3	+{1:1} to maximum Mana
+=MoreSpellDamageAndManaOnTwoHandWeapon1
+staff_mod_all_spell_damage_+%_final	0	-1	3	{0:1}% more Spell Damage
+base_maximum_mana	1	-1	6	+{1:1} to maximum Mana
+=MoreSpellDamageAndManaOnTwoHandWeapon2
+staff_mod_all_spell_damage_+%_final	0	-1	3	{0:1}% more Spell Damage
+base_maximum_mana	1	-1	7	+{1:1} to maximum Mana
+=MoreSpellDamageAndManaOnTwoHandWeapon3
+staff_mod_all_spell_damage_+%_final	0	-1	2	{0:1}% more Spell Damage
+base_maximum_mana	1	-1	7	+{1:1} to maximum Mana
+=MoreSpellDamageAndManaOnTwoHandWeapon4
+staff_mod_all_spell_damage_+%_final	0	-1	3	{0:1}% more Spell Damage
+base_maximum_mana	1	-1	9	+{1:1} to maximum Mana
+=MoreSpellDamageAndManaOnTwoHandWeapon5
+staff_mod_all_spell_damage_+%_final	0	-1	4	{0:1}% more Spell Damage
+base_maximum_mana	1	-1	7	+{1:1} to maximum Mana
+=MoreSpellDamageAndManaOnTwoHandWeapon6
+staff_mod_all_spell_damage_+%_final	0	-1	3	{0:1}% more Spell Damage
+base_maximum_mana	1	-1	7	+{1:1} to maximum Mana
+=MoreSpellDamageAndManaOnTwoHandWeapon7
+staff_mod_all_spell_damage_+%_final	0	-1	5	{0:1}% more Spell Damage
+base_maximum_mana	1	-1	7	+{1:1} to maximum Mana
+=LightRadiusAndAccuracy1
+light_radius_+%	0	-1	-1	{0:1}% increased Light Radius
+accuracy_rating	1	-1	10	+{1:1} to Accuracy Rating
+=LightRadiusAndAccuracy2
+light_radius_+%	0	-1	-1	{0:1}% increased Light Radius
+accuracy_rating	1	-1	19	+{1:1} to Accuracy Rating
+=LightRadiusAndAccuracy3
+light_radius_+%	0	-1	-1	{0:1}% increased Light Radius
+accuracy_rating	1	-1	19	+{1:1} to Accuracy Rating
+=LocalLightRadiusAndAccuracy1
+light_radius_+%	0	-1	-1	{0:1}% increased Light Radius
+local_accuracy_rating	1	-1	10	+{1:1} to Accuracy Rating
+=LocalLightRadiusAndAccuracy2
+light_radius_+%	0	-1	-1	{0:1}% increased Light Radius
+local_accuracy_rating	1	-1	19	+{1:1} to Accuracy Rating
+=LocalLightRadiusAndAccuracy3
+light_radius_+%	0	-1	-1	{0:1}% increased Light Radius
+local_accuracy_rating	1	-1	19	+{1:1} to Accuracy Rating
+=LightRadiusAndManaRegeneration1
+light_radius_+%	0	-1	-1	{0:1}% increased Light Radius
+mana_regeneration_rate_+%	1	-1	4	{1:1}% increased Mana Regeneration Rate
+=LightRadiusAndManaRegeneration2
+light_radius_+%	0	-1	-1	{0:1}% increased Light Radius
+mana_regeneration_rate_+%	1	-1	4	{1:1}% increased Mana Regeneration Rate
+=LightRadiusAndManaRegeneration3
+light_radius_+%	0	-1	-1	{0:1}% increased Light Radius
+mana_regeneration_rate_+%	1	-1	4	{1:1}% increased Mana Regeneration Rate
+=LocalIncreasedSpiritAndMana1
+local_spirit_+%	0	-1	4	{0:1}% increased Spirit
+base_maximum_mana	1	-1	3	+{1:1} to maximum Mana
+=LocalIncreasedSpiritAndMana2
+local_spirit_+%	0	-1	3	{0:1}% increased Spirit
+base_maximum_mana	1	-1	3	+{1:1} to maximum Mana
+=LocalIncreasedSpiritAndMana3
+local_spirit_+%	0	-1	3	{0:1}% increased Spirit
+base_maximum_mana	1	-1	3	+{1:1} to maximum Mana
+=LocalIncreasedSpiritAndMana4
+local_spirit_+%	0	-1	3	{0:1}% increased Spirit
+base_maximum_mana	1	-1	4	+{1:1} to maximum Mana
+=LocalIncreasedSpiritAndMana5
+local_spirit_+%	0	-1	3	{0:1}% increased Spirit
+base_maximum_mana	1	-1	3	+{1:1} to maximum Mana
+=LocalIncreasedSpiritAndMana6
+local_spirit_+%	0	-1	3	{0:1}% increased Spirit
+base_maximum_mana	1	-1	3	+{1:1} to maximum Mana
+=LocalIncreasedSpiritAndMana7
+local_spirit_+%	0	-1	3	{0:1}% increased Spirit
+base_maximum_mana	1	-1	3	+{1:1} to maximum Mana
+=FlaskExtraLifeCostsMana1
+local_flask_life_to_recover_+%	0	-1	7	{0:1}% increased Life Recovered
+local_flask_removes_%_of_life_recovery_from_mana_on_use	1	-1	-1	Removes {1:1}% of Life Recovered from Mana when used
+=FlaskExtraLifeCostsMana2
+local_flask_life_to_recover_+%	0	-1	7	{0:1}% increased Life Recovered
+local_flask_removes_%_of_life_recovery_from_mana_on_use	1	-1	-1	Removes {1:1}% of Life Recovered from Mana when used
+=FlaskExtraLifeCostsMana3
+local_flask_life_to_recover_+%	0	-1	7	{0:1}% increased Life Recovered
+local_flask_removes_%_of_life_recovery_from_mana_on_use	1	-1	-1	Removes {1:1}% of Life Recovered from Mana when used
+=FlaskExtraLifeCostsMana4
+local_flask_life_to_recover_+%	0	-1	7	{0:1}% increased Life Recovered
+local_flask_removes_%_of_life_recovery_from_mana_on_use	1	-1	-1	Removes {1:1}% of Life Recovered from Mana when used
+=FlaskExtraLifeCostsMana5_
+local_flask_life_to_recover_+%	0	-1	7	{0:1}% increased Life Recovered
+local_flask_removes_%_of_life_recovery_from_mana_on_use	1	-1	-1	Removes {1:1}% of Life Recovered from Mana when used
+=FlaskExtraManaCostsLife1
+local_flask_mana_to_recover_+%	0	-1	7	{0:1}% increased Mana Recovered
+local_flask_removes_%_of_mana_recovery_from_life_on_use	1	-1	-1	Removes {1:1}% of Mana Recovered from Life when used
+=FlaskExtraManaCostsLife2
+local_flask_mana_to_recover_+%	0	-1	7	{0:1}% increased Mana Recovered
+local_flask_removes_%_of_mana_recovery_from_life_on_use	1	-1	-1	Removes {1:1}% of Mana Recovered from Life when used
+=FlaskExtraManaCostsLife3_
+local_flask_mana_to_recover_+%	0	-1	7	{0:1}% increased Mana Recovered
+local_flask_removes_%_of_mana_recovery_from_life_on_use	1	-1	-1	Removes {1:1}% of Mana Recovered from Life when used
+=FlaskExtraManaCostsLife4
+local_flask_mana_to_recover_+%	0	-1	7	{0:1}% increased Mana Recovered
+local_flask_removes_%_of_mana_recovery_from_life_on_use	1	-1	-1	Removes {1:1}% of Mana Recovered from Life when used
+=FlaskExtraManaCostsLife5_
+local_flask_mana_to_recover_+%	0	-1	7	{0:1}% increased Mana Recovered
+local_flask_removes_%_of_mana_recovery_from_life_on_use	1	-1	-1	Removes {1:1}% of Mana Recovered from Life when used
+=FlaskFullInstantRecovery1
+local_flask_recovers_instantly	0	-1	-1	Instant Recovery
+local_flask_amount_to_recover_+%	1	-1	-1	{1:-1}% reduced Amount Recovered
+=QuiverImplicitPhysicalDamage1
+attack_minimum_added_physical_damage,attack_maximum_added_physical_damage	0	1	-1	Adds {0:1} to {1:1} Physical Damage to Attacks
+=QuiverImplicitFireDamage1
+attack_minimum_added_fire_damage,attack_maximum_added_fire_damage	0	1	-1	Adds {0:1} to {1:1} Fire damage to Attacks
+=AmuletImplicitPrefixSuffixAllowed1
+local_maximum_prefixes_allowed_+	0	-1	-1	+{0:1} Prefix Modifier allowed
+local_maximum_suffixes_allowed_+	1	-1	-1	-{1:-1} Suffix Modifier allowed
+=AmuletImplicitPrefixSuffixAllowed2
+local_maximum_prefixes_allowed_+	0	-1	-1	-{0:-1} Prefix Modifier allowed
+local_maximum_suffixes_allowed_+	1	-1	-1	+{1:1} Suffix Modifier allowed
+=AmuletImplicitPrefixSuffixAllowed3
+local_maximum_prefixes_allowed_+	0	-1	-1	+{0:1} Prefix Modifiers allowed
+local_maximum_suffixes_allowed_+	1	-1	-1	-{1:-1} Suffix Modifiers allowed
+=AmuletImplicitPrefixSuffixAllowed4
+local_maximum_prefixes_allowed_+	0	-1	-1	-{0:-1} Prefix Modifiers allowed
+local_maximum_suffixes_allowed_+	1	-1	-1	+{1:1} Suffix Modifiers allowed
+=AmuletImplicitPrefixSuffixAllowed9
+local_maximum_prefixes_allowed_+	0	-1	-1	-{0:-1} Prefix Modifier allowed
+local_maximum_suffixes_allowed_+	1	-1	-1	-{1:-1} Suffix Modifier allowed
+=RingImplicitPhysicalDamage1
+attack_minimum_added_physical_damage,attack_maximum_added_physical_damage	0	1	-1	Adds {0:1} to {1:1} Physical Damage to Attacks
+=RingImplicitPrefixSuffixAllowed1
+local_maximum_prefixes_allowed_+	0	-1	-1	+{0:1} Prefix Modifier allowed
+local_maximum_suffixes_allowed_+	1	-1	-1	-{1:-1} Suffix Modifier allowed
+=RingImplicitPrefixSuffixAllowed2
+local_maximum_prefixes_allowed_+	0	-1	-1	-{0:-1} Prefix Modifier allowed
+local_maximum_suffixes_allowed_+	1	-1	-1	+{1:1} Suffix Modifier allowed
+=RingImplicitPrefixSuffixAllowed3
+local_maximum_prefixes_allowed_+	0	-1	-1	+{0:1} Prefix Modifiers allowed
+local_maximum_suffixes_allowed_+	1	-1	-1	-{1:-1} Suffix Modifiers allowed
+=RingImplicitPrefixSuffixAllowed4
+local_maximum_prefixes_allowed_+	0	-1	-1	-{0:-1} Prefix Modifiers allowed
+local_maximum_suffixes_allowed_+	1	-1	-1	+{1:1} Suffix Modifiers allowed
+=RingImplicitPhysicalDamage2
+attack_minimum_added_physical_damage,attack_maximum_added_physical_damage	0	1	3.5	Adds {0:1} to {1:1} Physical Damage to Attacks
+=BeltImplicitLightningDamage1
+attack_minimum_added_lightning_damage,attack_maximum_added_lightning_damage	0	1	5	Adds {0:1} to {1:1} Lightning damage to Attacks
+=SwordImplicitFireDamageAndIgniteSpeed1
+faster_burn_%	1	-1	10	Ignites you inflict deal Damage {1:1}% faster
+=SwordImplicitFireDamageAndIgniteSpeed2
+faster_burn_%	1	-1	10	Ignites you inflict deal Damage {1:1}% faster
+=SwordImplicitChaosDamagePerRage1
+local_minimum_added_chaos_attack_damage_+_per_rage,local_maximum_added_chaos_attack_damage_+_per_rage	0	1	-1	Gains {0:1} to {1:1} Added Chaos damage per Rage
+=TalismanImplicitFireDamageAndFlammability1
+ignite_chance_+%	1	-1	30	{1:1}% increased Flammability Magnitude
+=TalismanImplicitLightningDamageAndShockMagnitude1
+shock_effect_+%	1	-1	10	{1:1}% increased Magnitude of Shock you inflict
+=DaggerImplicitCorruptedBloodFromStealth1
+	-1	-1	-1	Ambushing Hits with this Weapon inflict Corrupted Blood on
+local_ambushing_strikes_inflict_corrupted_blood_%_damage_dealt	0	-1	16	Hit equal to {0:1}% of Damage dealt
+=DaggerImplicitLightningDamageAndElectricImpales1
+local_impales_are_electrified	1	-1	-1	Impales inflicted with this Weapon are Electrified
+=TrapImplicitFireDamageAndSpread1
+ignite_proliferation_radius_15	1	-1	-1	Ignites you inflict spread to other Enemies that\nstay within 1.5 metres for {1:0.5} seconds
+=TrapImplicitRearmAfterTime1
+trap_rearm_surpassing_%_chance	0	-1	-1	Traps have {0:1}% Surpassing Chance to Rearm
+trap_implicit_trap_rearm_time_override_ms	1	-1	-1	Trap Rearm time is {1:0.001} seconds
+=BowImplicitMaximumQualityReducedRange1
+projectile_attack_range_+%	0	-1	-1	{0:-1}% reduced Projectile Range
+local_maximum_quality_+	1	-1	-1	+{1:1}% to Maximum Quality
+=CrossbowImplicitFireDamageAndIgniteDuration1
+local_blackfire_implicit_ignite_duration_+%_final	1	-1	-1	{1:1}% more Ignite duration
+=JewelRadiusMediumSize
+local_jewel_display_radius_change	1	-1	-1	Upgrades Radius to Medium
+=JewelRadiusLargeSize
+local_jewel_display_radius_change	1	-1	-1	Upgrades Radius to Large
+local_jewel_small_passive_in_radius_effect_+%	2	-1	-1	{2:-1}% reduced Effect of Small Passive Skills in Radius
+=UniqueJewelRadiusGrantStatsFromNonNotables
+	-1	-1	-1	Grants all bonuses of Unallocated Small Passive Skills in Radius
+=CraftedJewelRadiusExtraLargeSize
+local_jewel_display_radius_change	1	-1	-1	Upgrades Radius to Very Large
+=CorruptionLocalAddedFireDamage1
+local_minimum_added_fire_damage,local_maximum_added_fire_damage	0	1	6	Adds {0:1} to {1:1} Fire Damage
+=CorruptionLocalAddedFireDamageTwoHand1
+local_minimum_added_fire_damage,local_maximum_added_fire_damage	0	1	8.5	Adds {0:1} to {1:1} Fire Damage
+=CorruptionLocalAddedColdDamage1
+local_minimum_added_cold_damage,local_maximum_added_cold_damage	0	1	5	Adds {0:1} to {1:1} Cold Damage
+=CorruptionLocalAddedColdDamageTwoHand1
+local_minimum_added_cold_damage,local_maximum_added_cold_damage	0	1	7	Adds {0:1} to {1:1} Cold Damage
+=CorruptionLocalAddedLightningDamage1
+local_minimum_added_lightning_damage,local_maximum_added_lightning_damage	0	1	7.5	Adds {0:1} to {1:1} Lightning Damage
+=CorruptionLocalAddedLightningDamageTwoHand1
+local_minimum_added_lightning_damage,local_maximum_added_lightning_damage	0	1	11	Adds {0:1} to {1:1} Lightning Damage
+=CorruptionLocalAddedChaosDamage1
+local_minimum_added_chaos_damage,local_maximum_added_chaos_damage	0	1	5	Adds {0:1} to {1:1} Chaos damage
+=CorruptionLocalAddedChaosDamageTwoHand1
+local_minimum_added_chaos_damage,local_maximum_added_chaos_damage	0	1	7	Adds {0:1} to {1:1} Chaos damage
+=UniqueLocalBaseEvasionRatingAndEnergyShield1
+local_base_evasion_rating	0	-1	40	+{0:1} to Evasion Rating
+local_energy_shield	1	-1	20	+{1:1} to maximum Energy Shield
+=UniqueLocalBaseEvasionRatingAndEnergyShield2
+local_base_evasion_rating	0	-1	5	+{0:1} to Evasion Rating
+local_energy_shield	1	-1	5	+{1:1} to maximum Energy Shield
+=UniqueLocalBaseEvasionRatingAndEnergyShield3
+local_base_evasion_rating	0	-1	30	+{0:1} to Evasion Rating
+local_energy_shield	1	-1	20	+{1:1} to maximum Energy Shield
+=UniqueLocalBaseEvasionRatingAndEnergyShield4
+local_base_evasion_rating	0	-1	10	+{0:1} to Evasion Rating
+local_energy_shield	1	-1	10	+{1:1} to maximum Energy Shield
+=UniqueAttackerTakesDamage1
+thorns_minimum_base_physical_damage,thorns_maximum_base_physical_damage	0	1	1.5	{0:1} to {1:1} Physical Thorns damage
+=UniqueAttackerTakesDamage2
+thorns_minimum_base_physical_damage,thorns_maximum_base_physical_damage	0	1	3	{0:1} to {1:1} Physical Thorns damage
+=UniqueAttackerTakesDamage3
+thorns_minimum_base_physical_damage,thorns_maximum_base_physical_damage	0	1	5	{0:1} to {1:1} Physical Thorns damage
+=UniqueAttackerTakesDamage4
+thorns_minimum_base_physical_damage,thorns_maximum_base_physical_damage	0	1	5	{0:1} to {1:1} Physical Thorns damage
+=UniqueAttackerTakesDamage5
+thorns_minimum_base_physical_damage,thorns_maximum_base_physical_damage	0	1	5	{0:1} to {1:1} Physical Thorns damage
+=UniqueAttackerTakesDamage6
+thorns_minimum_base_physical_damage,thorns_maximum_base_physical_damage	0	1	5	{0:1} to {1:1} Physical Thorns damage
+=UniqueAttackerTakesDamage7
+thorns_minimum_base_physical_damage,thorns_maximum_base_physical_damage	0	1	14	{0:1} to {1:1} Physical Thorns damage
+=UniqueAttackerTakesDamage8
+thorns_minimum_base_physical_damage,thorns_maximum_base_physical_damage	0	1	14	{0:1} to {1:1} Physical Thorns damage
+=UniqueAddedPhysicalDamage1
+attack_minimum_added_physical_damage,attack_maximum_added_physical_damage	0	1	3.5	Adds {0:1} to {1:1} Physical Damage to Attacks
+=UniqueAddedPhysicalDamage1BigRange
+attack_minimum_added_physical_damage,attack_maximum_added_physical_damage	0	1	8.5	Adds {0:1} to {1:1} Physical Damage to Attacks
+=UniqueAddedPhysicalDamage2
+attack_minimum_added_physical_damage,attack_maximum_added_physical_damage	0	1	2	Adds {0:1} to {1:1} Physical Damage to Attacks
+=UniqueAddedPhysicalDamage3
+attack_minimum_added_physical_damage,attack_maximum_added_physical_damage	0	1	1	Adds {0:1} to {1:1} Physical Damage to Attacks
+=UniqueAddedPhysicalDamage4
+attack_minimum_added_physical_damage,attack_maximum_added_physical_damage	0	1	4	Adds {0:1} to {1:1} Physical Damage to Attacks
+=UniqueAddedPhysicalDamage5
+attack_minimum_added_physical_damage,attack_maximum_added_physical_damage	0	1	5	Adds {0:1} to {1:1} Physical Damage to Attacks
+=UniqueAddedPhysicalDamage6
+attack_minimum_added_physical_damage,attack_maximum_added_physical_damage	0	1	4	Adds {0:1} to {1:1} Physical Damage to Attacks
+=UniqueAddedPhysicalDamage7
+attack_minimum_added_physical_damage,attack_maximum_added_physical_damage	0	1	3	Adds {0:1} to {1:1} Physical Damage to Attacks
+=UniqueAddedPhysicalDamage8
+attack_minimum_added_physical_damage,attack_maximum_added_physical_damage	0	1	3	Adds {0:1} to {1:1} Physical Damage to Attacks
+=UniqueAddedPhysicalDamage9
+attack_minimum_added_physical_damage,attack_maximum_added_physical_damage	0	1	8	Adds {0:1} to {1:1} Physical Damage to Attacks
+=UniqueAddedPhysicalDamage10
+attack_minimum_added_physical_damage,attack_maximum_added_physical_damage	0	1	3	Adds {0:1} to {1:1} Physical Damage to Attacks
+=UniqueAddedPhysicalDamage11
+attack_minimum_added_physical_damage,attack_maximum_added_physical_damage	0	1	5	Adds {0:1} to {1:1} Physical Damage to Attacks
+=UniqueAddedPhysicalDamage12
+attack_minimum_added_physical_damage,attack_maximum_added_physical_damage	0	1	-1	Adds {0:1} to {1:1} Physical Damage to Attacks
+=UniqueAddedPhysicalDamage13
+attack_minimum_added_physical_damage,attack_maximum_added_physical_damage	0	1	5	Adds {0:1} to {1:1} Physical Damage to Attacks
+=UniqueAddedFireDamage1
+attack_minimum_added_fire_damage,attack_maximum_added_fire_damage	0	1	2.5	Adds {0:1} to {1:1} Fire damage to Attacks
+=UniqueAddedFireDamage2
+attack_minimum_added_fire_damage,attack_maximum_added_fire_damage	0	1	3.5	Adds {0:1} to {1:1} Fire damage to Attacks
+=UniqueAddedColdDamage1
+attack_minimum_added_cold_damage,attack_maximum_added_cold_damage	0	1	2	Adds {0:1} to {1:1} Cold damage to Attacks
+=UniqueAddedColdDamage2
+attack_minimum_added_cold_damage,attack_maximum_added_cold_damage	0	1	2	Adds {0:1} to {1:1} Cold damage to Attacks
+=UniqueAddedColdDamage3
+attack_minimum_added_cold_damage,attack_maximum_added_cold_damage	0	1	8.5	Adds {0:1} to {1:1} Cold damage to Attacks
+=UniqueAddedColdDamage4
+attack_minimum_added_cold_damage,attack_maximum_added_cold_damage	0	1	5.5	Adds {0:1} to {1:1} Cold damage to Attacks
+=UniqueAddedLightningDamage1
+attack_minimum_added_lightning_damage,attack_maximum_added_lightning_damage	0	1	10	Adds {0:1} to {1:1} Lightning damage to Attacks
+=UniqueAddedLightningDamage2
+attack_minimum_added_lightning_damage,attack_maximum_added_lightning_damage	0	1	20	Adds {0:1} to {1:1} Lightning damage to Attacks
+=UniqueAddedLightningDamage3
+attack_minimum_added_lightning_damage,attack_maximum_added_lightning_damage	0	1	10	Adds {0:1} to {1:1} Lightning damage to Attacks
+=UniqueAddedLightningDamage4
+attack_minimum_added_lightning_damage,attack_maximum_added_lightning_damage	0	1	2	Adds {0:1} to {1:1} Lightning damage to Attacks
+=UniqueAddedChaosDamage1
+attack_minimum_added_chaos_damage,attack_maximum_added_chaos_damage	0	1	2	Adds {0:1} to {1:1} Chaos Damage to Attacks
+=UniqueAddedChaosDamage2UNUSED
+attack_minimum_added_chaos_damage,attack_maximum_added_chaos_damage	0	1	8	Adds {0:1} to {1:1} Chaos Damage to Attacks
+=UniqueAddedChaosDamage3
+attack_minimum_added_chaos_damage,attack_maximum_added_chaos_damage	0	1	2.5	Adds {0:1} to {1:1} Chaos Damage to Attacks
+=UniqueAddedChaosDamage4
+attack_minimum_added_chaos_damage,attack_maximum_added_chaos_damage	0	1	10.5	Adds {0:1} to {1:1} Chaos Damage to Attacks
+=UniqueAddedChaosDamage5
+attack_minimum_added_chaos_damage,attack_maximum_added_chaos_damage	0	1	5	Adds {0:1} to {1:1} Chaos Damage to Attacks
+=UniqueLocalAddedPhysicalDamage1
+local_minimum_added_physical_damage,local_maximum_added_physical_damage	0	1	2.5	Adds {0:1} to {1:1} Physical Damage
+=UniqueLocalAddedPhysicalDamage2
+local_minimum_added_physical_damage,local_maximum_added_physical_damage	0	1	3	Adds {0:1} to {1:1} Physical Damage
+=UniqueLocalAddedPhysicalDamage3
+local_minimum_added_physical_damage,local_maximum_added_physical_damage	0	1	1.5	Adds {0:1} to {1:1} Physical Damage
+=UniqueLocalAddedPhysicalDamage4
+local_minimum_added_physical_damage,local_maximum_added_physical_damage	0	1	4	Adds {0:1} to {1:1} Physical Damage
+=UniqueLocalAddedPhysicalDamage5
+local_minimum_added_physical_damage,local_maximum_added_physical_damage	0	1	4	Adds {0:1} to {1:1} Physical Damage
+=UniqueLocalAddedPhysicalDamage6
+local_minimum_added_physical_damage,local_maximum_added_physical_damage	0	1	2	Adds {0:1} to {1:1} Physical Damage
+=UniqueLocalAddedPhysicalDamage7
+local_minimum_added_physical_damage,local_maximum_added_physical_damage	0	1	2	Adds {0:1} to {1:1} Physical Damage
+=UniqueLocalAddedPhysicalDamage8
+local_minimum_added_physical_damage,local_maximum_added_physical_damage	0	1	3	Adds {0:1} to {1:1} Physical Damage
+=UniqueLocalAddedPhysicalDamage9
+local_minimum_added_physical_damage,local_maximum_added_physical_damage	0	1	4	Adds {0:1} to {1:1} Physical Damage
+=UniqueLocalAddedPhysicalDamage10
+local_minimum_added_physical_damage,local_maximum_added_physical_damage	0	1	2.5	Adds {0:1} to {1:1} Physical Damage
+=UniqueLocalAddedPhysicalDamage11
+local_minimum_added_physical_damage,local_maximum_added_physical_damage	0	1	4	Adds {0:1} to {1:1} Physical Damage
+=UniqueLocalAddedPhysicalDamage12
+local_minimum_added_physical_damage,local_maximum_added_physical_damage	0	1	7.5	Adds {0:1} to {1:1} Physical Damage
+=UniqueLocalAddedPhysicalDamage13
+local_minimum_added_physical_damage,local_maximum_added_physical_damage	0	1	6	Adds {0:1} to {1:1} Physical Damage
+=UniqueLocalAddedPhysicalDamage14
+local_minimum_added_physical_damage,local_maximum_added_physical_damage	0	1	7.5	Adds {0:1} to {1:1} Physical Damage
+=UniqueLocalAddedPhysicalDamage15
+local_minimum_added_physical_damage,local_maximum_added_physical_damage	0	1	10	Adds {0:1} to {1:1} Physical Damage
+=UniqueLocalAddedPhysicalDamage16
+local_minimum_added_physical_damage,local_maximum_added_physical_damage	0	1	5	Adds {0:1} to {1:1} Physical Damage
+=UniqueLocalAddedPhysicalDamage17
+local_minimum_added_physical_damage,local_maximum_added_physical_damage	0	1	9.5	Adds {0:1} to {1:1} Physical Damage
+=UniqueLocalAddedPhysicalDamage18
+local_minimum_added_physical_damage,local_maximum_added_physical_damage	0	1	5.5	Adds {0:1} to {1:1} Physical Damage
+=UniqueLocalAddedPhysicalDamage19
+local_minimum_added_physical_damage,local_maximum_added_physical_damage	0	1	5	Adds {0:1} to {1:1} Physical Damage
+=UniqueLocalAddedPhysicalDamage20
+local_minimum_added_physical_damage,local_maximum_added_physical_damage	0	1	8.5	Adds {0:1} to {1:1} Physical Damage
+=UniqueLocalAddedPhysicalDamage21
+local_minimum_added_physical_damage,local_maximum_added_physical_damage	0	1	5	Adds {0:1} to {1:1} Physical Damage
+=UniqueLocalAddedPhysicalDamage22
+local_minimum_added_physical_damage,local_maximum_added_physical_damage	0	1	5	Adds {0:1} to {1:1} Physical Damage
+=UniqueLocalAddedPhysicalDamage23
+local_minimum_added_physical_damage,local_maximum_added_physical_damage	0	1	11.5	Adds {0:1} to {1:1} Physical Damage
+=UniqueLocalAddedPhysicalDamage24
+local_minimum_added_physical_damage,local_maximum_added_physical_damage	0	1	9.5	Adds {0:1} to {1:1} Physical Damage
+=UniqueLocalAddedPhysicalDamage25
+local_minimum_added_physical_damage,local_maximum_added_physical_damage	0	1	13.5	Adds {0:1} to {1:1} Physical Damage
+=UniqueLocalAddedPhysicalDamage26
+local_minimum_added_physical_damage,local_maximum_added_physical_damage	0	1	19	Adds {0:1} to {1:1} Physical Damage
+=UniqueLocalAddedPhysicalDamage27
+local_minimum_added_physical_damage,local_maximum_added_physical_damage	0	1	4	Adds {0:1} to {1:1} Physical Damage
+=UniqueLocalAddedPhysicalDamage28
+local_minimum_added_physical_damage,local_maximum_added_physical_damage	0	1	3	Adds {0:1} to {1:1} Physical Damage
+=UniqueLocalAddedPhysicalDamage29
+local_minimum_added_physical_damage,local_maximum_added_physical_damage	0	1	2	Adds {0:1} to {1:1} Physical Damage
+=UniqueLocalAddedPhysicalDamage30
+local_minimum_added_physical_damage,local_maximum_added_physical_damage	0	1	7	Adds {0:1} to {1:1} Physical Damage
+=UniqueLocalAddedPhysicalDamage31
+local_minimum_added_physical_damage,local_maximum_added_physical_damage	0	1	50	Adds {0:1} to {1:1} Physical Damage
+=UniqueLocalAddedPhysicalDamage32
+local_minimum_added_physical_damage,local_maximum_added_physical_damage	0	1	5.5	Adds {0:1} to {1:1} Physical Damage
+=UniqueLocalAddedPhysicalDamage33
+local_minimum_added_physical_damage,local_maximum_added_physical_damage	0	1	4	Adds {0:1} to {1:1} Physical Damage
+=UniqueLocalAddedPhysicalDamage34
+local_minimum_added_physical_damage,local_maximum_added_physical_damage	0	1	15	Adds {0:1} to {1:1} Physical Damage
+=UniqueLocalAddedPhysicalDamage35
+local_minimum_added_physical_damage,local_maximum_added_physical_damage	0	1	5	Adds {0:1} to {1:1} Physical Damage
+=UniqueLocalAddedFireDamage1
+local_minimum_added_fire_damage,local_maximum_added_fire_damage	0	1	7	Adds {0:1} to {1:1} Fire Damage
+=UniqueLocalAddedFireDamage2
+local_minimum_added_fire_damage,local_maximum_added_fire_damage	0	1	2	Adds {0:1} to {1:1} Fire Damage
+=UniqueLocalAddedFireDamage3
+local_minimum_added_fire_damage,local_maximum_added_fire_damage	0	1	8.5	Adds {0:1} to {1:1} Fire Damage
+=UniqueLocalAddedFireDamage4
+local_minimum_added_fire_damage,local_maximum_added_fire_damage	0	1	6	Adds {0:1} to {1:1} Fire Damage
+=UniqueLocalAddedFireDamage5
+local_minimum_added_fire_damage,local_maximum_added_fire_damage	0	1	44.5	Adds {0:1} to {1:1} Fire Damage
+=UniqueLocalAddedFireDamage6
+local_minimum_added_fire_damage,local_maximum_added_fire_damage	0	1	41.5	Adds {0:1} to {1:1} Fire Damage
+=UniqueLocalAddedFireDamage7
+local_minimum_added_fire_damage,local_maximum_added_fire_damage	0	1	76	Adds {0:1} to {1:1} Fire Damage
+=UniqueLocalAddedFireDamage8
+local_minimum_added_fire_damage,local_maximum_added_fire_damage	0	1	22	Adds {0:1} to {1:1} Fire Damage
+=UniqueLocalAddedFireDamage9
+local_minimum_added_fire_damage,local_maximum_added_fire_damage	0	1	16.5	Adds {0:1} to {1:1} Fire Damage
+=UniqueLocalAddedFireDamage10
+local_minimum_added_fire_damage,local_maximum_added_fire_damage	0	1	56	Adds {0:1} to {1:1} Fire Damage
+=UniqueLocalAddedFireDamage11
+local_minimum_added_fire_damage,local_maximum_added_fire_damage	0	1	38	Adds {0:1} to {1:1} Fire Damage
+=UniqueLocalAddedFireDamage12
+local_minimum_added_fire_damage,local_maximum_added_fire_damage	0	1	55.5	Adds {0:1} to {1:1} Fire Damage
+=UniqueLocalAddedColdDamage1
+local_minimum_added_cold_damage,local_maximum_added_cold_damage	0	1	2.5	Adds {0:1} to {1:1} Cold Damage
+=UniqueLocalAddedColdDamage2
+local_minimum_added_cold_damage,local_maximum_added_cold_damage	0	1	4	Adds {0:1} to {1:1} Cold Damage
+=UniqueLocalAddedColdDamage3
+local_minimum_added_cold_damage,local_maximum_added_cold_damage	0	1	3.5	Adds {0:1} to {1:1} Cold Damage
+=UniqueLocalAddedColdDamage4
+local_minimum_added_cold_damage,local_maximum_added_cold_damage	0	1	2	Adds {0:1} to {1:1} Cold Damage
+=UniqueLocalAddedColdDamage5
+local_minimum_added_cold_damage,local_maximum_added_cold_damage	0	1	4	Adds {0:1} to {1:1} Cold Damage
+=UniqueLocalAddedColdDamage6
+local_minimum_added_cold_damage,local_maximum_added_cold_damage	0	1	5	Adds {0:1} to {1:1} Cold Damage
+=UniqueLocalAddedColdDamage7
+local_minimum_added_cold_damage,local_maximum_added_cold_damage	0	1	8.5	Adds {0:1} to {1:1} Cold Damage
+=UniqueLocalAddedColdDamage8
+local_minimum_added_cold_damage,local_maximum_added_cold_damage	0	1	16.5	Adds {0:1} to {1:1} Cold Damage
+=UniqueLocalAddedColdDamage9
+local_minimum_added_cold_damage,local_maximum_added_cold_damage	0	1	50	Adds {0:1} to {1:1} Cold Damage
+=UniqueLocalAddedColdDamage10
+local_minimum_added_cold_damage,local_maximum_added_cold_damage	0	1	25	Adds {0:1} to {1:1} Cold Damage
+=UniqueLocalAddedColdDamage11
+local_minimum_added_cold_damage,local_maximum_added_cold_damage	0	1	16	Adds {0:1} to {1:1} Cold Damage
+=UniqueLocalAddedColdDamage12
+local_minimum_added_cold_damage,local_maximum_added_cold_damage	0	1	35	Adds {0:1} to {1:1} Cold Damage
+=UniqueLocalAddedColdDamage13
+local_minimum_added_cold_damage,local_maximum_added_cold_damage	0	1	7.5	Adds {0:1} to {1:1} Cold Damage
+=UniqueLocalAddedLightningDamage1
+local_minimum_added_lightning_damage,local_maximum_added_lightning_damage	0	1	20	Adds {0:1} to {1:1} Lightning Damage
+=UniqueLocalAddedLightningDamage2
+local_minimum_added_lightning_damage,local_maximum_added_lightning_damage	0	1	2.5	Adds {0:1} to {1:1} Lightning Damage
+=UniqueLocalAddedLightningDamage3
+local_minimum_added_lightning_damage,local_maximum_added_lightning_damage	0	1	2.5	Adds {0:1} to {1:1} Lightning Damage
+=UniqueLocalAddedLightningDamage4
+local_minimum_added_lightning_damage,local_maximum_added_lightning_damage	0	1	10	Adds {0:1} to {1:1} Lightning Damage
+=UniqueLocalAddedLightningDamage5
+local_minimum_added_lightning_damage,local_maximum_added_lightning_damage	0	1	5	Adds {0:1} to {1:1} Lightning Damage
+=UniqueLocalAddedLightningDamage6
+local_minimum_added_lightning_damage,local_maximum_added_lightning_damage	0	1	100	Adds {0:1} to {1:1} Lightning Damage
+=UniqueLocalAddedLightningDamage7UNUSED
+local_minimum_added_lightning_damage,local_maximum_added_lightning_damage	0	1	6.5	Adds {0:1} to {1:1} Lightning Damage
+=UniqueLocalAddedLightningDamage8
+local_minimum_added_lightning_damage,local_maximum_added_lightning_damage	0	1	7	Adds {0:1} to {1:1} Lightning Damage
+=UniqueLocalAddedLightningDamage9
+local_minimum_added_lightning_damage,local_maximum_added_lightning_damage	0	1	14	Adds {0:1} to {1:1} Lightning Damage
+=UniqueLocalAddedLightningDamage10
+local_minimum_added_lightning_damage,local_maximum_added_lightning_damage	0	1	2.5	Adds {0:1} to {1:1} Lightning Damage
+=UniqueLocalAddedLightningDamage11
+local_minimum_added_lightning_damage,local_maximum_added_lightning_damage	0	1	50	Adds {0:1} to {1:1} Lightning Damage
+=UniqueLocalAddedLightningDamage12
+local_minimum_added_lightning_damage,local_maximum_added_lightning_damage	0	1	18	Adds {0:1} to {1:1} Lightning Damage
+=UniqueLocalAddedLightningDamage13
+local_minimum_added_lightning_damage,local_maximum_added_lightning_damage	0	1	12	Adds {0:1} to {1:1} Lightning Damage
+=UniqueLocalAddedLightningDamage14
+local_minimum_added_lightning_damage,local_maximum_added_lightning_damage	0	1	96	Adds {0:1} to {1:1} Lightning Damage
+=UniqueLocalChaosDamage1
+local_minimum_added_chaos_damage,local_maximum_added_chaos_damage	0	1	11	Adds {0:1} to {1:1} Chaos damage
+=UniqueLocalChaosDamage2
+local_minimum_added_chaos_damage,local_maximum_added_chaos_damage	0	1	50	Adds {0:1} to {1:1} Chaos damage
+=UniqueLocalChaosDamage3
+local_minimum_added_chaos_damage,local_maximum_added_chaos_damage	0	1	90	Adds {0:1} to {1:1} Chaos damage
+=UniqueNearbyAlliesAddedFireDamage1
+allies_in_presence_attack_minimum_added_fire_damage,allies_in_presence_attack_maximum_added_fire_damage	0	1	7.5	Allies in your Presence deal {0:1} to {1:1} added Attack Fire Damage
+=UniqueNearbyAlliesAddedColdDamage1
+allies_in_presence_attack_minimum_added_cold_damage,allies_in_presence_attack_maximum_added_cold_damage	0	1	7.5	Allies in your Presence deal {0:1} to {1:1} added Attack Cold Damage
+=UniqueNearbyAlliesAddedLightningDamage1
+allies_in_presence_attack_minimum_added_lightning_damage,allies_in_presence_attack_maximum_added_lightning_damage	0	1	7	Allies in your Presence deal {0:1} to {1:1} added Attack Lightning Damage
+=UniqueAttackerTakesFireDamage1
+thorns_minimum_base_fire_damage,thorns_maximum_base_fire_damage	0	1	-1	{0:1} to {1:1} Fire Thorns damage
+=UniqueAttackerTakesColdDamage1
+thorns_minimum_base_cold_damage,thorns_maximum_base_cold_damage	0	1	-1	{0:1} to {1:1} Cold Thorns damage
+=UniqueLoreweaveAndvarius1
+unique_body_armour_item_rarity_only_+%	0	-1	20	{0:1}% increased Rarity of Items found
+	-1	-1	-1	Your other Modifiers to Rarity of Items found do not apply
+=UniqueLoreweaveAndvarius1CombinedWithBaseGoldRing
+unique_body_armour_item_rarity_only_+%	0	-1	29	{0:1}% increased Rarity of Items found
+	-1	-1	-1	Your other Modifiers to Rarity of Items found do not apply
+=UniqueLoreweaveAndvarius1BigRange
+unique_body_armour_item_rarity_only_+%	0	-1	200	{0:1}% increased Rarity of Items found
+	-1	-1	-1	Your other Modifiers to Rarity of Items found do not apply
+=UniqueLoreweaveAndvarius1CombinedWithBaseGoldRingBigRange
+unique_body_armour_item_rarity_only_+%	0	-1	200	{0:1}% increased Rarity of Items found
+	-1	-1	-1	Your other Modifiers to Rarity of Items found do not apply
+=UniqueLoreweaveTheTamingElementalGroundBoost1
+	-1	-1	-1	Wind Skills which can be boosted by Elemental Ground Surfaces have:
+wind_skills_count_as_empowered_by_shocked_ground_chance_%	0	-1	-1	{0:1}% chance to count as being boosted by Ignited Ground,
+wind_skills_count_as_empowered_by_chilled_ground_chance_%	1	-1	-1	{1:1}% chance to count as being boosted by Shocked Ground,
+wind_skills_count_as_empowered_by_ignited_ground_chance_%	2	-1	-1	{2:1}% chance to count as being boosted by Chilled Ground
+=UniqueRageAlsoGrantsAddedPhysicalDamage1
+minimum_physical_melee_attack_damage_+_per_rage,maximum_physical_melee_attack_damage_+_per_rage	0	1	-1	Every Rage also grants {0:1} to {1:1} Added Physical Damage to Melee Attacks
+=UniqueEnemiesKilledCountAsYours1
+deathgrip_presence	0	-1	-1	Enemies in your Presence killed by anyone count as being killed by you instead
+unique_gloves_item_rarity_only_+%	1	-1	-1	{1:1}% increased Rarity of Items found
+deathgrip_presence	0	-1	-1	Your other Modifiers to Rarity of Items found do not apply
+=UniqueOtherModifiersToRarityDoNotApply1
+unique_gloves_item_rarity_only_+%	0	-1	5	{0:1}% increased Rarity of Items found
+	-1	-1	-1	Your other Modifiers to Rarity of Items found do not apply
+=UniqueLocalAttacksHaveAddedColdDamageFromPercentMaxMana1
+local_attacks_have_added_min_cold_damage_equal_to_%_of_maximum_mana,local_attacks_have_added_max_cold_damage_equal_to_%_of_maximum_mana	0	1	2	Attacks with this Weapon have Added Cold Damage equal to {0:1}% to {1:1}% of maximum Mana
+=UniqueColdDamagePerPlayerLevel1
+local_minimum_added_cold_damage_per_player_level,local_maximum_added_cold_damage_per_player_level	0	1	2	Hits with this Weapon have {0:1} to {1:1} Added Cold Damage per Player Level
+=UniqueFragileRegrowth1
+base_maximum_fragile_regrowth	0	-1	-1	Maximum {0:1} Fragile Regrowth
+gain_x_fragile_regrowth_per_second	1	-1	-1	Gain {1:1} Fragile Regrowth each second
+=UniqueAccuracyOver100
+	-1	-1	-1	Chance to Hit with Attacks can exceed 100%
+gain_additional_crit_chance_from_%_chance_to_hit_over_100	0	-1	15	Gain additional Critical Hit Chance equal to {0:1}% of excess chance to Hit with Attacks
+=UniqueMinionLifeTiedToOwner1
+unique_minions_in_presence_gain_and_lose_life_when_you_do	0	-1	-1	Minions in Presence lose Life when you lose Life
+unique_minions_in_presence_gain_and_lose_life_when_you_do	0	-1	-1	Minions in Presence gain Life when you gain Life
+=UniqueLioneyeDodgeRoll1
+dodge_roll_travel_distance_+_if_not_dodge_rolled_recently	0	-1	-1	+{0:0.1} metres to Dodge Roll distance if you haven't Dodge Rolled Recently
+dodge_roll_travel_distance_+_if_dodge_rolled_recently	1	-1	-1	-{1:-0.1} metre to Dodge Roll distance if you've Dodge Rolled Recently
+=UniqueFlaskWardGainedAsGuard1
+local_flask_ward_regeneration_per_minute_%_during_flask_effect	0	-1	2.5	Regenerate {0:0.0166667}% of maximum Runic Ward per second during Effect
+local_unique_flask_gain_%_of_current_ward_as_guard_when_flask_effect_ends	1	-1	-1	Gain Guard equal to Current Runic Ward for {1:0.1} seconds when Effect ends
+=UniqueFlaskWardGainedAsGuard2
+local_flask_life_recovery_from_flasks_instead_recovers_ward	1	2	-1	Lose {1:1}% of current Runic Ward when Effect ends to gain\n200% of that amount as Guard for {0:10} seconds
+=UniqueAlternatingDamageTaken1
+	-1	-1	-1	Alternating every 5 seconds:
+has_trickster_alternating_damage_taken_+%_final	0	-1	-1	Take {0:-1}% less Damage from Hits
+	-1	-1	-1	Take 40% less Damage over time
+=UniqueBloodLossAppliesToBloodiedSkillsDamage1
+skills_that_consume_coatings_minimum_added_physical_damage_per_10_blood_loss_you_have,skills_that_consume_coatings_maximum_added_physical_damage_per_10_blood_loss_you_have	0	1	-1	Attacks that consume Blood-Soaked deal {0:1} to {1:1} Added Physical \nDamage per 10 Blood Loss on you
+=UniqueAlwaysCoatedInTimeSand1
+	-1	-1	-1	You are Sand-Ingrained
+=UniqueFlaskEffectNotRemovedOnFullMana1
+local_flask_effect_not_removed_at_full_mana	0	-1	-1	Effect is not removed when Unreserved Mana is Filled
+local_flask_duration_+%	1	-1	50	{1:1}% increased Duration
+=UniqueLightningDamageToAttacksPerIntelligence1
+minimum_added_lightning_damage_to_attacks_per_20_intelligence,maximum_added_lightning_damage_to_attacks_per_20_intelligence	0	1	-1	Adds {0:1} to {1:1} Lightning Damage to Attacks per 20 Intelligence
+=UniqueRaiseShieldAncientsChallenge1
+apply_ancients_challenge_in_front_facing_radius_on_raise_shield	0	-1	-1	Inflicts Runefather's Challenge on enemies {0:0.1} metres in front of you when Raised, no more than once every 2 seconds
+runefathers_boast_maximum_stacks	1	-1	-1	Gain 1 Runefather's Boast per Power of targets affected by Runefather's Challenge you kill
+=UniqueMaximumElementalResistances1
+base_maximum_fire_damage_resistance_%	0	-1	-1	+{0:1}% to Maximum Fire Resistance
+base_maximum_cold_damage_resistance_%	1	-1	-1	+{1:1}% to Maximum Cold Resistance
+base_maximum_lightning_damage_resistance_%	2	-1	-1	+{2:1}% to Maximum Lightning Resistance
+=UniqueMaximumElementalResistances2
+base_maximum_fire_damage_resistance_%	0	-1	-1	+{0:1}% to Maximum Fire Resistance
+base_maximum_cold_damage_resistance_%	1	-1	-1	+{1:1}% to Maximum Cold Resistance
+base_maximum_lightning_damage_resistance_%	2	-1	-1	+{2:1}% to Maximum Lightning Resistance
+=UniqueMaximumElementalResistances3
+base_maximum_fire_damage_resistance_%	0	-1	-1	+{0:1}% to Maximum Fire Resistance
+base_maximum_cold_damage_resistance_%	1	-1	-1	+{1:1}% to Maximum Cold Resistance
+base_maximum_lightning_damage_resistance_%	2	-1	-1	+{2:1}% to Maximum Lightning Resistance
+=UniqueMaximumElementalResistances4
+base_maximum_fire_damage_resistance_%	0	-1	-1	+{0:1}% to Maximum Fire Resistance
+base_maximum_cold_damage_resistance_%	1	-1	-1	+{1:1}% to Maximum Cold Resistance
+base_maximum_lightning_damage_resistance_%	2	-1	-1	+{2:1}% to Maximum Lightning Resistance
+=UniqueMaximumElementalResistances5
+base_maximum_fire_damage_resistance_%	0	-1	-1	+{0:1}% to Maximum Fire Resistance
+base_maximum_cold_damage_resistance_%	1	-1	-1	+{1:1}% to Maximum Cold Resistance
+base_maximum_lightning_damage_resistance_%	2	-1	-1	+{2:1}% to Maximum Lightning Resistance
+=UniqueMaximumElementalResistances6
+base_maximum_fire_damage_resistance_%	0	-1	-1	+{0:1}% to Maximum Fire Resistance
+base_maximum_cold_damage_resistance_%	1	-1	-1	+{1:1}% to Maximum Cold Resistance
+base_maximum_lightning_damage_resistance_%	2	-1	-1	+{2:1}% to Maximum Lightning Resistance
+=UniqueAdditionalElementalGemLevels1
+fire_skill_gem_level_+	0	-1	-1	+{0:1} to Level of all Fire Skills
+cold_skill_gem_level_+	1	-1	-1	+{1:1} to Level of all Cold Skills
+lightning_skill_gem_level_+	2	-1	-1	+{2:1} to Level of all Lightning Skills
+=UniqueAdditionalElementalGemLevels2
+fire_skill_gem_level_+	0	-1	-1	+{0:1} to Level of all Fire Skills
+cold_skill_gem_level_+	1	-1	-1	+{1:1} to Level of all Cold Skills
+lightning_skill_gem_level_+	2	-1	-1	+{2:1} to Level of all Lightning Skills
+=UniqueAdditionalElementalGemLevels3
+fire_skill_gem_level_+	0	-1	-1	+{0:1} to Level of all Fire Skills
+cold_skill_gem_level_+	1	-1	-1	+{1:1} to Level of all Cold Skills
+lightning_skill_gem_level_+	2	-1	-1	+{2:1} to Level of all Lightning Skills
+=UniqueAdditionalElementalGemLevels4
+fire_skill_gem_level_+	0	-1	-1	+{0:1} to Level of all Fire Skills
+cold_skill_gem_level_+	1	-1	-1	+{1:1} to Level of all Cold Skills
+lightning_skill_gem_level_+	2	-1	-1	+{2:1} to Level of all Lightning Skills
+=UniqueAdditionalElementalGemLevels5
+fire_skill_gem_level_+	0	-1	-1	+{0:1} to Level of all Fire Skills
+cold_skill_gem_level_+	1	-1	-1	+{1:1} to Level of all Cold Skills
+lightning_skill_gem_level_+	2	-1	-1	+{2:1} to Level of all Lightning Skills
+=UniqueAdditionalElementalGemLevels6
+fire_skill_gem_level_+	0	-1	-1	+{0:1} to Level of all Fire Skills
+cold_skill_gem_level_+	1	-1	-1	+{1:1} to Level of all Cold Skills
+lightning_skill_gem_level_+	2	-1	-1	+{2:1} to Level of all Lightning Skills
+=UniqueBowDamageFromLifeFlaskCharges1
+consume_%_of_maximum_life_flask_charges_on_bow_attack,bow_attacks_deal_added_physical_damage_equal_to_x%_of_life_flask_recovery_amount	0	1	2.5	Bow Attacks consume {0:1}% of your maximum Life Flask Charges if possible to deal added Physical damage equal to {1:1}% of Flask's Life Recovery amount
+=UniqueGainPercentLifeAsThorns1
+gain_minimum_physical_thorns_damage_equal_to_x%_of_maximum_life,gain_maximum_physical_thorns_damage_equal_to_x%_of_maximum_life	0	1	-1	Gain Physical Thorns damage equal to {0:1}% - {1:1}% of maximum Life
+=UniqueWindSkillsBoostedByAllElementalGrounds1
+	-1	-1	-1	Wind Skills which can be boosted by Elemental Ground Surfaces have:
+wind_skills_count_as_empowered_by_shocked_ground_chance_%	0	-1	25	{0:1}% chance to count as being boosted by Ignited Ground,
+wind_skills_count_as_empowered_by_chilled_ground_chance_%	1	-1	25	{1:1}% chance to count as being boosted by Shocked Ground,
+wind_skills_count_as_empowered_by_ignited_ground_chance_%	2	-1	25	{2:1}% chance to count as being boosted by Chilled Ground
+=UniqueByrnabasColdVariation1
+base_cold_damage_resistance_%	0	-1	10	+{0:1}% to Cold Resistance
+base_cannot_be_chilled	1	-1	-1	Cannot be Chilled
+=UniqueByrnabasLightningVariation1
+base_lightning_damage_resistance_%	0	-1	10	+{0:1}% to Lightning Resistance
+base_cannot_be_shocked	1	-1	-1	Cannot be Shocked
+=EssenceVampireCorruptedBloodWithEmpoweredSpells1
+	-1	-1	-1	Empowered Spells inflict Corrupted Blood on
+empowered_spells_inflict_%_of_damage_as_corrupted_blood_on_hit	0	-1	10	Hit equal to {0:1}% of Damage Dealt
+=EssenceVampireCorruptedBloodWithCriticalHits1
+	-1	-1	-1	Critical Hits with this weapon inflicts Corrupted Blood on
+local_apply_%_damage_as_corrupted_blood_on_crit	0	-1	6	Hit equal to {0:1}% of Damage Dealt
+=MapAbyssalOverrun
+map_abyss_overrun_extra_pits	0	-1	4	Area contains {0:1} additional Abysses
+map_abyss_overrun_no_monsters	1	-1	-1	Area is overrun by the Abyssal
+map_abyss_num_additional_rare_monsters	2	-1	-1	{2:1} additional Rare Monsters are spawned from Abysses
+=MapAbyssCracksAllMagicMonsterChance
+map_abyss_%_chance_path_spawns_at_least_magic_monsters	0	-1	20	Abyss Cracks have {0:1}% chance to spawn all Monsters as at least Magic
+map_abyss_%_chance_chasm_spawns_at_least_magic_monsters	1	-1	30	Abyss Pits have {1:1}% chance to spawn all Monsters as at least Magic
+=MapAbyssModManaSiphonGround
+map_ground_mana_siphoning	4	-1	-1	Area has patches of Mana Siphoning Ground
+=MapAbyssRareMonstersSoulEater
+map_natural_rare_monsters_have_soul_eater	0	-1	-1	Natural Rare Monsters in Area Eat the Souls of slain Monsters in their Presence
+map_player_soul_eater_souls_stolen_on_rare_kill	1	-1	-1	Players steal the Eaten Souls of Slain Rare Monsters in Area
+=TowerBreachSpeedIncrease
+map_breach_time_passed_+%	0	-1	20	Breaches in Map open and close {0:1}% faster
+map_breach_monster_quantity_+%	1	-1	5	Breaches in Map have {1:1}% increased Pack Size
+=Acrobatics
+	-1	-1	-1	Acrobatics
+=ChanceToAvoidFreezeEssence3
+base_avoid_freeze_%	1	-1	3	{1:1}% chance to Avoid being Frozen
+=ChanceToAvoidFreezeEssence4
+base_avoid_freeze_%	1	-1	3	{1:1}% chance to Avoid being Frozen
+=ChanceToAvoidFreezeEssence5
+base_avoid_freeze_%	1	-1	3	{1:1}% chance to Avoid being Frozen
+=ChanceToAvoidFreezeEssence6
+base_avoid_freeze_%	1	-1	4	{1:1}% chance to Avoid being Frozen
+=ChanceToAvoidFreezeEssence7
+base_avoid_freeze_%	1	-1	4	{1:1}% chance to Avoid being Frozen
+=MaximumMinionCountUniqueBootsInt4
+raise_zombie_gem_level_+	0	-1	-1	+{0:1} to Level of all Raise Zombie Gems
+raise_spectre_gem_level_+	2	-1	-1	+{2:1} to Level of all Raise Spectre Gems
+=MaximumMinionCountUniqueTwoHandSword4
+base_number_of_zombies_allowed	0	-1	-1	+{0:1} to maximum number of Skeletons
+number_of_skeletons_allowed_per_2_old	1	-1	-1	+{1:0.5} to maximum number of Spectres
+=MaximumMinionCountUniqueTwoHandSword4Updated
+base_number_of_zombies_allowed	0	-1	-1	+{0:1} to maximum number of Skeletons
+base_number_of_skeletons_allowed	1	-1	-1	+{1:1} to maximum number of Spectres
+=MaximumMinionCountUniqueSceptre5
+base_number_of_spectres_allowed	2	-1	-1	+{2:1} to maximum number of Spectres
+=MaximumMinionCountUniqueBootsStrInt2
+number_of_skeletons_allowed_per_2_old	1	-1	-1	+{1:0.5} to maximum number of Skeletons
+=MaximumMinionCountUniqueBootsStrInt2Updated
+base_number_of_skeletons_allowed	1	-1	-1	+{1:1} to maximum number of Skeletons
+=MaximumMinionCountUniqueBodyInt9
+base_number_of_spectres_allowed	2	-1	-1	+{2:1} to maximum number of Spectres
+=MaximumMinionCountUniqueJewel1
+skeleton_movement_speed_+%	0	-1	2	{0:1}% increased Skeleton Movement Speed
+skeleton_attack_speed_+%	1	-1	3	{1:1}% increased Skeleton Attack Speed
+skeleton_cast_speed_+%	2	-1	3	{2:1}% increased Skeleton Cast Speed
+=MaximumMinionCountUnique__1__
+base_number_of_spectres_allowed	2	-1	-1	+{2:1} to maximum number of Spectres
+=MaximumMinionCountUnique__2
+base_number_of_spectres_allowed	2	-1	-1	+{2:1} to maximum number of Spectres
+=MaximumMinionCountUniqueWand2
+base_number_of_zombies_allowed	0	-1	-1	+{0:1} to maximum number of Skeletons
+number_of_skeletons_allowed_per_2_old	1	-1	-1	+{1:0.5} to maximum number of Spectres
+=MaximumMinionCountUniqueWand2Updated
+base_number_of_zombies_allowed	0	-1	-1	+{0:1} to maximum number of Skeletons
+base_number_of_skeletons_allowed	1	-1	-1	+{1:1} to maximum number of Spectres
+=GroundTarOnCritTakenUniqueShieldInt2
+	-1	-1	-1	Spreads Tar when you take a Critical Hit
+=LocalChaosDamageUniqueOneHandSword3
+local_minimum_added_chaos_damage,local_maximum_added_chaos_damage	0	1	44	Adds {0:1} to {1:1} Chaos damage
+=LocalChaosDamageUniqueTwoHandSword7
+local_minimum_added_chaos_damage,local_maximum_added_chaos_damage	0	1	10	Adds {0:1} to {1:1} Chaos damage
+=LocalChaosDamageUniqueTwoHandSword7Royale__
+local_minimum_added_chaos_damage,local_maximum_added_chaos_damage	0	1	7	Adds {0:1} to {1:1} Chaos damage
+=LocalAddedChaosDamageUnique___1
+local_minimum_added_chaos_damage,local_maximum_added_chaos_damage	0	1	-1	Adds {0:1} to {1:1} Chaos damage
+=LocalAddedChaosDamageUnique__2
+local_minimum_added_chaos_damage,local_maximum_added_chaos_damage	0	1	16	Adds {0:1} to {1:1} Chaos damage
+=LocalAddedChaosDamageUnique__3
+local_minimum_added_chaos_damage,local_maximum_added_chaos_damage	0	1	50	Adds {0:1} to {1:1} Chaos damage
+=ItemBloodFootstepsUniqueBodyStr3
+	-1	-1	-1	Gore Footprints
+=ItemBloodFootstepsUniqueBootsDex4
+	-1	-1	-1	Gore Footprints
+=ItemBloodFootstepsUnique__1
+	-1	-1	-1	Gore Footprints
+=ChanceToReflectChaosDamageToSelfUniqueTwoHandSword7_
+unique_chaos_damage_to_reflect_to_self_on_attack_%_chance	2	0	-1	Enemies you Attack have 20% chance to Reflect {0:1} to {1:1} Chaos Damage to you
+=PhysicalDamageCrafted1
+local_minimum_added_physical_damage,local_maximum_added_physical_damage	0	1	3.5	Adds {0:1} to {1:1} Physical Damage
+=MapInvasionBossMasterVendorItem
+	-1	-1	-1	Area is inhabited by an additional Invasion Boss
+=SocketedGemHasElementalEquilibriumUniqueRing25
+	-1	-1	-1	Socketed Gems have Elemental Equilibrium
+=CastSocketedMinionSpellsOnKillUniqueBow12
+cast_socketed_minion_skills_on_bow_kill_%	0	-1	-1	Trigger Socketed Minion Spells on Kill with this Weapon
+cast_socketed_minion_skills_on_bow_kill_%	0	-1	-1	Minion Spells Triggered by this Item have a 0.25 second Cooldown with 5 Uses
+=FreezeChillDurationUnique__1
+freeze_duration_+%	0	-1	-1	{0:1}% increased Freeze Duration on Enemies
+chill_duration_+%	1	-1	-1	{1:1}% increased Chill Duration on Enemies
+=LocalAddedPhysicalDamageUniqueOneHandAxe6
+local_minimum_added_physical_damage,local_maximum_added_physical_damage	0	1	2.5	Adds {0:1} to {1:1} Physical Damage
+=AddedLightningDamageWhileUnarmedUniqueGloves_1
+attack_minimum_added_melee_lightning_damage_while_unarmed,attack_maximum_added_melee_lightning_damage_while_unarmed	0	1	17	Adds {0:1} to {1:1} Lightning Damage to Unarmed Melee Hits
+=AddedLightningDamageWhileUnarmedUniqueGlovesStr4_
+attack_minimum_added_melee_lightning_damage_while_unarmed,attack_maximum_added_melee_lightning_damage_while_unarmed	0	1	75	Adds {0:1} to {1:1} Lightning Damage to Unarmed Melee Hits
+=LifeAndManaOnHitSeparatedImplicitMarakethClaw1
+local_mana_gain_per_target	0	-1	-1	Grants {0:1} Mana per Enemy Hit
+local_life_gain_per_target	1	-1	-1	Grants {1:1} Life per Enemy Hit
+=LifeAndManaOnHitSeparatedImplicitMarakethClaw2
+local_mana_gain_per_target	0	-1	-1	Grants {0:1} Mana per Enemy Hit
+local_life_gain_per_target	1	-1	-1	Grants {1:1} Life per Enemy Hit
+=LifeAndManaOnHitSeparatedImplicitMarakethClaw3
+local_mana_gain_per_target	0	-1	-1	Grants {0:1} Mana per Enemy Hit
+local_life_gain_per_target	1	-1	-1	Grants {1:1} Life per Enemy Hit
+=IncreasedLifeAndManaJewel
+base_maximum_life	0	-1	2	+{0:1} to maximum Life
+base_maximum_mana	1	-1	2	+{1:1} to maximum Mana
+=PercentIncreasedLifeAndManaJewel
+maximum_life_+%	0	-1	2	{0:1}% increased maximum Life
+maximum_mana_+%	1	-1	2	{1:1}% increased maximum Mana
+=EnergyShieldAndManaJewel
+maximum_energy_shield_+%	0	-1	2	{0:1}% increased maximum Energy Shield
+maximum_mana_+%	1	-1	2	{1:1}% increased maximum Mana
+=LifeAndEnergyShieldJewel
+maximum_life_+%	0	-1	2	{0:1}% increased maximum Life
+maximum_energy_shield_+%	1	-1	2	{1:1}% increased maximum Energy Shield
+=ArmourEvasionJewel
+physical_damage_reduction_rating_+%	0	-1	6	{0:1}% increased Armour
+evasion_rating_+%	1	-1	6	{1:1}% increased Evasion Rating
+=ArmourEnergyShieldJewel
+physical_damage_reduction_rating_+%	0	-1	6	{0:1}% increased Armour
+maximum_energy_shield_+%	1	-1	2	{1:1}% increased maximum Energy Shield
+=EvasionEnergyShieldJewel
+evasion_rating_+%	0	-1	6	{0:1}% increased Evasion Rating
+maximum_energy_shield_+%	1	-1	2	{1:1}% increased maximum Energy Shield
+=AccuracyAndCritsJewel
+accuracy_rating_+%	0	-1	4	{0:1}% increased Accuracy Rating
+critical_strike_chance_+%	1	-1	4	{1:1}% increased Critical Hit Chance
+=FreezeChanceAndDurationJewel
+base_chance_to_freeze_%	0	-1	2	{0:1}% chance to Freeze
+freeze_duration_+%	1	-1	4	{1:1}% increased Freeze Duration on Enemies
+=ShockChanceAndDurationJewel
+base_chance_to_shock_%	0	-1	2	{0:1}% chance to Shock
+shock_duration_+%	1	-1	4	{1:1}% increased Shock Duration
+=IgniteChanceAndDurationJewel
+ignite_duration_+%	1	-1	2	{1:1}% increased Ignite Duration on Enemies
+=PoisonChanceAndDurationForJewel
+base_chance_to_poison_on_hit_%	0	-1	2	{0:1}% chance to Poison on Hit
+base_poison_duration_+%	1	-1	2	{1:1}% increased Poison Duration
+=BleedChanceAndDurationForJewel__
+bleed_on_hit_with_attacks_%	0	-1	2	Attacks have {0:1}% chance to inflict Bleeding
+base_bleed_duration_+%	1	-1	4	{1:1}% increased Bleeding Duration
+=JewelStrToDex
+	-1	-1	-1	Strength from Passives in Radius is Transformed to Dexterity
+=JewelStrToDexUniqueJewel13
+	-1	-1	-1	Strength from Passives in Radius is Transformed to Dexterity
+=JewelDexToInt
+	-1	-1	-1	Dexterity from Passives in Radius is Transformed to Intelligence
+=JewelDexToIntUniqueJewel11
+	-1	-1	-1	Dexterity from Passives in Radius is Transformed to Intelligence
+=JewelIntToStr
+	-1	-1	-1	Intelligence from Passives in Radius is Transformed to Strength
+=JewelIntToStrUniqueJewel34
+	-1	-1	-1	Intelligence from Passives in Radius is Transformed to Strength
+=JewelStrToInt
+	-1	-1	-1	Strength from Passives in Radius is Transformed to Intelligence
+=JewelStrToIntUniqueJewel35
+	-1	-1	-1	Strength from Passives in Radius is Transformed to Intelligence
+=JewelIntToDex
+	-1	-1	-1	Intelligence from Passives in Radius is Transformed to Dexterity
+=JewelIntToDexUniqueJewel36
+	-1	-1	-1	Intelligence from Passives in Radius is Transformed to Dexterity
+=JewelDexToStr
+	-1	-1	-1	Dexterity from Passives in Radius is Transformed to Strength
+=JewelDexToStrUniqueJewel37
+	-1	-1	-1	Dexterity from Passives in Radius is Transformed to Strength
+=UniqueJewelMeleeToBow
+	-1	-1	-1	Melee and Melee Weapon Type modifiers in Radius are Transformed to Bow Modifiers
+=PassivesApplyToMinionsUniqueJewel7
+	-1	-1	-1	Passives in Radius apply to Minions instead of you
+=ClawPhysDamageAndEvasionPerDexUniqueJewel47
+local_unique_jewel_evasion_rating_+%_per_X_dex_in_radius	0	-1	-1	1% increased Evasion Rating per {0:1} Dexterity Allocated in Radius
+local_unique_jewel_claw_physical_damage_+%_per_X_dex_in_radius	1	-1	-1	1% increased Claw Physical Damage per {1:1} Dexterity Allocated in Radius
+local_unique_jewel_unarmed_damage_+%_per_X_dex_in_radius	3	-1	-1	1% increased Melee Physical Damage with Unarmed Attacks per {3:1} Dexterity Allocated in Radius
+=ColdAndPhysicalNodesInRadiusSwapPropertiesUniqueJewel48_
+	-1	-1	-1	Increases and Reductions to Physical Damage in Radius are Transformed to apply to Cold Damage
+	-1	-1	-1	Increases and Reductions to Cold Damage in Radius are Transformed to apply to Physical Damage
+=AllDamageInRadiusBecomesFireUniqueJewel49
+	-1	-1	-1	Increases and Reductions to other Damage Types in Radius are Transformed to apply to Fire Damage
+=EnergyShieldInRadiusIncreasesArmourUniqueJewel50
+	-1	-1	-1	Increases and Reductions to Energy Shield in Radius are Transformed to apply to Armour at 200% of their value
+=LifeInRadiusBecomesEnergyShieldAtHalfValueUniqueJewel51
+	-1	-1	-1	Increases and Reductions to Life in Radius are Transformed to apply to Energy Shield
+=AddedLightningDamagePerDexInRadiusUniqueJewel53
+local_unique_jewel_one_additional_maximum_lightning_damage_per_X_dex	0	1	-1	Adds {0:1} maximum Lightning Damage to Attacks per {1:1} Dexterity Allocated in Radius
+attack_maximum_added_lightning_damage	2	-1	-1	Adds 1 to {2:1} Lightning damage to Attacks
+=LifePassivesBecomeManaPassivesInRadiusUniqueJewel54
+	-1	-1	-1	Increases and Reductions to Life in Radius are Transformed to apply to Mana at 200% of their value
+=DexterityAndIntelligenceGiveStrengthMeleeBonusInRadiusUniqueJewel55
+	-1	-1	-1	Dexterity and Intelligence from passives in Radius count towards Strength Melee Damage bonus
+=LocalAddedChaosDamage1
+local_minimum_added_chaos_damage,local_maximum_added_chaos_damage	0	1	43	Adds {0:1} to {1:1} Chaos damage
+=LocalAddedChaosDamageEssence1_
+local_minimum_added_chaos_damage,local_maximum_added_chaos_damage	0	1	23	Adds {0:1} to {1:1} Chaos damage
+=LocalAddedChaosDamageEssence2__
+local_minimum_added_chaos_damage,local_maximum_added_chaos_damage	0	1	24	Adds {0:1} to {1:1} Chaos damage
+=LocalAddedChaosDamageEssence3
+local_minimum_added_chaos_damage,local_maximum_added_chaos_damage	0	1	28	Adds {0:1} to {1:1} Chaos damage
+=LocalAddedChaosDamageTwoHand1
+local_minimum_added_chaos_damage,local_maximum_added_chaos_damage	0	1	74	Adds {0:1} to {1:1} Chaos damage
+=LocalAddedChaosDamageTwoHandEssence1
+local_minimum_added_chaos_damage,local_maximum_added_chaos_damage	0	1	43	Adds {0:1} to {1:1} Chaos damage
+=LocalAddedChaosDamageTwoHandEssence2
+local_minimum_added_chaos_damage,local_maximum_added_chaos_damage	0	1	41	Adds {0:1} to {1:1} Chaos damage
+=LocalAddedChaosDamageTwoHandEssence3
+local_minimum_added_chaos_damage,local_maximum_added_chaos_damage	0	1	45	Adds {0:1} to {1:1} Chaos damage
+=LocalAddedChaosDamageImplicitE1
+local_minimum_added_chaos_damage,local_maximum_added_chaos_damage	0	1	12.5	Adds {0:1} to {1:1} Chaos damage
+=LocalAddedChaosDamageImplicitE2
+local_minimum_added_chaos_damage,local_maximum_added_chaos_damage	0	1	15	Adds {0:1} to {1:1} Chaos damage
+=LocalAddedChaosDamageImplicitE3_
+local_minimum_added_chaos_damage,local_maximum_added_chaos_damage	0	1	16.5	Adds {0:1} to {1:1} Chaos damage
+=DisplayManifestWeaponUnique__1
+local_display_cast_level_x_manifest_dancing_dervish	0	-1	-1	Triggers Level {0:1} Manifest Dancing Dervishes on Rampage
+local_display_manifest_dancing_dervish_disables_weapons	1	-1	-1	Cannot be used while Manifested
+local_display_manifest_dancing_dervish_destroy_on_end_rampage	2	-1	-1	Manifested Dancing Dervishes die when Rampage ends
+=DisplayManifestWeaponUnique__2
+local_display_cast_level_x_manifest_dancing_dervish	0	-1	-1	Triggers Level {0:1} Manifest Dancing Dervishes on Rampage
+local_display_manifest_dancing_dervish_disables_weapons	1	-1	-1	Cannot be used while Manifested
+local_display_manifest_dancing_dervish_destroy_on_end_rampage	2	-1	-1	Manifested Dancing Dervishes die when Rampage ends
+=SocketedAurasReserveNoManaUnique__1
+disable_blessing_skills_and_display_socketed_aura_gems_reserve_no_mana	0	-1	-1	Socketed Gems have no Reservation
+disable_blessing_skills_and_display_socketed_aura_gems_reserve_no_mana	0	-1	-1	Your Blessing Skills are Disabled
+=SummonsWormsOnUse
+local_number_of_bloodworms_to_spawn_on_flask_use	0	-1	-1	{0:1} Enemy Writhing Worms escape the Flask when used
+	-1	-1	-1	Writhing Worms are destroyed when Hit
+=FlaskZealotsOathUnique__1
+	-1	-1	-1	Zealot's Oath during Effect
+	-1	-1	-1	Life Recovery from Flasks also applies to Energy Shield during Effect
+=FireResistAlsoGrantsEnduranceChargeOnKillJewelUnique__1
+	-1	-1	-1	Passives granting Fire Resistance or all Elemental Resistances in Radius\nalso grant an equal chance to gain an Endurance Charge on Kill
+=ColdResistAlsoGrantsFrenzyChargeOnKillJewelUnique__1
+	-1	-1	-1	Passives granting Cold Resistance or all Elemental Resistances in Radius\nalso grant an equal chance to gain a Frenzy Charge on Kill
+=LightningResistAlsoGrantsPowerChargeOnKillJewelUnique__1
+	-1	-1	-1	Passives granting Lightning Resistance or all Elemental Resistances in Radius\nalso grant an equal chance to gain a Power Charge on Kill
+=ChanceToCastOnManaSpentUnique__1
+cast_socketed_spells_on_X_mana_spent	0	-1	-1	{0:0.5}% chance to Trigger Socketed Spells when you Spend at least 100 Mana on an
+cast_socketed_spells_on_mana_spent_%_chance	1	-1	-1	Upfront Cost to Use or Trigger a Skill, with a 0.1 second Cooldown
+=QuiverAddedChaosEssence1_
+attack_minimum_added_chaos_damage,attack_maximum_added_chaos_damage	0	1	5	Adds {0:1} to {1:1} Chaos Damage to Attacks
+=QuiverAddedChaosEssence2_
+attack_minimum_added_chaos_damage,attack_maximum_added_chaos_damage	0	1	5	Adds {0:1} to {1:1} Chaos Damage to Attacks
+=QuiverAddedChaosEssence3__
+attack_minimum_added_chaos_damage,attack_maximum_added_chaos_damage	0	1	13	Adds {0:1} to {1:1} Chaos Damage to Attacks
+=PoisonDurationEnhancedMod
+base_poison_duration_+%	0	-1	5	{0:1}% increased Poison Duration
+chaos_damage_+%	1	-1	4	{1:1}% increased Chaos Damage
+=SpiritMinionEssence1
+	-1	-1	-1	Triggers Level 20 Spectral Spirits when Equipped
+base_number_of_essence_spirits_allowed	0	-1	-1	+{0:1} to maximum number of Spectral Spirits
+=HeistContractChestRewardsDuplicated
+chance_for_double_items_from_heist_chests_%	0	-1	-1	Heist Chests have a {0:1}% chance to Duplicate their contents
+map_heist_monster_life_+%_final_from_sextant	1	-1	-1	Monsters have {1:1}% more Life
+=HeistContractAdditionalIntelligence
+map_heist_contract_additional_reveals_granted	0	-1	-1	Completing a Heist generates {0:1} additional Reveals
+map_heist_contract_chest_no_rewards_%_chance	1	-1	-1	Heist Chests have {1:1}% chance to contain nothing
+=HeistContractNPCPerksDoubled
+	-1	-1	-1	Rogue Perks are doubled
+map_heist_npc_perks_effect_+%_final	0	-1	-1	{0:0.5}% reduced time before Lockdown
+=HeistContractBetterTargetValue
+map_heist_contract_primary_target_value_+%_final	0	-1	-1	{0:1}% more Rogue's Marker value of primary Heist Target
+map_heist_contract_npc_items_cannot_drop	1	-1	-1	Rogue Equipment cannot be found
+=AddedChaosDamageVsEnemiesWith5PoisonsUnique__1
+minimum_added_chaos_damage_vs_enemies_with_5+_poisons	0	1	-1	Attacks with this Weapon deal {0:1} to {1:1} added Chaos Damage against
+	-1	-1	-1	Enemies affected by at least 5 Poisons
+=LifeAndEnergyShieldRecoveryRateUnique_1
+energy_shield_recovery_rate_+%	0	-1	5	{0:1}% increased Energy Shield Recovery rate
+life_recovery_rate_+%	1	-1	5	{1:1}% increased Life Recovery rate
+=PassiveEffectivenessJewelUnique__1_
+local_unique_jewel_non_keystone_passive_in_radius_effect_+%	0	-1	-1	{0:1}% increased Effect of non-Keystone Passive Skills in Radius
+	-1	-1	-1	Notable Passive Skills in Radius grant nothing
+=DegradingMovementSpeedDuringFlaskEffectUnique__1
+local_attack_cast_movement_speed_+%_during_flask_effect	0	-1	-1	{0:1}% increased Attack, Cast and Movement Speed during Effect
+local_attack_cast_movement_speed_+%_per_second_during_flask_effect	1	-1	-1	Reduce Attack, Cast and Movement Speed {1:-1}% every second during Effect
+=GrantCursePillarSkillUnique
+local_display_grants_level_x_curse_pillar_skil_and_20%_less_curse_effect	0	-1	-1	Grants Level {0:1} Summon Doedre's Effigy Skill
+	-1	-1	-1	Socketed Hex Curse Skills are Triggered by Doedre's Effigy when Summoned
+	-1	-1	-1	Hexes from Socketed Skills can apply 5 additional Curses
+	-1	-1	-1	20% less Effect of Curses from Socketed Hex Skills
+=GrantCursePillarSkillUnique__
+local_display_grants_level_x_curse_pillar_skill	0	-1	-1	Grants Level {0:1} Summon Doedre's Effigy Skill
+	-1	-1	-1	Socketed Hex Curse Skills are Triggered by Doedre's Effigy when Summoned
+	-1	-1	-1	Hexes from Socketed Skills can apply 5 additional Curses
+=MaximumVoidArrowsUnique__1
+maximum_void_arrows	0	-1	-1	{0:1} Maximum Void Charges
+grant_void_arrow_every_x_ms	1	-1	-1	Gain a Void Charge every {1:0.001} seconds
+=ElementalHitDisableFireUniqueJewel_1
+	-1	-1	-1	With 40 total Intelligence and Dexterity in Radius, Prismatic Skills cannot choose Fire
+	-1	-1	-1	With 40 total Intelligence and Dexterity in Radius, Prismatic Skills deal 50% less Fire Damage
+=ElementalHitDisableColdUniqueJewel_1
+	-1	-1	-1	With 40 total Strength and Intelligence in Radius, Prismatic Skills cannot choose Cold
+	-1	-1	-1	With 40 total Strength and Intelligence in Radius, Prismatic Skills deal 50% less Cold Damage
+=ElementalHitDisableLightningUniqueJewel_1
+	-1	-1	-1	With 40 total Dexterity and Strength in Radius, Prismatic Skills cannot choose Lightning
+	-1	-1	-1	With 40 total Dexterity and Strength in Radius, Prismatic Skills deal 50% less Lightning Damage
+=DivineChargeOnHitUnique__1_
+maximum_divine_charges	1	-1	-1	Gain a Divine Charge on Hit
+gain_divine_charge_on_hit_%	0	-1	-1	+{0:0.1} to maximum Divine Charges
+=GainDivinityOnMaxDivineChargeUnique__1
+gain_divinity_ms_when_reaching_maximum_divine_charges	0	-1	-1	You gain Divinity for {0:0.001} seconds on reaching maximum Divine Charges
+	-1	-1	-1	Lose all Divine Charges when you gain Divinity
+=NearbyEnemiesCannotCritUnique__1
+	-1	-1	-1	Never deal Critical Hits
+	-1	-1	-1	Nearby Enemies cannot deal Critical Hits
+=NearbyAlliesCannotBeSlowedUnique__1
+	-1	-1	-1	Action Speed cannot be modified to below base value
+	-1	-1	-1	Nearby Allies' Action Speed cannot be modified to below base value
+=FlaskDurationConsumedPerUse
+local_flask_duration_+%,local_flask_consume_flask_duration_+%_when_used	0	1	-1	{0:1}% increased Duration. -{1:1}% to this value when used
+=HarvestAlternateWeaponQualityLocalCriticalStrikeChance__
+local_critical_strike_chance_+%_per_4%_quality	1	-1	-1	Quality does not increase Damage
+local_quality_does_not_increase_damage	0	-1	-1	{0:1}% increased Critical Hit Chance per 4% Quality
+=HarvestAlternateWeaponQualityAccuracyRatingIncrease_
+local_accuracy_rating_+%_per_2%_quality	1	-1	-1	Quality does not increase Damage
+local_quality_does_not_increase_damage	0	-1	-1	Grants {0:1}% increased Accuracy per 2% Quality
+=HarvestAlternateWeaponQualityLocalIncreasedAttackSpeed
+local_attack_speed_+%_per_8%_quality	1	-1	-1	Quality does not increase Damage
+local_quality_does_not_increase_damage	0	-1	-1	{0:1}% increased Attack Speed per 8% Quality
+=HarvestAlternateWeaponQualityLocalMeleeWeaponRange_
+	-1	-1	-1	Quality does not increase Damage
+local_quality_does_not_increase_damage	0	1	-1	+{0:1} Weapon Range per {1:10}% Quality
+=HarvestAlternateWeaponQualityElementalDamagePercent
+local_elemental_damage_+%_per_2%_quality	1	-1	-1	Quality does not increase Damage
+local_quality_does_not_increase_damage	0	-1	-1	Grants {0:1}% increased Elemental Damage per 2% Quality
+=HarvestAlternateWeaponQualityAreaOfEffect_
+local_area_of_effect_+%_per_4%_quality	1	-1	-1	Quality does not increase Damage
+local_quality_does_not_increase_damage	0	-1	-1	Grants {0:1}% increased Area of Effect per 4% Quality
+=HungryLoopSupportedByTrinity
+local_unique_hungry_loop_number_of_gems_to_consume	0	-1	-1	Has Consumed {0:-1} Gem
+local_display_socketed_gems_supported_by_level_x_trinity	2	-1	-1	Socketed Gems are Supported by Level {2:1} Trinity
+=LocalDisplayYouAndNearbyAlliesHaveIncreasedItemRarityUnique__1
+base_item_found_rarity_+%	0	-1	-1	{0:1}% increased Rarity of Items found
+local_display_item_found_rarity_+%_for_you_and_nearby_allies	1	-1	-1	You and Nearby Allies have {1:1}% increased Item Rarity
+=MapAdditionalBreachEnchantment1
+	-1	-1	-1	Area can contain Breaches
+	-1	-1	-1	Area contains an additional Breach
+=MapAdditionalBreachEnchantment2
+	-1	-1	-1	Area can contain Breaches
+map_contains_additional_breaches	1	-1	-1	Area contains {1:1} additional Breaches
+=MapAdditionalBreachEnchantment3__
+	-1	-1	-1	Area can contain Breaches
+map_contains_additional_breaches	1	-1	-1	Area contains {1:1} additional Breaches
+=MapAdditionalBreachEnchantment5
+	-1	-1	-1	Area can contain Breaches
+map_contains_additional_breaches	1	-1	-1	Area contains {1:1} additional Breaches
+=FlaskBleedCorruptingBloodImmunity1
+local_flask_bleeding_immunity_if_bleeding_and_remove_corrupted_blood_s	0	-1	2	Grants Immunity to Bleeding for {0:1} seconds if used while Bleeding
+	-1	-1	-1	Grants Immunity to Corrupted Blood for (6-8) seconds if used while affected by Corrupted Blood
+=FlaskChillFreezeImmunity1
+local_flask_chill_or_freeze_immunity_if_chilled_or_frozen_s	0	-1	2	Grants Immunity to Chill for {0:1} seconds if used while Chilled
+	-1	-1	-1	Grants Immunity to Freeze for (6-8) seconds if used while Frozen
+=FlaskIgniteImmunity1
+local_flask_ignite_immunity_if_ignited_and_remove_burning_s	0	-1	2	Grants Immunity to Ignite for {0:1} seconds if used while Ignited
+	-1	-1	-1	Removes all Burning when used
+=FlaskPoisonImmunityDuringEffect
+local_flask_immune_to_poison_during_flask_effect	0	-1	-1	Immunity to Poison during Effect
+local_flask_duration_+%_final	1	-1	4	{1:-1}% less Duration
+=FlaskShockImmunityDuringEffect
+local_flask_immune_to_shock_during_flask_effect	0	-1	-1	Immunity to Shock during Effect
+local_flask_duration_+%_final	1	-1	4	{1:-1}% less Duration
+=FlaskFreezeAndChillImmunityDuringEffect
+local_flask_immune_to_freeze_and_chill_during_flask_effect	0	-1	-1	Immunity to Freeze and Chill during Effect
+local_flask_duration_+%_final	1	-1	4	{1:-1}% less Duration
+=FlaskIgniteImmunityDuringEffect_
+local_flask_dispels_burning_and_ignite_immunity_during_effect	0	-1	-1	Immunity to Ignite during Effect
+local_flask_dispels_burning_and_ignite_immunity_during_effect	0	-1	-1	Removes Burning on use
+local_flask_duration_+%_final	1	-1	4	{1:-1}% less Duration
+=FlaskBleedingAndCorruptedBloodImmunityDuringEffect_1
+local_flask_immune_to_bleeding_and_corrupted_blood_during_flask_effect	0	-1	-1	Immunity to Bleeding and Corrupted Blood during Effect
+local_flask_duration_+%_final	1	-1	4	{1:-1}% less Duration
+=InfernalCryThresholdJewel
+	-1	-1	-1	With at least 40 Strength in Radius, Combust is Disabled
+=UniqueJewelSpecificSkillLevelBonus1
+unique_jewel_specific_skill_level_+_level	1	-1	2	+{1:1} to Level of all  Skills
+=UniqueJewelSpecificSkillLevelBonus2
+unique_jewel_specific_skill_level_+_level	1	-1	1	+{1:1} to Level of all  Skills
+=PassageUniqueAmanamuHybridArmourAndArmourElemental
+physical_damage_reduction_rating_+%	0	-1	10	{0:1}% increased Armour
+armour_%_applies_to_fire_cold_lightning_damage	1	-1	10	+{1:1}% of Armour also applies to Elemental Damage
+=PassageUniqueAmanamuHybridStrengthPercentGainAsFire
+strength_+%	0	-1	2	{0:1}% increased Strength
+non_skill_base_all_damage_%_to_gain_as_fire	1	-1	4	Gain {1:1}% of Damage as Extra Fire Damage
+=PassageUniqueKurgalHybridManaPercentTakenBeforeLife
+maximum_mana_+%	0	-1	5	{0:1}% increased maximum Mana
+base_damage_removed_from_mana_before_life_%	1	-1	4	{1:1}% of Damage is taken from Mana before Life
+=PassageUniqueKurgalHybridEnergyShieldAndDelay
+maximum_energy_shield_+%	0	-1	10	{0:1}% increased maximum Energy Shield
+energy_shield_delay_-%	1	-1	10	{1:1}% faster start of Energy Shield Recharge
+=PassageUniqueKurgalHybridCastSpeedAndArcaneSurgeOnMinionDeath
+you_and_allies_in_presence_cast_speed_+%	0	-1	5	You and Allies in your Presence have {0:1}% increased Cast Speed
+gain_arcane_surge_for_4_seconds_on_minion_death	1	-1	-1	Gain Arcane Surge when a Minion Dies
+=PassageUniqueKurgalHybridIntelligencePercentGainAsCold
+intelligence_+%	0	-1	2	{0:1}% increased Intelligence
+non_skill_base_all_damage_%_to_gain_as_cold	1	-1	4	Gain {1:1}% of Damage as Extra Cold Damage
+=PassageUniqueUlamanHybridLifeRecoverLifeOnDeath
+maximum_life_+%	0	-1	5	{0:1}% increased maximum Life
+recover_life_%_on_enemy_death_in_presence	1	-1	1	Recover {1:1}% of your maximum Life when an Enemy dies in your Presence
+=PassageUniqueUlamanHybridEvasionAndDeflection
+evasion_rating_+%	0	-1	10	{0:1}% increased Evasion Rating
+base_deflection_rating_%_of_evasion_rating	1	-1	10	Gain Deflection Rating equal to {1:1}% of Evasion Rating
+=PassageUniqueUlamanHybridChainTerrainAndFork
+projectile_chance_to_chain_1_extra_time_from_terrain_%	0	-1	5	Projectiles have {0:1}% chance to Chain an additional time from terrain
+chance_to_fork_extra_projectile_%	1	-1	10	Projectiles have {1:1}% chance for an additional Projectile when Forking
+=PassageUniqueUlamanHybridAttackSpeedAndOnslaughtOnMinionDeath
+you_and_allies_in_presence_attack_speed_+%	0	-1	5	You and Allies in your Presence have {0:1}% increased Attack Speed
+gain_onslaught_for_4_seconds_on_minion_death	1	-1	-1	Gain Onslaught for 4 seconds when a Minion Dies
+=PassageUniqueUlamanHybridDexterityAndGainAsLightning
+dexterity_+%	0	-1	2	{0:1}% increased Dexterity
+non_skill_base_all_damage_%_to_gain_as_lightning	1	-1	4	Gain {1:1}% of Damage as Extra Lightning Damage
+=PassageUniqueAmanamuHybridSlowAndSlowOnSelf
+base_debuff_slow_magnitude_+%	0	-1	8	Debuffs you inflict have {0:1}% increased Slow Magnitude
+base_slow_potency_+%	1	-1	10	{1:-1}% reduced Slowing Potency of Debuffs on You
+=UniqueDuringRageFlaskEffects__1
+local_flask_gain_x_rage_when_hit_during_effect	0	-1	2	Gain {0:1} Rage when Hit by an Enemy during effect
+local_flask_no_inherent_rage_loss_during_effect	1	-1	-1	No Inherent loss of Rage during effect
+local_flask_damage_taken_goes_to_life_over_4_seconds_%_during_effect	2	-1	15	{2:1}% of Damage taken during effect Recouped as Life
+=UniqueSwordCanEntrapSouls
+	-1	-1	-1	Can be Tempered in Soulflames
+=UniqueDomhanLocalAddedPhysicalDamage1
+local_minimum_added_physical_damage,local_maximum_added_physical_damage	0	1	5	Adds {0:1} to {1:1} Physical Damage
+=UniqueDomhanDuelist1
+local_minimum_added_physical_damage,local_maximum_added_physical_damage	0	1	-1	Adds {0:1} to {1:1} Physical Damage
+=UniqueDomhanMercenary1
+local_minimum_added_physical_damage,local_maximum_added_physical_damage	0	1	-1	Adds {0:1} to {1:1} Physical Damage
+=UniqueDomhanRanger1
+local_minimum_added_lightning_damage,local_maximum_added_lightning_damage	0	1	-1	Adds {0:1} to {1:1} Lightning Damage
+=UniqueDomhanHuntress1
+local_minimum_added_physical_damage,local_maximum_added_physical_damage	0	1	-1	Adds {0:1} to {1:1} Physical Damage
+=UniqueDomhanShadow1
+local_minimum_added_physical_damage,local_maximum_added_physical_damage	0	1	-1	Adds {0:1} to {1:1} Physical Damage
+=UniqueDomhanMonk1
+local_minimum_added_physical_damage,local_maximum_added_physical_damage	0	1	-1	Adds {0:1} to {1:1} Physical Damage
+=UniqueDomhanWitch4
+local_minimum_added_chaos_damage,local_maximum_added_chaos_damage	0	1	-1	Adds {0:1} to {1:1} Chaos damage
+=UniqueDomhanSorceress1
+local_minimum_added_physical_damage,local_maximum_added_physical_damage	0	1	-1	Adds {0:1} to {1:1} Physical Damage
+=UniqueDomhanDruid1
+local_minimum_added_physical_damage,local_maximum_added_physical_damage	0	1	-1	Adds {0:1} to {1:1} Physical Damage
+=UniqueDomhanWarrior1
+local_minimum_added_physical_damage,local_maximum_added_physical_damage	0	1	-1	Adds {0:1} to {1:1} Physical Damage
+=UniqueDomhanExecutioner1
+local_minimum_added_physical_damage,local_maximum_added_physical_damage	0	1	-1	Adds {0:1} to {1:1} Physical Damage
+=UniqueDomhanExecutionerEndgame1
+local_minimum_added_physical_damage,local_maximum_added_physical_damage	0	1	13	Adds {0:1} to {1:1} Physical Damage
+=UniqueDomhanGeonor1
+local_minimum_added_cold_damage,local_maximum_added_cold_damage	0	1	-1	Adds {0:1} to {1:1} Cold Damage
+=UniqueDomhanGeonorEndgame1
+local_minimum_added_cold_damage,local_maximum_added_cold_damage	0	1	35	Adds {0:1} to {1:1} Cold Damage
+=UniqueDomhanZalmarath1
+local_minimum_added_physical_damage,local_maximum_added_physical_damage	0	1	-1	Adds {0:1} to {1:1} Physical Damage
+=UniqueDomhanZalmarath2
+local_minimum_added_fire_damage,local_maximum_added_fire_damage	0	1	-1	Adds {0:1} to {1:1} Fire Damage
+=UniqueDomhanZalmarathEndgame1
+local_minimum_added_fire_damage,local_maximum_added_fire_damage	0	1	17.5	Adds {0:1} to {1:1} Fire Damage
+=UniqueDomhanJamanra1
+local_minimum_added_lightning_damage,local_maximum_added_lightning_damage	0	1	-1	Adds {0:1} to {1:1} Lightning Damage
+=UniqueDomhanJamanraEndgame1
+local_minimum_added_lightning_damage,local_maximum_added_lightning_damage	0	1	19	Adds {0:1} to {1:1} Lightning Damage
+=UniqueDomhanXyclucian1
+local_minimum_added_fire_damage,local_maximum_added_fire_damage	0	1	-1	Adds {0:1} to {1:1} Fire Damage
+=UniqueDomhanXyclucian2
+local_minimum_added_cold_damage,local_maximum_added_cold_damage	0	1	-1	Adds {0:1} to {1:1} Cold Damage
+=UniqueDomhanXyclucian3
+local_minimum_added_lightning_damage,local_maximum_added_lightning_damage	0	1	-1	Adds {0:1} to {1:1} Lightning Damage
+=UniqueDomhanXyclucianEndgame1
+local_minimum_added_fire_damage,local_maximum_added_fire_damage	0	1	9.5	Adds {0:1} to {1:1} Fire Damage
+=UniqueDomhanXyclucianEndgame2
+local_minimum_added_cold_damage,local_maximum_added_cold_damage	0	1	6.5	Adds {0:1} to {1:1} Cold Damage
+=UniqueDomhanXyclucianEndgame3
+local_minimum_added_lightning_damage,local_maximum_added_lightning_damage	0	1	9.5	Adds {0:1} to {1:1} Lightning Damage
+=UniqueDomhanQueenOfFilth1
+local_minimum_added_physical_damage,local_maximum_added_physical_damage	0	1	-1	Adds {0:1} to {1:1} Physical Damage
+=UniqueDomhanQueenOfFilthEndgame1
+local_minimum_added_physical_damage,local_maximum_added_physical_damage	0	1	12.5	Adds {0:1} to {1:1} Physical Damage
+=UniqueDomhanViper1
+local_minimum_added_physical_damage,local_maximum_added_physical_damage	0	1	-1	Adds {0:1} to {1:1} Physical Damage
+=UniqueDomhanViperEndgame1
+local_minimum_added_physical_damage,local_maximum_added_physical_damage	0	1	13	Adds {0:1} to {1:1} Physical Damage
+=UniqueDomhanPrisoner1
+local_minimum_added_physical_damage,local_maximum_added_physical_damage	0	1	-1	Adds {0:1} to {1:1} Physical Damage
+=UniqueDomhanPrisonerEndgame1
+local_minimum_added_physical_damage,local_maximum_added_physical_damage	0	1	12.5	Adds {0:1} to {1:1} Physical Damage
+=UniqueDomhanHartlin1
+local_minimum_added_fire_damage,local_maximum_added_fire_damage	0	1	-1	Adds {0:1} to {1:1} Fire Damage
+=UniqueDomhanHartlinEndgame1
+local_minimum_added_fire_damage,local_maximum_added_fire_damage	0	1	28.5	Adds {0:1} to {1:1} Fire Damage
+=UniqueDomhanSiren1
+local_minimum_added_cold_damage,local_maximum_added_cold_damage	0	1	-1	Adds {0:1} to {1:1} Cold Damage
+=UniqueDomhanSirenEndgame1
+local_minimum_added_cold_damage,local_maximum_added_cold_damage	0	1	22	Adds {0:1} to {1:1} Cold Damage
+=UniqueDomhanMidwife1
+local_minimum_added_physical_damage,local_maximum_added_physical_damage	0	1	-1	Adds {0:1} to {1:1} Physical Damage
+=UniqueDomhanSiro1
+local_minimum_added_physical_damage,local_maximum_added_physical_damage	0	1	-1	Adds {0:1} to {1:1} Physical Damage
+=UniqueDomhanTheBeast1
+local_minimum_added_physical_damage,local_maximum_added_physical_damage	0	1	-1	Adds {0:1} to {1:1} Physical Damage
+=UniqueDomhanPaleAngel1
+local_minimum_added_physical_damage,local_maximum_added_physical_damage	0	1	13.5	Adds {0:1} to {1:1} Physical Damage
+=UniqueDomhanArbiterOfAsh1
+local_minimum_added_fire_damage,local_maximum_added_fire_damage	0	1	35	Adds {0:1} to {1:1} Fire Damage
+=UniqueDomhanArbiterOfDivinity1
+local_minimum_added_lightning_damage,local_maximum_added_lightning_damage	0	1	19	Adds {0:1} to {1:1} Lightning Damage
+=UniqueDomhanXesht2
+local_minimum_added_chaos_damage,local_maximum_added_chaos_damage	0	1	40	Adds {0:1} to {1:1} Chaos damage
+=UniqueDomhanBodach1
+local_minimum_added_physical_damage,local_maximum_added_physical_damage	0	1	13	Adds {0:1} to {1:1} Physical Damage
+=UniqueDomhanAberration1
+local_minimum_added_cold_damage,local_maximum_added_cold_damage	0	1	15	Adds {0:1} to {1:1} Cold Damage
+=UniqueDomhanAberration6
+local_attacks_have_added_min_cold_damage_equal_to_%_of_maximum_mana,local_attacks_have_added_max_cold_damage_equal_to_%_of_maximum_mana	0	1	1.5	Attacks with this Weapon have Added Cold Damage equal to {0:1}% to {1:1}% of maximum Mana
+=UniqueDomhanOlroth1
+local_minimum_added_physical_damage,local_maximum_added_physical_damage	0	1	13.5	Adds {0:1} to {1:1} Physical Damage
+=UniqueDomhanSevira1
+local_minimum_added_physical_damage,local_maximum_added_physical_damage	0	1	12.5	Adds {0:1} to {1:1} Physical Damage
+=AbyssModJewelPrefixSpellDamageArmour
+physical_damage_reduction_rating_+%	0	-1	5	{0:1}% increased Armour
+spell_damage_+%	1	-1	4	{1:1}% increased Spell Damage
+=AbyssModJewelPrefixSpellDamageEvasion
+evasion_rating_+%	0	-1	5	{0:1}% increased Evasion Rating
+spell_damage_+%	1	-1	4	{1:1}% increased Spell Damage
+=AbyssModJewelPrefixSpellDamageEnergyShield
+maximum_energy_shield_+%	0	-1	5	{0:1}% increased maximum Energy Shield
+spell_damage_+%	1	-1	4	{1:1}% increased Spell Damage
+=AbyssModJewelPrefixAttackDamageArmour
+physical_damage_reduction_rating_+%	0	-1	5	{0:1}% increased Armour
+attack_damage_+%	1	-1	4	{1:1}% increased Attack Damage
+=AbyssModJewelPrefixAttackDamageEvasion
+evasion_rating_+%	0	-1	5	{0:1}% increased Evasion Rating
+attack_damage_+%	1	-1	4	{1:1}% increased Attack Damage
+=AbyssModJewelPrefixAttackDamageEnergyShield
+maximum_energy_shield_+%	0	-1	5	{0:1}% increased maximum Energy Shield
+attack_damage_+%	1	-1	4	{1:1}% increased Attack Damage
+=AbyssModJewelPrefixMinionDamageArmour
+physical_damage_reduction_rating_+%	0	-1	5	{0:1}% increased Armour
+minion_damage_+%	1	-1	4	Minions deal {1:1}% increased Damage
+=AbyssModJewelPrefixMinionDamageEvasion
+evasion_rating_+%	0	-1	5	{0:1}% increased Evasion Rating
+minion_damage_+%	1	-1	4	Minions deal {1:1}% increased Damage
+=AbyssModJewelPrefixMinionDamageEnergyShield
+maximum_energy_shield_+%	0	-1	5	{0:1}% increased maximum Energy Shield
+minion_damage_+%	1	-1	4	Minions deal {1:1}% increased Damage
+=AbyssModJewelPrefixThornsDamageArmour
+physical_damage_reduction_rating_+%	0	-1	5	{0:1}% increased Armour
+thorns_damage_+%	1	-1	4	{1:1}% increased Thorns damage
+=AbyssModJewelPrefixThornsDamageEvasion
+evasion_rating_+%	0	-1	5	{0:1}% increased Evasion Rating
+thorns_damage_+%	1	-1	4	{1:1}% increased Thorns damage
+=AbyssModJewelPrefixThornsDamageEnergyShield
+maximum_energy_shield_+%	0	-1	5	{0:1}% increased maximum Energy Shield
+thorns_damage_+%	1	-1	4	{1:1}% increased Thorns damage
+=AbyssModJewelPrefixTotemDamageArmour
+physical_damage_reduction_rating_+%	0	-1	5	{0:1}% increased Armour
+totem_damage_+%	1	-1	4	{1:1}% increased Totem Damage
+=AbyssModJewelPrefixTotemDamageEvasion
+evasion_rating_+%	0	-1	5	{0:1}% increased Evasion Rating
+totem_damage_+%	1	-1	4	{1:1}% increased Totem Damage
+=AbyssModJewelPrefixTotemDamageEnergyShield
+maximum_energy_shield_+%	0	-1	5	{0:1}% increased maximum Energy Shield
+totem_damage_+%	1	-1	4	{1:1}% increased Totem Damage
+=AbyssModJewelPrefixFireDamageAndPen
+fire_damage_+%	0	-1	4	{0:1}% increased Fire Damage
+base_reduce_enemy_fire_resistance_%	1	-1	3	Damage Penetrates {1:1}% Fire Resistance
+=AbyssModJewelPrefixLightningDamageAndPen
+lightning_damage_+%	0	-1	4	{0:1}% increased Lightning Damage
+base_reduce_enemy_lightning_resistance_%	1	-1	3	Damage Penetrates {1:1}% Lightning Resistance
+=AbyssModJewelPrefixColdDamageAndPen
+cold_damage_+%	0	-1	4	{0:1}% increased Cold Damage
+base_reduce_enemy_cold_resistance_%	1	-1	3	Damage Penetrates {1:1}% Cold Resistance
+=AbyssModJewelPrefixBleedChanceAndMagnitude
+bleed_chance_+%	0	-1	-1	{0:1}% increased chance to inflict Bleeding
+base_bleeding_effect_+%	1	-1	5	{1:1}% increased Magnitude of Bleeding you inflict
+=AbyssModJewelPrefixPoisonChanceAndMagnitude
+poison_chance_+%	0	-1	-1	{0:1}% increased chance to Poison
+base_poison_effect_+%	1	-1	5	{1:1}% increased Magnitude of Poison you inflict
+=AbyssModJewelPrefixWarcryBuffEffectAndDamage
+warcry_buff_effect_+%	0	-1	4	{0:1}% increased Warcry Buff Effect
+warcry_damage_+%	1	-1	5	{1:1}% increased Damage with Warcries
+=AbyssModJewelPrefixCompanionLifeAndDamage
+companion_maximum_life_+%	0	-1	5	Companions have {0:1}% increased maximum Life
+companion_damage_+%	1	-1	5	Companions deal {1:1}% increased Damage
+=AbyssModJewelPrefixGlobalPhysicalDamageArmourBreak
+physical_damage_+%	0	-1	4	{0:1}% increased Global Physical Damage
+armour_break_amount_+%	1	-1	4	Break {1:1}% increased Armour
+=AbyssModJewelPrefixElementalDamageAilmentMagnitude
+elemental_damage_+%	0	-1	4	{0:1}% increased Elemental Damage
+ailment_effect_+%	1	-1	4	{1:1}% increased Magnitude of Ailments you inflict
+=AbyssModJewelPrefixChaosDamageWitherEffect
+chaos_damage_+%	0	-1	4	{0:1}% increased Chaos Damage
+withered_magnitude_+%	1	-1	3	{1:1}% increased Withered Magnitude
+=AbyssModJewelPrefixMinionAreaAndLife
+minion_maximum_life_+%	1	-1	4	Minions have {1:1}% increased maximum Life
+=AbyssModJewelPrefixAuraSkillEffectPresenceAreaOfEffect
+aura_effect_+%	0	-1	2	Aura Skills have {0:1}% increased Magnitudes
+presence_area_+%	1	-1	7	{1:1}% increased Presence Area of Effect
+=AbyssModBeltAmanamuPrefixGainFireThornsPer100MaximumLife
+thorns_maximum_fire_damage_per_100_life,thorns_minimum_fire_damage_per_100_life	0	1	-1	{0:1} to {1:1} Fire Thorns damage per 100 maximum Life
+=AbyssModShieldUlamanSuffixLightningTakenAsPhysAndGlancingWhileActiveBlocking
+physical_hit_and_dot_damage_%_taken_as_lightning_while_active_blocking	0	-1	10	{0:1}% of Physical damage taken as Lightning damage while Blocking
+block_%_damage_taken_while_active_blocking	1	-1	7	You take +{1:1}% of damage from Blocked Hits while Blocking
+=AbyssModWandAmanamuPrefixHybridSpellAndMinionDamage
+minion_damage_+%	0	-1	9	Minions deal {0:1}% increased Damage
+spell_damage_+%	1	-1	9	{1:1}% increased Spell Damage
+=AbyssModWandAmanamuPrefixHybridMoreSpellAndIncreasedMinionDamage
+minion_damage_+%	0	-1	9	Minions deal {0:1}% increased Damage
+wand_mod_all_spell_damage_+%_final	1	-1	4	{1:1}% more Spell Damage
+=AbyssModWandAmanamuSuffixSpellManaCostConvertedToLifeSkillEfficiency
+spells_cost_life_instead_of_mana_%	0	-1	10	{0:1}% of Spell Mana Cost Converted to Life Cost
+base_skill_cost_efficiency_+%	1	-1	5	{1:1}% increased Cost Efficiency
+=AbyssModAllMacesKurgalPrefixIncreasedPhysicalDamageReducedAttackSpeed
+local_physical_damage_+%	0	-1	44	{0:1}% increased Physical Damage
+local_attack_speed_+%	1	-1	-1	{1:-1}% reduced Attack Speed
+=AbyssModQuarterstaffUlamanPrefixLightningDamageShockMagnitude
+lightning_damage_+%	0	-1	13	{0:1}% increased Lightning Damage
+shock_effect_+%	1	-1	9	{1:1}% increased Magnitude of Shock you inflict
+=AbyssModQuarterstaffAmanamuPrefixFireDamageIgniteMagnitude
+fire_damage_+%	0	-1	13	{0:1}% increased Fire Damage
+base_ignite_effect_+%	1	-1	9	{1:1}% increased Ignite Magnitude
+=AbyssModQuarterstaffKurgalPrefixColdDamageFreezeBuildup
+cold_damage_+%	0	-1	13	{0:1}% increased Cold Damage
+hit_damage_freeze_multiplier_+%	1	-1	9	{1:1}% increased Freeze Buildup
+=AbyssModCrossbowAmanamuPrefixGrenadeDamageAndDuration
+grenade_skill_damage_+%	0	-1	20	{0:1}% increased Grenade Damage
+grenade_skill_duration_+%	1	-1	10	{1:1}% increased Skill Effect Duration for Grenade Skills
+=AbyssModBowSpearUlamanSuffixAttackSpeedLocalAndWithCompanion
+local_attack_speed_+%	0	-1	5	{0:1}% increased Attack Speed
+attack_speed_+%_while_in_presence_of_companion	1	-1	5	{1:1}% increased Attack Speed while your Companion is in your Presence
+=AbyssModBowSpearAmanamuPrefixCompanionDamageAndDamageWithCompanion
+companion_damage_+%	0	-1	19	Companions deal {0:1}% increased Damage
+damage_+%_while_in_presence_of_companion	1	-1	19	{1:1}% increased Damage while your Companion is in your Presence
+=AbyssModBowSpearAmanamuSuffixCompanionAndLocalAttackSpeed
+local_attack_speed_+%	0	-1	6	{0:1}% increased Attack Speed
+companion_attack_speed_+%	1	-1	6	Companions have {1:1}% increased Attack Speed
+=UniqueKulemakUnholyMightAndMagnitude_1
+have_unholy_might	0	-1	-1	You have Unholy Might
+base_unholy_might_granted_magnitude_+%	1	-1	28	{1:1}% increased Magnitude of Unholy Might buffs you grant
+=UniqueKulemakChaosDamageAndExplosion_1
+chaos_damage_+%	0	-1	60	{0:1}% increased Chaos Damage
+explode_enemies_for_25%_life_as_chaos_on_kill_chance_%	1	-1	5	Enemies you kill have a {1:1}% chance to explode, dealing a quarter of their maximum Life as Chaos damage
+=UniqueKulemakSpellPhysicalDamageBleedChance_1
+spell_physical_damage_+%	0	-1	60	{0:1}% increased Spell Physical Damage
+hit_damage_pin_multiplier_+%	1	-1	10	{1:1}% increased Pin Buildup
+=UniqueKulemakChaosDamageCurseLowersChaosRes_1
+chaos_damage_+%	0	-1	60	{0:1}% increased Chaos Damage
+enemies_chaos_resistance_%_while_cursed	1	-1	3	Enemies you Curse have -{1:-1}% to Chaos Resistance
+=UniqueKulemakSpiritAndSpiritReservationEfficiency_1
+base_spirit_from_equipment	0	-1	20	+{0:1} to Spirit
+base_spirit_reservation_efficiency_+%	1	-1	4	{1:1}% increased Spirit Reservation Efficiency of Skills
+=UniqueKulemakElementalDamageEleAilmentDuration_1
+elemental_damage_+%	0	-1	60	{0:1}% increased Elemental Damage
+base_elemental_status_ailment_duration_+%	1	-1	10	{1:1}% increased Duration of Elemental Ailments on Enemies
+=UniqueFallenFormationLifeAndManaRegenAura1
+allies_in_your_presence_gain_x_mana_regen_per_second_equal_to_%_of_your_maximum_mana	0	-1	2	Allies in your Presence Regenerate Mana equal to {0:1}% of your maximum Mana per second
+allies_in_your_presence_gain_x_life_regen_per_second_equal_to_%_of_your_maximum_life	1	-1	2	Allies in your Presence Regenerate Life equal to {1:1}% of your maximum Life per second
+=TheFlawedEdictUnique__1
+local_edict_declaration_gain_per_mod_disabled	1	-1	-1	DNT-UNUSED Gain {1:1}% Edict Declaration when you disable a rare monster mod
+=UniqueMapAbyssOverrun
+map_abyss_overrun_extra_pits	0	-1	4	Map contains {0:1} additional Abysses
+	-1	-1	-1	Map is overrun by the Abyssal
+=UniqueMutatedVaalLocalPhysicalDamage1
+local_minimum_added_physical_damage,local_maximum_added_physical_damage	0	1	20	Adds {0:1} to {1:1} Physical Damage
+=UniqueMutatedVaalLocalPhysicalDamage
+local_minimum_added_physical_damage,local_maximum_added_physical_damage	0	1	7	Adds {0:1} to {1:1} Physical Damage
+=UniqueMutatedVaalLocalPhysicalDamage3
+local_minimum_added_physical_damage,local_maximum_added_physical_damage	0	1	6	Adds {0:1} to {1:1} Physical Damage
+=UniqueMutatedVaalLocalPhysicalDamage2
+local_minimum_added_physical_damage,local_maximum_added_physical_damage	0	1	19	Adds {0:1} to {1:1} Physical Damage
+=CorruptionUpgradeLocalAddedFireDamage1
+local_minimum_added_fire_damage,local_maximum_added_fire_damage	0	1	15.5	Adds {0:1} to {1:1} Fire Damage
+=CorruptionUpgradeLocalAddedFireDamageTwoHand1
+local_minimum_added_fire_damage,local_maximum_added_fire_damage	0	1	8.5	Adds {0:1} to {1:1} Fire Damage
+=CorruptionUpgradeLocalAddedColdDamage1
+local_minimum_added_cold_damage,local_maximum_added_cold_damage	0	1	15	Adds {0:1} to {1:1} Cold Damage
+=CorruptionUpgradeLocalAddedColdDamageTwoHand1
+local_minimum_added_cold_damage,local_maximum_added_cold_damage	0	1	7	Adds {0:1} to {1:1} Cold Damage
+=CorruptionUpgradeLocalAddedLightningDamage1
+local_minimum_added_lightning_damage,local_maximum_added_lightning_damage	0	1	12.5	Adds {0:1} to {1:1} Lightning Damage
+=CorruptionUpgradeLocalAddedLightningDamageTwoHand1
+local_minimum_added_lightning_damage,local_maximum_added_lightning_damage	0	1	6	Adds {0:1} to {1:1} Lightning Damage
+=CorruptionUpgradeLocalAddedChaosDamage1
+local_minimum_added_chaos_damage,local_maximum_added_chaos_damage	0	1	5	Adds {0:1} to {1:1} Chaos damage
+=CorruptionUpgradeLocalAddedChaosDamageTwoHand1
+local_minimum_added_chaos_damage,local_maximum_added_chaos_damage	0	1	7	Adds {0:1} to {1:1} Chaos damage
+=AlloySpellLevelManaHybrid1
+base_maximum_mana	0	-1	46	+{0:1} to maximum Mana
+spell_skill_gem_level_+	1	-1	-1	+{1:1} to Level of all Spell Skills
+=AlloyAccuracyAttackSpeedHybrid1
+accuracy_rating	0	-1	100	+{0:1} to Accuracy Rating
+local_attack_speed_+%	1	-1	3	{1:1}% increased Attack Speed
+=AlloyAccuracyCritChanceHybrid1
+accuracy_rating	0	-1	100	+{0:1} to Accuracy Rating
+local_critical_strike_chance_+%	1	-1	3	{1:1}% increased Critical Hit Chance
+=AlloyManaNearbyAllyAttackSpeedHybrid1
+base_maximum_mana	0	-1	4	+{0:1} to maximum Mana
+allies_in_presence_attack_speed_+%	1	-1	4	Allies in your Presence have {1:1}% increased Attack Speed
+=AlloyCastSpeedDamageAsExtraColdHybrid1
+base_cast_speed_+%	0	-1	8	{0:1}% increased Cast Speed
+non_skill_base_elemental_damage_%_to_gain_as_cold	1	-1	5	Gain {1:1}% of Elemental Damage as Extra Cold Damage
+=AlloyCastSpeedDamageAsExtraColdHybridOneHand1
+base_cast_speed_+%	0	-1	5	{0:1}% increased Cast Speed
+non_skill_base_elemental_damage_%_to_gain_as_cold	1	-1	4	Gain {1:1}% of Elemental Damage as Extra Cold Damage
+=AlloyAttributeIncreasedLocalPhysicalDamageHybrid1
+base_all_attributes	0	-1	3	+{0:1} to all Attributes
+local_physical_damage_+%	1	-1	5	{1:1}% increased Physical Damage
+=AlloySpiritPresenceAreaOfEffectHybrid1
+local_spirit_+%	0	-1	4	{0:1}% increased Spirit
+presence_area_+%	1	-1	10	{1:1}% increased Presence Area of Effect
+=HandWrapsFireResist1
+base_fire_damage_resistance_%	0	-1	4	+{0:1}% to Fire Resistance
+base_maximum_fire_damage_resistance_%	1	-1	-1	+{1:1}% to Maximum Fire Resistance
+=HandWrapsFireResist2
+base_fire_damage_resistance_%	0	-1	4	+{0:1}% to Fire Resistance
+base_maximum_fire_damage_resistance_%	1	-1	-1	+{1:1}% to Maximum Fire Resistance
+=HandWrapsFireResist3
+base_fire_damage_resistance_%	0	-1	4	+{0:1}% to Fire Resistance
+base_maximum_fire_damage_resistance_%	1	-1	-1	+{1:1}% to Maximum Fire Resistance
+=HandWrapsFireResist4
+base_fire_damage_resistance_%	0	-1	4	+{0:1}% to Fire Resistance
+base_maximum_fire_damage_resistance_%	1	-1	-1	+{1:1}% to Maximum Fire Resistance
+=HandWrapsFireResist5
+base_fire_damage_resistance_%	0	-1	4	+{0:1}% to Fire Resistance
+base_maximum_fire_damage_resistance_%	1	-1	-1	+{1:1}% to Maximum Fire Resistance
+=HandWrapsFireResist6
+base_fire_damage_resistance_%	0	-1	4	+{0:1}% to Fire Resistance
+base_maximum_fire_damage_resistance_%	1	-1	-1	+{1:1}% to Maximum Fire Resistance
+=HandWrapsFireResist7
+base_fire_damage_resistance_%	0	-1	4	+{0:1}% to Fire Resistance
+base_maximum_fire_damage_resistance_%	1	-1	-1	+{1:1}% to Maximum Fire Resistance
+=HandWrapsFireResist8
+base_fire_damage_resistance_%	0	-1	4	+{0:1}% to Fire Resistance
+base_maximum_fire_damage_resistance_%	1	-1	-1	+{1:1}% to Maximum Fire Resistance
+=HandWrapsColdResist1
+base_cold_damage_resistance_%	0	-1	4	+{0:1}% to Cold Resistance
+base_maximum_cold_damage_resistance_%	1	-1	-1	+{1:1}% to Maximum Cold Resistance
+=HandWrapsColdResist2
+base_cold_damage_resistance_%	0	-1	4	+{0:1}% to Cold Resistance
+base_maximum_cold_damage_resistance_%	1	-1	-1	+{1:1}% to Maximum Cold Resistance
+=HandWrapsColdResist3
+base_cold_damage_resistance_%	0	-1	4	+{0:1}% to Cold Resistance
+base_maximum_cold_damage_resistance_%	1	-1	-1	+{1:1}% to Maximum Cold Resistance
+=HandWrapsColdResist4
+base_cold_damage_resistance_%	0	-1	4	+{0:1}% to Cold Resistance
+base_maximum_cold_damage_resistance_%	1	-1	-1	+{1:1}% to Maximum Cold Resistance
+=HandWrapsColdResist5
+base_cold_damage_resistance_%	0	-1	4	+{0:1}% to Cold Resistance
+base_maximum_cold_damage_resistance_%	1	-1	-1	+{1:1}% to Maximum Cold Resistance
+=HandWrapsColdResist6
+base_cold_damage_resistance_%	0	-1	4	+{0:1}% to Cold Resistance
+base_maximum_cold_damage_resistance_%	1	-1	-1	+{1:1}% to Maximum Cold Resistance
+=HandWrapsColdResist7
+base_cold_damage_resistance_%	0	-1	4	+{0:1}% to Cold Resistance
+base_maximum_cold_damage_resistance_%	1	-1	-1	+{1:1}% to Maximum Cold Resistance
+=HandWrapsColdResist8
+base_cold_damage_resistance_%	0	-1	4	+{0:1}% to Cold Resistance
+base_maximum_cold_damage_resistance_%	1	-1	-1	+{1:1}% to Maximum Cold Resistance
+=HandWrapsLightningResist1
+base_lightning_damage_resistance_%	0	-1	4	+{0:1}% to Lightning Resistance
+base_maximum_lightning_damage_resistance_%	1	-1	-1	+{1:1}% to Maximum Lightning Resistance
+=HandWrapsLightningResist2
+base_lightning_damage_resistance_%	0	-1	4	+{0:1}% to Lightning Resistance
+base_maximum_lightning_damage_resistance_%	1	-1	-1	+{1:1}% to Maximum Lightning Resistance
+=HandWrapsLightningResist3
+base_lightning_damage_resistance_%	0	-1	4	+{0:1}% to Lightning Resistance
+base_maximum_lightning_damage_resistance_%	1	-1	-1	+{1:1}% to Maximum Lightning Resistance
+=HandWrapsLightningResist4
+base_lightning_damage_resistance_%	0	-1	4	+{0:1}% to Lightning Resistance
+base_maximum_lightning_damage_resistance_%	1	-1	-1	+{1:1}% to Maximum Lightning Resistance
+=HandWrapsLightningResist5
+base_lightning_damage_resistance_%	0	-1	4	+{0:1}% to Lightning Resistance
+base_maximum_lightning_damage_resistance_%	1	-1	-1	+{1:1}% to Maximum Lightning Resistance
+=HandWrapsLightningResist6
+base_lightning_damage_resistance_%	0	-1	4	+{0:1}% to Lightning Resistance
+base_maximum_lightning_damage_resistance_%	1	-1	-1	+{1:1}% to Maximum Lightning Resistance
+=HandWrapsLightningResist7
+base_lightning_damage_resistance_%	0	-1	4	+{0:1}% to Lightning Resistance
+base_maximum_lightning_damage_resistance_%	1	-1	-1	+{1:1}% to Maximum Lightning Resistance
+=HandWrapsLightningResist8
+base_lightning_damage_resistance_%	0	-1	4	+{0:1}% to Lightning Resistance
+base_maximum_lightning_damage_resistance_%	1	-1	-1	+{1:1}% to Maximum Lightning Resistance
+=HandWrapsChaosResist1
+base_chaos_damage_resistance_%	0	-1	3	+{0:1}% to Chaos Resistance
+base_maximum_chaos_damage_resistance_%	1	-1	-1	+{1:1}% to Maximum Chaos Resistance
+=HandWrapsChaosResist2
+base_chaos_damage_resistance_%	0	-1	3	+{0:1}% to Chaos Resistance
+base_maximum_chaos_damage_resistance_%	1	-1	-1	+{1:1}% to Maximum Chaos Resistance
+=HandWrapsChaosResist3
+base_chaos_damage_resistance_%	0	-1	3	+{0:1}% to Chaos Resistance
+base_maximum_chaos_damage_resistance_%	1	-1	-1	+{1:1}% to Maximum Chaos Resistance
+=HandWrapsChaosResist4
+base_chaos_damage_resistance_%	0	-1	3	+{0:1}% to Chaos Resistance
+base_maximum_chaos_damage_resistance_%	1	-1	-1	+{1:1}% to Maximum Chaos Resistance
+=HandWrapsChaosResist5
+base_chaos_damage_resistance_%	0	-1	3	+{0:1}% to Chaos Resistance
+base_maximum_chaos_damage_resistance_%	1	-1	-1	+{1:1}% to Maximum Chaos Resistance
+=HandWrapsChaosResist6
+base_chaos_damage_resistance_%	0	-1	3	+{0:1}% to Chaos Resistance
+base_maximum_chaos_damage_resistance_%	1	-1	-1	+{1:1}% to Maximum Chaos Resistance
+=HandWrapsLocalIncreasedPhysicalDamageReductionRating1
+local_hand_wraps_evasion_rating_per_2_levels	0	-1	-1	Has +{0:1} to Evasion Rating per 2 player levels
+local_hand_wraps_energy_shield_per_2_levels	1	-1	-1	Has +{1:1} to maximum Energy Shield per 2 player levels
+=HandWrapsLocalIncreasedPhysicalDamageReductionRating2
+local_hand_wraps_evasion_rating_per_2_levels	0	-1	-1	Has +{0:1} to Evasion Rating per 2 player levels
+local_hand_wraps_energy_shield_per_2_levels	1	-1	-1	Has +{1:1} to maximum Energy Shield per 2 player levels
+=HandWrapsLocalIncreasedPhysicalDamageReductionRating3
+local_hand_wraps_evasion_rating_per_2_levels	0	-1	-1	Has +{0:1} to Evasion Rating per 2 player levels
+local_hand_wraps_energy_shield_per_2_levels	1	-1	-1	Has +{1:1} to maximum Energy Shield per 2 player levels
+=HandWrapsLocalIncreasedPhysicalDamageReductionRating4
+local_hand_wraps_evasion_rating_per_2_levels	0	-1	-1	Has +{0:1} to Evasion Rating per 2 player levels
+local_hand_wraps_energy_shield_per_2_levels	1	-1	-1	Has +{1:1} to maximum Energy Shield per 2 player levels
+=HandWrapsLocalIncreasedPhysicalDamageReductionRating5
+local_hand_wraps_evasion_rating_per_2_levels	0	-1	-1	Has +{0:1} to Evasion Rating per 2 player levels
+local_hand_wraps_energy_shield_per_2_levels	1	-1	-1	Has +{1:1} to maximum Energy Shield per 2 player levels
+=HandWrapsLocalIncreasedPhysicalDamageReductionRating6
+local_hand_wraps_evasion_rating_per_2_levels	0	-1	-1	Has +{0:1} to Evasion Rating per 2 player levels
+local_hand_wraps_energy_shield_per_2_levels	1	-1	-1	Has +{1:1} to maximum Energy Shield per 2 player levels
+=HandWrapsLocalIncreasedPhysicalDamageReductionRating7
+local_hand_wraps_evasion_rating_per_2_levels	0	-1	-1	Has +{0:1} to Evasion Rating per 2 player levels
+local_hand_wraps_energy_shield_per_2_levels	1	-1	-1	Has +{1:1} to maximum Energy Shield per 2 player levels
+=HandWrapsLocalIncreasedEvasionRating1
+local_hand_wraps_evasion_rating_per_2_levels	0	-1	-1	Has +{0:1} to Evasion Rating per 2 player levels
+local_hand_wraps_energy_shield_per_2_levels	1	-1	-1	Has +{1:1} to maximum Energy Shield per 2 player levels
+=HandWrapsLocalIncreasedEvasionRating2
+local_hand_wraps_evasion_rating_per_2_levels	0	-1	-1	Has +{0:1} to Evasion Rating per 2 player levels
+local_hand_wraps_energy_shield_per_2_levels	1	-1	-1	Has +{1:1} to maximum Energy Shield per 2 player levels
+=HandWrapsLocalIncreasedEvasionRating3
+local_hand_wraps_evasion_rating_per_2_levels	0	-1	-1	Has +{0:1} to Evasion Rating per 2 player levels
+local_hand_wraps_energy_shield_per_2_levels	1	-1	-1	Has +{1:1} to maximum Energy Shield per 2 player levels
+=HandWrapsLocalIncreasedEvasionRating4
+local_hand_wraps_evasion_rating_per_2_levels	0	-1	-1	Has +{0:1} to Evasion Rating per 2 player levels
+local_hand_wraps_energy_shield_per_2_levels	1	-1	-1	Has +{1:1} to maximum Energy Shield per 2 player levels
+=HandWrapsLocalIncreasedEvasionRating5
+local_hand_wraps_evasion_rating_per_2_levels	0	-1	-1	Has +{0:1} to Evasion Rating per 2 player levels
+local_hand_wraps_energy_shield_per_2_levels	1	-1	-1	Has +{1:1} to maximum Energy Shield per 2 player levels
+=HandWrapsLocalIncreasedEvasionRating6
+local_hand_wraps_evasion_rating_per_2_levels	0	-1	-1	Has +{0:1} to Evasion Rating per 2 player levels
+local_hand_wraps_energy_shield_per_2_levels	1	-1	-1	Has +{1:1} to maximum Energy Shield per 2 player levels
+=HandWrapsLocalIncreasedEvasionRating7
+local_hand_wraps_evasion_rating_per_2_levels	0	-1	-1	Has +{0:1} to Evasion Rating per 2 player levels
+local_hand_wraps_energy_shield_per_2_levels	1	-1	-1	Has +{1:1} to maximum Energy Shield per 2 player levels
+=HandWrapsLocalIncreasedEnergyShield1
+local_hand_wraps_evasion_rating_per_2_levels	0	-1	-1	Has +{0:1} to Evasion Rating per 2 player levels
+local_hand_wraps_energy_shield_per_2_levels	1	-1	-1	Has +{1:1} to maximum Energy Shield per 2 player levels
+=HandWrapsLocalIncreasedEnergyShield2
+local_hand_wraps_evasion_rating_per_2_levels	0	-1	-1	Has +{0:1} to Evasion Rating per 2 player levels
+local_hand_wraps_energy_shield_per_2_levels	1	-1	-1	Has +{1:1} to maximum Energy Shield per 2 player levels
+=HandWrapsLocalIncreasedEnergyShield3
+local_hand_wraps_evasion_rating_per_2_levels	0	-1	-1	Has +{0:1} to Evasion Rating per 2 player levels
+local_hand_wraps_energy_shield_per_2_levels	1	-1	-1	Has +{1:1} to maximum Energy Shield per 2 player levels
+=HandWrapsLocalIncreasedEnergyShield4
+local_hand_wraps_evasion_rating_per_2_levels	0	-1	-1	Has +{0:1} to Evasion Rating per 2 player levels
+local_hand_wraps_energy_shield_per_2_levels	1	-1	-1	Has +{1:1} to maximum Energy Shield per 2 player levels
+=HandWrapsLocalIncreasedEnergyShield5
+local_hand_wraps_evasion_rating_per_2_levels	0	-1	-1	Has +{0:1} to Evasion Rating per 2 player levels
+local_hand_wraps_energy_shield_per_2_levels	1	-1	-1	Has +{1:1} to maximum Energy Shield per 2 player levels
+=HandWrapsLocalIncreasedEnergyShield6
+local_hand_wraps_evasion_rating_per_2_levels	0	-1	-1	Has +{0:1} to Evasion Rating per 2 player levels
+local_hand_wraps_energy_shield_per_2_levels	1	-1	-1	Has +{1:1} to maximum Energy Shield per 2 player levels
+=HandWrapsLocalIncreasedEnergyShield7
+local_hand_wraps_evasion_rating_per_2_levels	0	-1	-1	Has +{0:1} to Evasion Rating per 2 player levels
+local_hand_wraps_energy_shield_per_2_levels	1	-1	-1	Has +{1:1} to maximum Energy Shield per 2 player levels
+=HandWrapsLocalBaseArmourAndEvasionRating1
+local_hand_wraps_evasion_rating_per_2_levels	0	-1	-1	Has +{0:1} to Evasion Rating per 2 player levels
+local_hand_wraps_energy_shield_per_2_levels	1	-1	-1	Has +{1:1} to maximum Energy Shield per 2 player levels
+=HandWrapsLocalBaseArmourAndEvasionRating2
+local_hand_wraps_evasion_rating_per_2_levels	0	-1	-1	Has +{0:1} to Evasion Rating per 2 player levels
+local_hand_wraps_energy_shield_per_2_levels	1	-1	-1	Has +{1:1} to maximum Energy Shield per 2 player levels
+=HandWrapsLocalBaseArmourAndEvasionRating3
+local_hand_wraps_evasion_rating_per_2_levels	0	-1	-1	Has +{0:1} to Evasion Rating per 2 player levels
+local_hand_wraps_energy_shield_per_2_levels	1	-1	-1	Has +{1:1} to maximum Energy Shield per 2 player levels
+=HandWrapsLocalBaseArmourAndEvasionRating4
+local_hand_wraps_evasion_rating_per_2_levels	0	-1	-1	Has +{0:1} to Evasion Rating per 2 player levels
+local_hand_wraps_energy_shield_per_2_levels	1	-1	-1	Has +{1:1} to maximum Energy Shield per 2 player levels
+=HandWrapsLocalBaseArmourAndEnergyShield1
+local_hand_wraps_evasion_rating_per_2_levels	0	-1	-1	Has +{0:1} to Evasion Rating per 2 player levels
+local_hand_wraps_energy_shield_per_2_levels	1	-1	-1	Has +{1:1} to maximum Energy Shield per 2 player levels
+=HandWrapsLocalBaseArmourAndEnergyShield2
+local_hand_wraps_evasion_rating_per_2_levels	0	-1	-1	Has +{0:1} to Evasion Rating per 2 player levels
+local_hand_wraps_energy_shield_per_2_levels	1	-1	-1	Has +{1:1} to maximum Energy Shield per 2 player levels
+=HandWrapsLocalBaseArmourAndEnergyShield3
+local_hand_wraps_evasion_rating_per_2_levels	0	-1	-1	Has +{0:1} to Evasion Rating per 2 player levels
+local_hand_wraps_energy_shield_per_2_levels	1	-1	-1	Has +{1:1} to maximum Energy Shield per 2 player levels
+=HandWrapsLocalBaseArmourAndEnergyShield4
+local_hand_wraps_evasion_rating_per_2_levels	0	-1	-1	Has +{0:1} to Evasion Rating per 2 player levels
+local_hand_wraps_energy_shield_per_2_levels	1	-1	-1	Has +{1:1} to maximum Energy Shield per 2 player levels
+=HandWrapsLocalBaseEvasionRatingAndEnergyShield1
+local_hand_wraps_evasion_rating_per_2_levels	0	-1	-1	Has +{0:1} to Evasion Rating per 2 player levels
+local_hand_wraps_energy_shield_per_2_levels	1	-1	-1	Has +{1:1} to maximum Energy Shield per 2 player levels
+=HandWrapsLocalBaseEvasionRatingAndEnergyShield2
+local_hand_wraps_evasion_rating_per_2_levels	0	-1	-1	Has +{0:1} to Evasion Rating per 2 player levels
+local_hand_wraps_energy_shield_per_2_levels	1	-1	-1	Has +{1:1} to maximum Energy Shield per 2 player levels
+=HandWrapsLocalBaseEvasionRatingAndEnergyShield3
+local_hand_wraps_evasion_rating_per_2_levels	0	-1	-1	Has +{0:1} to Evasion Rating per 2 player levels
+local_hand_wraps_energy_shield_per_2_levels	1	-1	-1	Has +{1:1} to maximum Energy Shield per 2 player levels
+=HandWrapsLocalBaseEvasionRatingAndEnergyShield4
+local_hand_wraps_evasion_rating_per_2_levels	0	-1	-1	Has +{0:1} to Evasion Rating per 2 player levels
+local_hand_wraps_energy_shield_per_2_levels	1	-1	-1	Has +{1:1} to maximum Energy Shield per 2 player levels
+=HandWrapsGlobalMeleeSkillGemLevel2
+all_skill_gem_quality_+	0	-1	2	+{0:1}% to Quality of all Skills
+melee_skill_gem_level_+	1	-1	-1	+{1:1} to Level of all Melee Skills
+=HandWrapsLifeLeech1
+base_life_leech_from_physical_attack_damage_permyriad	0	-1	0.9	Leech {0:0.01}% of Physical Attack Damage as Life
+base_life_leech_rate_+%	1	-1	5	Leech Life {1:-1}% slower
+=HandWrapsLifeLeech2
+base_life_leech_from_physical_attack_damage_permyriad	0	-1	1.9	Leech {0:0.01}% of Physical Attack Damage as Life
+base_life_leech_rate_+%	1	-1	5	Leech Life {1:-1}% slower
+=HandWrapsLifeLeech3
+base_life_leech_from_physical_attack_damage_permyriad	0	-1	0.9	Leech {0:0.01}% of Physical Attack Damage as Life
+base_life_leech_rate_+%	1	-1	5	Leech Life {1:-1}% slower
+=HandWrapsLifeLeech4
+base_life_leech_from_physical_attack_damage_permyriad	0	-1	1.9	Leech {0:0.01}% of Physical Attack Damage as Life
+base_life_leech_rate_+%	1	-1	5	Leech Life {1:-1}% slower
+=HandWrapsLifeLeech5
+base_life_leech_from_physical_attack_damage_permyriad	0	-1	1	Leech {0:0.01}% of Physical Attack Damage as Life
+base_life_leech_rate_+%	1	-1	5	Leech Life {1:-1}% slower
+=HandWrapsManaLeech1
+base_mana_leech_from_physical_attack_damage_permyriad	0	-1	1.9	Leech {0:0.01}% of Physical Attack Damage as Mana
+base_mana_leech_rate_+%	1	-1	5	Leech Mana {1:-1}% slower
+=HandWrapsManaLeech2
+base_mana_leech_from_physical_attack_damage_permyriad	0	-1	0.9	Leech {0:0.01}% of Physical Attack Damage as Mana
+base_mana_leech_rate_+%	1	-1	5	Leech Mana {1:-1}% slower
+=HandWrapsManaLeech3
+base_mana_leech_from_physical_attack_damage_permyriad	0	-1	1.9	Leech {0:0.01}% of Physical Attack Damage as Mana
+base_mana_leech_rate_+%	1	-1	5	Leech Mana {1:-1}% slower
+=HandWrapsManaLeech4
+base_mana_leech_from_physical_attack_damage_permyriad	0	-1	0.9	Leech {0:0.01}% of Physical Attack Damage as Mana
+base_mana_leech_rate_+%	1	-1	5	Leech Mana {1:-1}% slower
+=HandWrapsManaLeech5
+base_mana_leech_from_physical_attack_damage_permyriad	0	-1	1	Leech {0:0.01}% of Physical Attack Damage as Mana
+base_mana_leech_rate_+%	1	-1	5	Leech Mana {1:-1}% slower
+=HandWrapsAbyssModArmourJewelleryUlamanSuffixLightningChaosResistance
+base_chaos_damage_resistance_%	0	-1	4	+{0:1}% to Chaos Resistance
+base_maximum_lightning_damage_resistance_%	1	-1	1	+{1:1}% to Maximum Lightning Resistance
+=HandWrapsAbyssModArmourJewelleryAmanamuSuffixFireChaosResistance
+base_chaos_damage_resistance_%	0	-1	4	+{0:1}% to Chaos Resistance
+base_maximum_fire_damage_resistance_%	1	-1	1	+{1:1}% to Maximum Fire Resistance
+=HandWrapsAbyssModArmourJewelleryKurgalSuffixColdChaosResistance
+base_chaos_damage_resistance_%	0	-1	4	+{0:1}% to Chaos Resistance
+base_maximum_cold_damage_resistance_%	1	-1	1	+{1:1}% to Maximum Cold Resistance
+=HandWrapsUniqueShareChargesWithAllies1
+chance_to_grant_frenzy_charge_to_nearby_allies_on_hit_%	0	-1	5	{0:1}% chance to grant a Frenzy Charge to Allies in your Presence on Hit
+chance_to_grant_endurance_charge_to_nearby_allies_on_hit_%	1	-1	5	{1:1}% chance to grant a Endurance Charge to Allies in your Presence on Hit
+chance_to_grant_power_charge_to_nearby_allies_on_hit_%	2	-1	5	{2:1}% chance to grant a Power Charge to Allies in your Presence on Hit
+=HandWrapsUniqueLocalIncreasedPhysicalDamageReductionRating3
+local_hand_wraps_evasion_rating_per_2_levels	0	-1	-1	Has +{0:1} to Evasion Rating per 2 player levels
+local_hand_wraps_energy_shield_per_2_levels	1	-1	-1	Has +{1:1} to maximum Energy Shield per 2 player levels
+=HandWrapsUniqueAttackerTakesDamage8
+thorns_minimum_base_cold_damage,thorns_maximum_base_cold_damage	0	1	16	{0:1} to {1:1} Cold Thorns damage
+=HandWrapsUniqueLifeLeech2
+base_life_leech_from_physical_attack_damage_permyriad	0	-1	4	Leech {0:0.01}% of Physical Attack Damage as Life
+base_life_leech_rate_+%	1	-1	5	Leech Life {1:-1}% slower
+=HandWrapsUniqueLocalIncreasedEvasionRating4
+local_hand_wraps_evasion_rating_per_2_levels	0	-1	-1	Has +{0:1} to Evasion Rating per 2 player levels
+local_hand_wraps_energy_shield_per_2_levels	1	-1	-1	Has +{1:1} to maximum Energy Shield per 2 player levels
+=HandWrapsUniqueColdResist24
+base_cold_damage_resistance_%	0	-1	10	+{0:1}% to Cold Resistance
+base_maximum_cold_damage_resistance_%	1	-1	1	+{1:1}% to Maximum Cold Resistance
+=HandWrapsUniqueLocalIncreasedEnergyShield19
+local_hand_wraps_energy_shield_per_2_levels	1	-1	-1	Has +{1:1} to maximum Energy Shield per 2 player levels
+=HandWrapsUniqueChaosResist6
+base_chaos_damage_resistance_%	0	-1	10	+{0:1}% to Chaos Resistance
+base_maximum_chaos_damage_resistance_%	1	-1	-1	+{1:1}% to Maximum Chaos Resistance
+=HandWrapsUniqueElementalDamageConvertToFire1
+physical_damage_can_ignite_freeze_shock	0	-1	-1	Physical damage from Hits Contributes to Flammability and
+physical_damage_can_ignite_freeze_shock	0	-1	-1	Ignite Magnitudes, Freeze Buildup, and Shock Chance
+=HandWrapsUniqueFireResist2
+base_fire_damage_resistance_%	0	-1	10	+{0:1}% to Fire Resistance
+base_maximum_fire_damage_resistance_%	1	-1	1	+{1:1}% to Maximum Fire Resistance
+=HandWrapsUniqueLocalIncreasedEnergyShield10
+local_hand_wraps_evasion_rating_per_2_levels	0	-1	-1	Has +{0:1} to Evasion Rating per 2 player levels
+local_hand_wraps_energy_shield_per_2_levels	1	-1	-1	Has +{1:1} to maximum Energy Shield per 2 player levels
+=HandWrapsUniqueColdResist30
+base_cold_damage_resistance_%	0	-1	10	+{0:1}% to Cold Resistance
+base_maximum_cold_damage_resistance_%	1	-1	-1	+{1:1}% to Maximum Cold Resistance
+=HandWrapsUniqueEnemiesKilledCountAsYours1
+deathgrip_presence	0	-1	-1	Enemies in your Presence killed by anyone count as being killed by you instead
+unique_gloves_item_rarity_only_+%	1	-1	-1	{1:1}% increased Rarity of Items found
+deathgrip_presence	0	-1	-1	Your other Modifiers to Rarity of Items found do not apply
+=HandWrapsUniqueFireResist7
+base_fire_damage_resistance_%	0	-1	10	+{0:1}% to Fire Resistance
+base_maximum_fire_damage_resistance_%	1	-1	-1	+{1:1}% to Maximum Fire Resistance
+=HandWrapsUniqueLocalIncreasedEnergyShield11
+local_hand_wraps_evasion_rating_per_2_levels	0	-1	-1	Has +{0:1} to Evasion Rating per 2 player levels
+local_hand_wraps_energy_shield_per_2_levels	1	-1	-1	Has +{1:1} to maximum Energy Shield per 2 player levels
+=HandWrapsUniqueLightningResist28
+base_lightning_damage_resistance_%	0	-1	10	+{0:1}% to Lightning Resistance
+base_maximum_lightning_damage_resistance_%	1	-1	1	+{1:1}% to Maximum Lightning Resistance
+=HandWrapsUniqueLightningResist26
+base_lightning_damage_resistance_%	0	-1	10	+{0:1}% to Lightning Resistance
+base_maximum_lightning_damage_resistance_%	1	-1	-1	+{1:1}% to Maximum Lightning Resistance
+=HandWrapsUniqueLightningResist29
+base_cold_damage_resistance_%	0	-1	15	+{0:1}% to Cold Resistance
+base_maximum_cold_damage_resistance_%	1	-1	1	+{1:1}% to Maximum Cold Resistance
+=HandWrapsUniqueImmobiliseIncreasedDamageTaken1
+chance_%_to_gain_one_stone_skin_stack_on_immobilising	0	-1	10	{0:1}% Surpassing chance per enemy Power to gain
+	-1	-1	-1	Mountain's Teachings on Immobilising an enemy if\nyou have the Way of the Mountain Ascendancy Passive Skill
+=HandWrapsUniqueChaosResist35
+base_chaos_damage_resistance_%	0	-1	6	+{0:1}% to Chaos Resistance
+base_maximum_chaos_damage_resistance_%	1	-1	-1	+{1:1}% to Maximum Chaos Resistance
+=HandWrapsDecayInfluenceIgniteMagnitude1
+enemies_explode_on_kill	0	-1	-1	Enemies killed by your Hits are destroyed
+explode_burning_enemies_for_10%_life_as_fire_on_kill_chance_%	1	-1	5	Burning Enemies you kill have a {1:1}% chance to Explode, dealing a\ntenth of their maximum Life as Fire Damage
+=HandWrapsDecayInfluenceIgniteMagnitude2
+enemies_explode_on_kill	0	-1	-1	Enemies killed by your Hits are destroyed
+explode_burning_enemies_for_10%_life_as_fire_on_kill_chance_%	1	-1	4	Burning Enemies you kill have a {1:1}% chance to Explode, dealing a\ntenth of their maximum Life as Fire Damage
+=HandWrapsDecayInfluenceAilmentMagnitude1
+ailment_threshold_+	0	-1	90	+{0:1} to Ailment Threshold
+ailment_threshold_+%	1	-1	9	{1:1}% increased Elemental Ailment Threshold
+=HandWrapsDecayInfluenceAilmentMagnitude2
+ailment_threshold_+	0	-1	90	+{0:1} to Ailment Threshold
+ailment_threshold_+%	1	-1	9	{1:1}% increased Elemental Ailment Threshold
+=HandWrapsDecayInfluenceCurseMagnitude2
+number_of_additional_curses_allowed	0	-1	-1	You can apply an additional Curse
+curse_effect_+%	1	-1	10	{1:1}% increased Curse Magnitudes
+=HandWrapsMarksmanInfluenceSurpassingChanceAdditionalProjectiles1
+	-1	-1	-1	Increases and reductions to Projectile speed also apply to Projectile Damage
+=HandWrapsMarksmanInfluenceSurpassingChanceAdditionalProjectiles2
+projectile_speed_additive_modifiers_also_apply_to_projectile_damage	0	-1	-1	Increases and reductions to Projectile speed also apply to Projectile Damage
+base_projectile_speed_+%	1	-1	6	{1:1}% increased Projectile Speed
+=HandWrapsMarksmanInfluenceSurpassingChanceAdditionalProjectiles3
+projectile_speed_additive_modifiers_also_apply_to_projectile_damage	0	-1	-1	Increases and reductions to Projectile speed also apply to Projectile Damage
+base_projectile_speed_+%	1	-1	6	{1:1}% increased Projectile Speed
+=HandWrapsEssenceLocalRuneAndSoulCoreEffect1
+generate_x_charges_for_life_flasks_per_minute	0	-1	0.133333	Life Flasks gain {0:0.0166667} charges per Second
+generate_x_charges_for_mana_flasks_per_minute	1	-1	0.133333	Mana Flasks gain {1:0.0166667} charges per Second
+=HandWrapsUniqueMutatedVaalMaximumManaIncreasePercent
+attack_damage_+%	0	-1	20	{0:1}% increased Attack Damage
+base_maximum_mana	1	-1	6	+{1:1} to maximum Mana
+=HandWrapsUniqueMutatedVaalRecoverLifeOnKillingPoisonedEnemyPerPoison
+chaos_damage_resistance_%_per_poison_stack	0	-1	11	+{0:1}% to Chaos Resistance per Poison on you
+poison_reflected_to_self	1	-1	-1	Poison you inflict is Reflected to you
+=HandWrapsUniqueMutatedVaalPoisonDurationIfConsumedFrenzyChargeRecently
+damage_+%_per_poison_up_to_75%	0	-1	15	{0:1}% increased Damage for each Poison on you up to a maximum of 75%
+poison_reflected_to_self	1	-1	-1	Poison you inflict is Reflected to you
+=HandWrapsUniqueMutatedVaalReducedPoisonDuration
+movement_speed_+%_per_poison_up_to_50%	0	-1	2	{0:1}% increased Movement Speed for each Poison on you up to a maximum of 50%
+poison_reflected_to_self	1	-1	-1	Poison you inflict is Reflected to you
+=LevelDesignTestingMissionRoomStoneCircle8
+map_num_extra_stone_circles	0	-1	-1	Area contains a Summoning Circle
+map_num_extra_stone_circles	0	-1	-1	Area contains 7 Reactivation Runes
+=LevelDesignTestingMissionRoomStoneCircle10
+map_num_extra_stone_circles	0	-1	-1	Area contains a Summoning Circle
+map_num_extra_stone_circles	0	-1	-1	Area contains 9 Reactivation Runes
+=LevelDesignTestingMissionRoomStoneCircle12
+map_num_extra_stone_circles	0	-1	-1	Area contains a Summoning Circle
+map_num_extra_stone_circles	0	-1	-1	Area contains 11 Reactivation Runes
+=UniqueAddedThornsPerRune
+gain_min_physical_thorns_damage_equal_to_x_times_your_runic_tempering_stacks,gain_max_physical_thorns_damage_equal_to_x_times_your_runic_tempering_stacks	0	1	15	{0:1} to {1:1} added Physical Thorns damage per Runic Plate
+=UniqueAddedPhysicalDamagePerGlobalBlockChance1
+main_hand_attacks_with_this_weapon_minimum_added_physical_damage_per_1%_block_chance,main_hand_attacks_with_this_weapon_maximum_added_physical_damage_per_1%_block_chance	0	1	1	Hits with this weapon have {0:1} to {1:1} Added Physical Damage per 1% Block Chance
+=HandWrapsImplicitLocalBaseEvasionAndEnergyShieldPerLevel
+local_hand_wraps_evasion_rating_per_2_levels	0	-1	-1	Has +{0:1} to Evasion Rating per 2 player levels
+local_hand_wraps_energy_shield_per_2_levels	1	-1	-1	Has +{1:1} to maximum Energy Shield per 2 player levels
+=HandWrapsImplicitLocalBaseEvasionEnergyShieldAndWardPerLevel
+local_hand_wraps_evasion_rating_per_2_levels	0	-1	-1	Has +{0:1} to Evasion Rating per 2 player levels
+local_hand_wraps_energy_shield_per_2_levels	1	-1	-1	Has +{1:1} to maximum Energy Shield per 2 player levels
+local_hand_wraps_ward_per_2_levels	2	-1	-1	Has +{2:1} to maximum Runic Ward per 2 player levels
+=UniqueMoltenShowerSkill1
+local_%_chance_to_trigger_molten_shower_on_hit_with_this_weapon_per_25_strength	1	-1	-1	Hits with this Weapon have {1:1}% chance to Trigger Molten Shower per 25 Strength
+=UniqueAddedFireDamageToAttacksPer25Strength
+minimum_added_fire_damage_to_attacks_per_25_strength,maximum_added_fire_damage_to_attacks_per_25_strength	0	1	-1	{0:1} to {1:1} Added Attack Fire Damage per 25 Strength
+=ConvertedLocalAddedChaosDamage1
+local_minimum_added_chaos_damage,local_maximum_added_chaos_damage	0	1	2	Adds {0:1} to {1:1} Chaos damage
+=ConvertedLocalAddedChaosDamage2
+local_minimum_added_chaos_damage,local_maximum_added_chaos_damage	0	1	3	Adds {0:1} to {1:1} Chaos damage
+=ConvertedLocalAddedChaosDamage3
+local_minimum_added_chaos_damage,local_maximum_added_chaos_damage	0	1	6	Adds {0:1} to {1:1} Chaos damage
+=ConvertedLocalAddedChaosDamage4
+local_minimum_added_chaos_damage,local_maximum_added_chaos_damage	0	1	7	Adds {0:1} to {1:1} Chaos damage
+=ConvertedLocalAddedChaosDamage5
+local_minimum_added_chaos_damage,local_maximum_added_chaos_damage	0	1	5	Adds {0:1} to {1:1} Chaos damage
+=ConvertedLocalAddedChaosDamage6
+local_minimum_added_chaos_damage,local_maximum_added_chaos_damage	0	1	10	Adds {0:1} to {1:1} Chaos damage
+=ConvertedLocalAddedChaosDamage7
+local_minimum_added_chaos_damage,local_maximum_added_chaos_damage	0	1	12	Adds {0:1} to {1:1} Chaos damage
+=ConvertedLocalAddedChaosDamage8
+local_minimum_added_chaos_damage,local_maximum_added_chaos_damage	0	1	20	Adds {0:1} to {1:1} Chaos damage
+=ConvertedLocalAddedChaosDamage9
+local_minimum_added_chaos_damage,local_maximum_added_chaos_damage	0	1	27	Adds {0:1} to {1:1} Chaos damage
+=ConvertedLocalAddedChaosDamage10
+local_minimum_added_chaos_damage,local_maximum_added_chaos_damage	0	1	19	Adds {0:1} to {1:1} Chaos damage
+=ConvertedLocalAddedChaosDamageTwoHand1
+local_minimum_added_chaos_damage,local_maximum_added_chaos_damage	0	1	1.5	Adds {0:1} to {1:1} Chaos damage
+=ConvertedLocalAddedChaosDamageTwoHand2
+local_minimum_added_chaos_damage,local_maximum_added_chaos_damage	0	1	5	Adds {0:1} to {1:1} Chaos damage
+=ConvertedLocalAddedChaosDamageTwoHand3
+local_minimum_added_chaos_damage,local_maximum_added_chaos_damage	0	1	8	Adds {0:1} to {1:1} Chaos damage
+=ConvertedLocalAddedChaosDamageTwoHand4
+local_minimum_added_chaos_damage,local_maximum_added_chaos_damage	0	1	10	Adds {0:1} to {1:1} Chaos damage
+=ConvertedLocalAddedChaosDamageTwoHand5
+local_minimum_added_chaos_damage,local_maximum_added_chaos_damage	0	1	8	Adds {0:1} to {1:1} Chaos damage
+=ConvertedLocalAddedChaosDamageTwoHand6
+local_minimum_added_chaos_damage,local_maximum_added_chaos_damage	0	1	16	Adds {0:1} to {1:1} Chaos damage
+=ConvertedLocalAddedChaosDamageTwoHand7
+local_minimum_added_chaos_damage,local_maximum_added_chaos_damage	0	1	18	Adds {0:1} to {1:1} Chaos damage
+=ConvertedLocalAddedChaosDamageTwoHand8
+local_minimum_added_chaos_damage,local_maximum_added_chaos_damage	0	1	30	Adds {0:1} to {1:1} Chaos damage
+=ConvertedLocalAddedChaosDamageTwoHand9
+local_minimum_added_chaos_damage,local_maximum_added_chaos_damage	0	1	38	Adds {0:1} to {1:1} Chaos damage
+=ConvertedLocalAddedChaosDamageTwoHand10
+local_minimum_added_chaos_damage,local_maximum_added_chaos_damage	0	1	30	Adds {0:1} to {1:1} Chaos damage
+=ConvertedNearbyAlliesAddedChaosDamage1
+allies_in_presence_attack_minimum_added_chaos_damage,allies_in_presence_attack_maximum_added_chaos_damage	0	1	1.5	Allies in your Presence deal {0:1} to {1:1} added Attack Chaos Damage
+=ConvertedNearbyAlliesAddedChaosDamage2
+allies_in_presence_attack_minimum_added_chaos_damage,allies_in_presence_attack_maximum_added_chaos_damage	0	1	1.5	Allies in your Presence deal {0:1} to {1:1} added Attack Chaos Damage
+=ConvertedNearbyAlliesAddedChaosDamage3
+allies_in_presence_attack_minimum_added_chaos_damage,allies_in_presence_attack_maximum_added_chaos_damage	0	1	1.5	Allies in your Presence deal {0:1} to {1:1} added Attack Chaos Damage
+=ConvertedNearbyAlliesAddedChaosDamage4
+allies_in_presence_attack_minimum_added_chaos_damage,allies_in_presence_attack_maximum_added_chaos_damage	0	1	3	Allies in your Presence deal {0:1} to {1:1} added Attack Chaos Damage
+=ConvertedNearbyAlliesAddedChaosDamage5
+allies_in_presence_attack_minimum_added_chaos_damage,allies_in_presence_attack_maximum_added_chaos_damage	0	1	2.5	Allies in your Presence deal {0:1} to {1:1} added Attack Chaos Damage
+=ConvertedNearbyAlliesAddedChaosDamage6
+allies_in_presence_attack_minimum_added_chaos_damage,allies_in_presence_attack_maximum_added_chaos_damage	0	1	5.5	Allies in your Presence deal {0:1} to {1:1} added Attack Chaos Damage
+=ConvertedNearbyAlliesAddedChaosDamage7
+allies_in_presence_attack_minimum_added_chaos_damage,allies_in_presence_attack_maximum_added_chaos_damage	0	1	1.5	Allies in your Presence deal {0:1} to {1:1} added Attack Chaos Damage
+=ConvertedNearbyAlliesAddedChaosDamage8
+allies_in_presence_attack_minimum_added_chaos_damage,allies_in_presence_attack_maximum_added_chaos_damage	0	1	4	Allies in your Presence deal {0:1} to {1:1} added Attack Chaos Damage
+=ConvertedNearbyAlliesAddedChaosDamage9
+allies_in_presence_attack_minimum_added_chaos_damage,allies_in_presence_attack_maximum_added_chaos_damage	0	1	7	Allies in your Presence deal {0:1} to {1:1} added Attack Chaos Damage
+=ConvertedAbyssModQuarterstaffChaosAndAilment1
+chaos_damage_+%	0	-1	13	{0:1}% increased Chaos Damage
+ailment_effect_+%	1	-1	9	{1:1}% increased Magnitude of Ailments you inflict
+=TimeInfluenceMovementSpeed1
+base_movement_velocity_+%	0	-1	2	{0:1}% increased Movement Speed
+base_slow_potency_+%	1	-1	5	{1:-1}% reduced Slowing Potency of Debuffs on You
+=TimeInfluenceMovementSpeed2
+base_movement_velocity_+%	0	-1	2	{0:1}% increased Movement Speed
+base_slow_potency_+%	1	-1	4	{1:-1}% reduced Slowing Potency of Debuffs on You
+=TimeInfluenceMovementSpeed3
+base_movement_velocity_+%	0	-1	2	{0:1}% increased Movement Speed
+base_slow_potency_+%	1	-1	4	{1:-1}% reduced Slowing Potency of Debuffs on You
+=SoulInfluenceIncreasedLifeAndMana
+base_maximum_life	0	-1	170	+{0:1} to maximum Life
+base_maximum_mana	1	-1	170	+{1:1} to maximum Mana
+=SoulInfluenceSpiritDefencesHybridArmourEvasion
+local_armour_and_evasion_+%	0	-1	46	{0:1}% increased Armour and Evasion
+base_spirit_from_equipment	1	-1	23	+{1:1} to Spirit
+=SoulInfluenceSpiritDefencesHybridArmourEnergyShield
+local_armour_and_energy_shield_+%	0	-1	46	{0:1}% increased Armour and Energy Shield
+base_spirit_from_equipment	1	-1	23	+{1:1} to Spirit
+=SoulInfluenceSpiritDefencesHybridEvasionEnergyShield
+local_evasion_and_energy_shield_+%	0	-1	46	{0:1}% increased Evasion and Energy Shield
+base_spirit_from_equipment	1	-1	23	+{1:1} to Spirit
+=SoulInfluenceSpiritDefencesHybridArmour
+local_physical_damage_reduction_rating_+%	0	-1	46	{0:1}% increased Armour
+base_spirit_from_equipment	1	-1	23	+{1:1} to Spirit
+=SoulInfluenceSpiritDefencesHybridEvasion
+local_evasion_rating_+%	0	-1	46	{0:1}% increased Evasion Rating
+base_spirit_from_equipment	1	-1	23	+{1:1} to Spirit
+=SoulInfluenceSpiritDefencesHybridEnergyShield
+local_energy_shield_+%	0	-1	46	{0:1}% increased Energy Shield
+base_spirit_from_equipment	1	-1	23	+{1:1} to Spirit
+=SoulInfluenceManaDefencesHybridArmourEvasion
+local_armour_and_evasion_+%	0	-1	46	{0:1}% increased Armour and Evasion
+base_maximum_mana	1	-1	50	+{1:1} to maximum Mana
+=SoulInfluenceManaDefencesHybridArmourEnergyShield
+local_armour_and_energy_shield_+%	0	-1	46	{0:1}% increased Armour and Energy Shield
+base_maximum_mana	1	-1	50	+{1:1} to maximum Mana
+=SoulInfluenceManaDefencesHybridEvasionEnergyShield
+local_evasion_and_energy_shield_+%	0	-1	46	{0:1}% increased Evasion and Energy Shield
+base_maximum_mana	1	-1	50	+{1:1} to maximum Mana
+=SoulInfluenceManaDefencesHybridArmour
+local_physical_damage_reduction_rating_+%	0	-1	46	{0:1}% increased Armour
+base_maximum_mana	1	-1	50	+{1:1} to maximum Mana
+=SoulInfluenceManaDefencesHybridEvasion
+local_evasion_rating_+%	0	-1	46	{0:1}% increased Evasion Rating
+base_maximum_mana	1	-1	50	+{1:1} to maximum Mana
+=SoulInfluenceManaDefencesHybridEnergyShield
+local_energy_shield_+%	0	-1	46	{0:1}% increased Energy Shield
+base_maximum_mana	1	-1	50	+{1:1} to maximum Mana
+=DecayInfluenceFasterLeech1
+base_life_leech_from_physical_attack_damage_permyriad	0	-1	4	Leech {0:0.01}% of Physical Attack Damage as Life
+base_life_leech_rate_+%	1	-1	10	Leech Life {1:1}% faster
+=DecayInfluenceSlowerLeech1
+base_life_leech_from_physical_attack_damage_permyriad	0	-1	4	Leech {0:0.01}% of Physical Attack Damage as Life
+base_life_leech_rate_+%	1	-1	10	Leech Life {1:-1}% slower
+=AgnarVerisiumImplicitColdBleed1
+fangs_of_agnar_attacks_inflict_bleeding_on_hit	0	-1	-1	Fangs of Agnar inflicts Bleeding
+cold_damage_can_inflict_bleeding	1	-1	-1	Cold Damage also Contributes to Bleeding Magnitude
+=UniqueMountainsWake1
+unique_kaoms_roots_trigger_mountains_wake_every_X_ms_while_moving	0	-1	-1	Consume 1 Crushing Pressure to Trigger Mountain's Wake every {0:0.001} seconds while moving
+unique_kaoms_roots_gain_unyielding_stance_every_X_ms_while_not_moving	1	-1	-1	Gain 1 Crushing Pressure every {1:0.001} seconds while stationary, up to a maximum of 15
+=UniqueShieldRedbladeFerocity1
+unique_shield_redblade_banner_warcry_power_threshold,unique_shield_redblade_banner_ferocity_duration_ms	1	0	-1	Gain Redblade Ferocity for {1:0.001} seconds when your Warcry counts at least {0:1} Power
+=UniqueLifeManaRecoupSpeedChance1
+chance_%_for_life_mana_recoup_speed_+%_from_stat,life_mana_recoup_speed_+%_from_chance	0	1	-1	{0:1}% chance for Recouped Life or Mana to have {1:1}% increased Recoup Speed
+=UniqueSpellsRemoveLifeFromNearbyMinion1
+spells_remove_%_of_maximum_life_from_a_nearby_minion,spells_deal_%_more_damage_when_life_removed_from_a_nearby_minion	0	1	10	Spells you cast remove {0:1}% of your maximum Life from a nearby \nMinion to deal {1:1}% more Damage
+=UniqueBloodwellFlask
+unique_local_flask_gain_x_charges_for_each_%_of_maximum_life_spent_on_upfront_skill_costs	0	1	-1	Gains {0:1} Charges when you use a skill per {1:1}% of maximum Life in that Skill's Upfront Cost
+unique_local_flask_uses_no_charges	2	-1	-1	Requires no charge to use\nCannot be used more than once per second
+unique_local_flask_recovers_no_mana	2	-1	-1	No Mana Recovery
+unique_local_flask_consumes_all_charges_on_use_to_grant_bloodwell_for_x_seconds	3	-1	-1	Consumes all charges when used to grant Bloodwell for {3:1} seconds
+=UniqueNonChannellingSpellLifeCostCritAndDamagePerLife1
+base_life_cost_+_with_non_channelling_spells_%_maximum_life	0	-1	-1	Non-Channelling Spells cost an additional {0:1}% of your maximum Life
+spell_critical_strike_chance_+%_per_100_max_life_with_non_channelling_skills	1	3	-1	Non-Channelling Skills have {1:1}% increased Spell Critical Hit Chance per 100 maximum Life
+spell_damage_+%_per_100_max_life_with_non_channelling_skills	2	-1	-1	Non-Channelling Skills deal {2:1}% increased Spell Damage per 100 maximum Life
+=UniqueMutatedVaalMinionDamageAndCritPerLife1
+life_degeneration_%_per_minute_not_in_grace	0	-1	-1	Lose {0:0.0166667}% of maximum Life per second
+minion_damage_+%_per_100_max_life	1	-1	-1	Minions deal {1:1}% increased Damage per 100 of your maximum Life
+minion_critical_strike_chance_+%_per_100_max_life	2	-1	-1	Minions have {2:1}% increased Critical Hit Chance per 100 of your maximum Life
+=UniqueMutatedVaalDamageOverTimeAndDecayPerLife1
+life_degeneration_%_per_minute_not_in_grace	0	-1	-1	Lose {0:0.0166667}% of maximum Life per second
+damage_over_time_+%_per_100_max_life	1	-1	-1	{1:1}% increased Damage over Time per 100 maximum Life
+decay_inflicted_+%_per_100_max_life	2	-1	-1	{2:1}% increased Decay inflicted per 100 maximum Life
+=UniqueTabletConquerorsSpecialVampireBeyond1
+	-1	-1	-1	Blood from slain Enemies in Map merge to summon the Sanguar
+=UniqueTabletConquerorsSpecialVampireEssence1
+map_essence_monsters_are_vampiric_chance_%	0	-1	-1	Essence Monsters in Map are Bloodbound
+map_extra_monoliths	1	-1	-1	Area contains {1:1} additional Essences
+=UniqueTabletConquerorsSpecialVampireStoneCircle1
+map_stone_circle_are_vampiric_chance_%	0	-1	-1	Summoning Circles are bent to the will of Romira
+map_num_extra_stone_circles	1	-1	-1	Area contains a Summoning Circle
+=UniqueTabletConquerorsSpecialVampireStrongbox1
+map_strongbox_are_vampiric_chance_%	0	-1	-1	Strongboxes in Map summon Bloodbound Rare monsters
+map_num_extra_strongboxes	1	-1	-1	Area contains an additional Strongbox
+=UniqueTabletConquerorsSpecialVampireWildwood1
+map_wildwood_is_vampiric	1	-1	-1	Map contains The Crimson Wildwood

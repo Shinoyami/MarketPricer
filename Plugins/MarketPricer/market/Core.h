@@ -12,6 +12,7 @@
 #include <deque>
 #include <fstream>
 #include <map>
+#include <numeric>
 #include <optional>
 #include <sstream>
 #include <string>
@@ -179,36 +180,107 @@ inline std::optional<FreeSlots> OpenSlots(const Item& item, const std::string& c
     return FreeSlots{ room[0] - item.prefixes, room[1] - item.suffixes };
 }
 
+// A timeless jewel: `v0` is the number of its name on the site, `v1` its seed.
+inline constexpr const char* kTimeless = "local_unique_jewel_alternate_tree_version";
+
+// The program tells one stat and two values of a modifier. Of one with more lines, data/lines.txt knows the others.
+class LineTable {
+public:
+    struct Line { std::string key, text; int first = -1, second = -1; float width = -1; };
+    void Load(std::istream& in) {
+        std::vector<Line>* mod = nullptr;
+        for (std::string line; std::getline(in, line);) {
+            if (!line.empty() && line.back() == '\r') line.pop_back();
+            if (line.empty() || line[0] == '#') continue;
+            if (line[0] == '=') { mod = &m_mods[line.substr(1)]; continue; }
+            std::array<size_t, 4> tab{};
+            size_t at = 0;
+            for (size_t& t : tab) { t = line.find('\t', at); if (t == std::string::npos) break; at = t + 1; }
+            if (!mod || tab[3] == 0 || tab[3] == std::string::npos) continue;
+            mod->push_back({ line.substr(0, tab[0]), Replace(line.substr(tab[3] + 1), "\\n", "\n"), std::atoi(line.c_str() + tab[0] + 1), std::atoi(line.c_str() + tab[1] + 1), std::strtof(line.c_str() + tab[2] + 1, nullptr) });
+        }
+    }
+    size_t Size() const { return m_mods.size(); }
+    const std::vector<Line>* Find(const std::string& mod) const { const auto it = m_mods.find(mod); return it == m_mods.end() ? nullptr : &it->second; }
+    // How many values its lines show.
+    static int Needs(const std::vector<Line>& lines) {
+        int most = 0;
+        for (const Line& l : lines)
+            for (size_t at = l.text.find('{'); at != std::string::npos; at = l.text.find('{', at + 1)) most = (std::max)(most, std::atoi(l.text.c_str() + at + 1) + 1);
+        return most;
+    }
+    // "+{1:1} to Accuracy Rating" with the item's values. One that is not known is left as "#".
+    static std::string Fill(const Line& l, const std::vector<float>& values) {
+        std::string out;
+        for (size_t i = 0; i < l.text.size(); ++i) {
+            const size_t colon = l.text[i] == '{' ? l.text.find(':', i) : std::string::npos, end = colon == std::string::npos ? colon : l.text.find('}', colon);
+            if (end == std::string::npos) { out += l.text[i]; continue; }
+            const size_t which = static_cast<size_t>(std::atoi(l.text.c_str() + i + 1));
+            i = end;
+            if (which >= values.size()) { out += '#'; continue; }
+            char n[32];
+            std::snprintf(n, sizeof(n), "%.2f", values[which] * std::atof(l.text.c_str() + colon + 1));
+            std::string s = n;
+            while (s.back() == '0') s.pop_back();
+            if (s.back() == '.') s.pop_back();
+            if (s == "-0") s = "0";
+            if (s[0] == '-' && !out.empty() && out.back() == '+') out.pop_back();
+            out += s;
+        }
+        return out;
+    }
+    static std::vector<Stat> Expand(const std::vector<Line>& lines, const std::vector<float>& values, bool implicit, bool enchant) {
+        std::vector<Stat> out;
+        for (const Line& l : lines) {
+            const auto value = [&](int i) { return i >= 0 && static_cast<size_t>(i) < values.size() ? values[static_cast<size_t>(i)] : 0.0f; };
+            Stat s{ l.key, Fill(l, values), value(l.first), value(l.second), implicit, enchant };
+            s.fixed = l.width < 0;
+            s.width = l.width;
+            out.push_back(std::move(s));
+        }
+        return out;
+    }
+private:
+    std::unordered_map<std::string, std::vector<Line>> m_mods;
+};
+
 // ---- The site's tables ------------------------------------------------------------------------------
 class StatTable {
 public:
-    struct Entry { std::string id, text; };
+    struct Entry { std::string id, text; bool choice = false; };   // choice: which one it is, not how much
 
     bool Load(const std::string& body) {
         const json j = json::parse(body, nullptr, false);
         if (!j.is_object() || !j.contains("result") || !j["result"].is_array()) return false;
         std::unordered_map<std::string, std::string> text;
-        std::unordered_map<std::string, std::string> byText;
+        std::unordered_map<std::string, std::string> byText, choiceByText;
+        std::unordered_map<std::string, std::unordered_map<int, std::string>> choices;
         for (const json& group : j["result"]) {
             if (!group.is_object() || !group.contains("entries") || !group["entries"].is_array()) continue;
             for (const json& e : group["entries"]) {
                 if (!e.is_object() || !e.contains("id") || !e["id"].is_string() || !e.contains("text") || !e["text"].is_string()) continue;
                 const std::string id = e["id"], t = e["text"];
-                if (id.find('|') != std::string::npos) continue;   // needs an option the game does not give
+                if (const size_t bar = id.find('|'); bar != std::string::npos) {   // one of the choices a modifier has: "Allocates ..."
+                    choices[id.substr(0, bar)].emplace(std::atoi(id.c_str() + bar + 1), t);
+                    if (const size_t dot = id.find('.'); dot != std::string::npos) choiceByText.emplace(id.substr(0, dot) + '\n' + Shape(t), id);
+                    continue;
+                }
                 text.emplace(id, t);
                 if (const size_t dot = id.find('.'); dot != std::string::npos)
-                    byText.emplace(id.substr(0, dot) + '\n' + Template(t), id);
+                    byText.emplace(id.substr(0, dot) + '\n' + Shape(t), id);
             }
         }
         if (text.size() < 500) return false;   // an error page or a cut file, never the real list
         m_text = std::move(text);
         m_byText = std::move(byText);
+        m_choices = std::move(choices);
+        m_choiceByText = std::move(choiceByText);
         return true;
     }
     bool Loaded() const { return !m_text.empty(); }
     size_t Size() const { return m_text.size(); }
     std::string IdOf(const std::string& group, const std::string& text) const {
-        const auto it = m_byText.find(group + '\n' + text);
+        const auto it = m_byText.find(group + '\n' + Shape(text));
         return it == m_byText.end() ? std::string() : it->second;
     }
 
@@ -224,9 +296,10 @@ public:
         return Find(s);
     }
     std::optional<Entry> Find(const Stat& s) const {
-        std::vector<std::vector<std::string>> tries{ { s.key } };
+        if (auto one = Choice(s)) return one;
+        std::vector<std::vector<std::string>> tries{ Keys(s.key) };
         for (const auto& [low, high] : { std::pair{ "minimum", "maximum" }, std::pair{ "_min_", "_max_" } })
-            if (Has(s.key, low)) tries.push_back({ s.key, Replace(s.key, low, high) });
+            if (Has(s.key, low)) tries.push_back({ s.key, Replace(s.key, low, high) });   // damage from the one to the other
         for (const auto& keys : tries)
             for (const char* group : Groups(s)) {
                 const std::string id = std::string(group) + ".stat_" + std::to_string(StatHash(keys));
@@ -234,23 +307,62 @@ public:
             }
         // A few stats are hashed over keys the game does not hand out: found by their English text.
         if (s.text.empty()) return std::nullopt;
-        const std::string t = Replace(Template(s.text), "Charm Slots", "Charm Slot");
+        const std::string t = Shape(s.text);
         const bool local = s.key.rfind("local_", 0) == 0;
-        for (const std::string& want : { local ? t + " (Local)" : t, t })
+        const std::string up = Replace(Replace(t, " reduced ", " increased "), " less ", " more ");   // the site has mostly the one, with a minus
+        for (const std::string& want : { local ? t + " (Local)" : t, t, local ? up + " (Local)" : up, up, Has(s.key, "flask") ? up + " (Flask)" : up })
             for (const char* group : Groups(s))
                 if (const auto it = m_byText.find(std::string(group) + '\n' + want); it != m_byText.end())
                     return Entry{ it->second, m_text.at(it->second) };
+        for (const char* group : Groups(s))
+            if (const auto it = m_choiceByText.find(std::string(group) + '\n' + t); it != m_choiceByText.end()) {
+                const size_t bar = it->second.find('|');
+                const std::string& found = m_choices.at(it->second.substr(0, bar)).at(std::atoi(it->second.c_str() + bar + 1));
+                return Entry{ it->second, found, found.find('#') == std::string::npos };   // "+2 to Level of all Spark Skills" has a number too
+            }
         return std::nullopt;
     }
 
 private:
+    // A text without its numbers, however the site or the game writes them.
+    static std::string Shape(const std::string& text) {
+        std::string s = Template(text);
+        for (const auto& [from, to] : { std::pair{ "+#", "#" }, { "-#", "#" }, { "Charm Slots", "Charm Slot" }, { "uses remaining", "use remaining" }, { "# seconds", "# second" }, { "# metres", "# metre" } }) s = Replace(std::move(s), from, to);
+        return s;
+    }
+    // A modifier whose value says which one it is: a notable, a keystone, an affinity, a size.
+    std::optional<Entry> Choice(const Stat& s) const {
+        std::string key = s.key;
+        if (Has(key, "granted_passive_hash") || Has(key, "grants_notable_hash")) key = "mod_granted_passive_hash";   // the second and third have the first's name on the site
+        else if (key.starts_with("local_unique_mages_legacy_")) key = "local_unique_mages_legacy_1";
+        const std::string hash = key == kTimeless ? "3418580811" : std::to_string(StatHash({ key }));
+        for (const char* group : Groups(s)) {
+            const std::string id = std::string(group) + ".stat_" + hash;
+            const auto all = m_choices.find(id);
+            if (all == m_choices.end()) continue;
+            const int which = static_cast<int>(std::lround(s.v0));
+            if (const auto it = all->second.find(which); it != all->second.end()) return Entry{ id + '|' + std::to_string(which), it->second, true };
+        }
+        return std::nullopt;
+    }
+    static std::vector<std::string> Keys(const std::string& key) {   // some are named by several of the game's: "a,b"
+        std::vector<std::string> out;
+        for (size_t at = 0;;) {
+            const size_t comma = key.find(',', at);
+            out.push_back(key.substr(at, comma - at));
+            if (comma == std::string::npos) return out;
+            at = comma + 1;
+        }
+    }
     static std::vector<const char*> Groups(const Stat& s) {
         if (s.enchant) return { "enchant", "rune" };
         if (s.implicit) return { "implicit" };
-        return { "explicit", "desecrated", "fractured", "crafted" };
+        return { "explicit", "desecrated", "fractured", "crafted", "sanctum" };
     }
     std::unordered_map<std::string, std::string> m_text;     // id -> text
     std::unordered_map<std::string, std::string> m_byText;   // group + template -> id
+    std::unordered_map<std::string, std::unordered_map<int, std::string>> m_choices;   // id -> number -> text
+    std::unordered_map<std::string, std::string> m_choiceByText;   // group + template -> id with its number
 };
 
 // What the site can be asked for: its item list. An item it does not know is never searched.
@@ -390,7 +502,7 @@ inline bool Reduces(std::string_view t) { return Has(t, " reduced ") || Has(t, "
 // Whether a lower number of this modifier is the better one.
 inline bool LessIsMore(std::string_view t) {
     static constexpr std::string_view yes[] = { "Charges used", "Charges per use", "Requirement", "Mana Cost of", "Cost of Skills", "Speed Penalty", "uration on you", "Chill on you",
-        "Shock on you", "Ignite on you", "Curses on you", "amage taken" };
+        "Shock on you", "Ignite on you", "Curses on you", "amage taken", "Life Loss" };
     static constexpr std::string_view no[] = { "Recoup", "nemies", "taken as", "Efficiency" };
     const bool less = std::any_of(std::begin(yes), std::end(yes), [&](std::string_view y) { return Has(t, y); }) && std::none_of(std::begin(no), std::end(no), [&](std::string_view n) { return Has(t, n); });
     return less != Reduces(t);   // of "#% reduced Charges used" more is better
@@ -540,8 +652,30 @@ inline std::optional<double> StatValue(const Stat& s) {
     return s.v0 < 0 && n[0] > 0 ? -n[0] : n[0];
 }
 
+// The same for one stat of the site: of "20% increased Damage for 4 seconds" the 20, as the site's text has a "#" for it.
+inline std::optional<double> StatValue(const Stat& s, std::string_view site) {
+    if (site.find('#') == std::string_view::npos) return std::nullopt;   // it is there or not
+    std::vector<double> n, all;
+    const std::string mine = Template(s.text, &n), plain = Replace(StripMarkup(site), " (Local)", "");
+    std::string theirs;
+    std::vector<bool> wanted;   // of each number of the text: whether the site asks for it
+    for (size_t i = 0; i < plain.size();) {
+        if (plain[i] == '#') { wanted.push_back(true); theirs += '#'; ++i; continue; }
+        if (!std::isdigit(static_cast<unsigned char>(plain[i]))) { if (plain[i] != '+' || i + 1 >= plain.size() || plain[i + 1] != '#') theirs += plain[i]; ++i; continue; }
+        wanted.push_back(false);
+        theirs += '#';
+        while (i < plain.size() && (std::isdigit(static_cast<unsigned char>(plain[i])) || (plain[i] == '.' && i + 1 < plain.size() && std::isdigit(static_cast<unsigned char>(plain[i + 1]))))) ++i;
+    }
+    if (n.empty()) return s.v0 > 0 && s.v0 <= 100 && !s.text.empty() && s.text.find('#') == std::string::npos ? std::optional<double>(s.v0) : std::nullopt;   // "Inflict Exposure on Hit" is a chance of 100%
+    if (n.size() == 1 && Has(site, "-#")) return std::fabs(n[0]);   // the site has the minus in its text
+    if (n.size() < 2 || wanted.size() != n.size() || Replace(mine, "reduced", "increased") != Replace(theirs, "reduced", "increased")) return StatValue(s);
+    for (size_t i = 0; i < n.size(); ++i) if (wanted[i]) all.push_back(n[i]);
+    if (all.size() == 2 || all.size() == 4) return std::accumulate(all.begin(), all.end(), 0.0) / static_cast<double>(all.size());
+    return Reduces(s.text) && !Reduces(site) ? -std::fabs(all[0]) : all[0];
+}
+
 inline std::optional<double> RollValue(const Stat& s, std::string_view site) {
-    auto v = StatValue(s);
+    auto v = StatValue(s, site);
     const bool down = Reduces(s.text);
     if (v && (down || Has(s.text, " increased ") || Has(s.text, " more ") || Has(s.text, " faster"))) v = down == Reduces(site) ? std::fabs(*v) : -std::fabs(*v);
     return v;
@@ -585,18 +719,22 @@ inline Search BuildSearch(const Item& item, const std::string& category, const S
         const auto e = table.Find(s, item.base);
         if (!e) continue;
         if (s.implicit && !drawn) {   // comes with the base: buyers look at the rolls, but the site's totals count it
-            if (const auto v = StatValue(s); v && gear) {
+            if (const auto v = StatValue(s, e->text); v && gear) {
                 if (const auto r = resist.find(e->text); r != resist.end()) elemental += r->second * *v;
                 else if (e->text == "# to maximum Life") life += *v;
             }
             continue;
         }
-        const std::optional<double> v = StatValue(s);
+        const std::optional<double> v = e->choice ? std::nullopt : StatValue(s, e->text);
         int w = StatWeight(e->text);
         if (mods && !drawn) w = (std::max)(w, 2);
         if (category == "jewel" && v && *v > 0 && IsExtraDamage(e->text)) { extraDamage.Add(*v); continue; }
         if (drawn) {   // compared with the others of its name, line by line; of a large pool only what buyers look for
-            const auto roll = RollValue(s, e->text);
+            const auto roll = e->choice ? std::nullopt : RollValue(s, e->text);
+            if (e->choice) {   // which notable, which affinity: what this copy is bought for
+                if (std::none_of(lines.begin(), lines.end(), [&](const Line& l) { return l.f.id == e->id; })) lines.push_back({ { e->id, 0, false, 3 } });
+                continue;
+            }
             if (!roll) continue;
             if (!RolledUnique(item.name)) w = (std::max)(w, 2);
             if (Has(e->text, "Charm Slot")) w = 4;   // never one with fewer
@@ -722,6 +860,10 @@ inline Search BuildSearch(const Item& item, const std::string& category, const S
     if (drawn && !extraDamage.count) {
         const int count = static_cast<int>(lines.size());
         out.body = compose(o.percentBelow, 0, false, true);
+        if (std::all_of(lines.begin(), lines.end(), [](const Line& l) { return !l.f.hasMin; })) {   // nothing to lower: fewer of them
+            for (int without = 1; without < (std::min)(count, 3); ++without) out.wider.push_back(compose(o.percentBelow, without, false, false));
+            return out;
+        }
         out.wider = { compose((std::max)(25.0, o.percentBelow + 10), count > 2 ? 1 : 0, false, false), compose((std::max)(50.0, o.percentBelow + 20), count / 2, false, false) };
         return out;
     }
