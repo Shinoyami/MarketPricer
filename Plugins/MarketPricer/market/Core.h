@@ -115,6 +115,7 @@ struct Item {
     std::vector<Stat> stats;
     bool byLevel = false;       // the item level is part of its worth: normal and magic gear and jewels
     bool crafting = false;      // a normal or magic base, priced as something to craft on
+    bool all = false;           // searched whatever it is: no rule skips it
     int  prefixes = -1, suffixes = -1;   // how many it has; -1 = not known
     int  sockets = 0;           // rune sockets, 0 also when not known
     std::array<int, 3> defences{};   // the base's own armour, evasion and energy shield
@@ -508,9 +509,9 @@ inline Search BuildSearch(const Item& item, const std::string& category, const S
     if (hasLife) lines.push_back({ { "pseudo.pseudo_total_life", 0, true, 2 }, life });
 
     const bool bulk = body || damage || faster > 0 || !toAttacks.empty();   // asked for by its totals
-    if (gear && o.skipWeak && score < 2) { out.weak = true; return out; }
+    if (gear && o.skipWeak && !item.all && score < 2) { out.weak = true; return out; }
     // A magic item with no modifier to ask for is worth its base.
-    if (gear && item.rarity == Rarity::Magic && lines.empty() && !bulk) {
+    if (((gear && item.rarity == Rarity::Magic) || item.all) && lines.empty() && !bulk) {
         Extra same;
         same.sameBase = true;
         out.body = ComposeQuery(item, category, {}, 0, o, same);

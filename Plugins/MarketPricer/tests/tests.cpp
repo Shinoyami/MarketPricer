@@ -3,6 +3,7 @@
 #include <cstring>
 // Tests of the market engine, offline. Usage: tests <stats.json> <fetch answer.json> <bases.txt> <items.json>
 #include "../market/Service.h"
+#include "../market/Tabs.h"
 #include "../market/Sockets.h"
 #include "../RunePanel.h"
 #include "../ItemKind.h"
@@ -221,6 +222,8 @@ int main(int argc, char** argv) try {
     junk.stats = { S("base_projectile_speed_+%", "20% increased Projectile Speed", 20) };
     CHECK(BuildSearch(junk, "accessory.ring", t, o).weak);
     o.skipWeak = false; CHECK(!BuildSearch(junk, "accessory.ring", t, o).weak); o.skipWeak = true;
+    { Item every = junk; every.all = true; CHECK(!BuildSearch(every, "accessory.ring", t, o).weak); CHECK(ItemKey(every) == ItemKey(junk));   // "price everything in the stash"
+      every.stats.clear(); const Search bare = BuildSearch(every, "accessory.ring", t, o); CHECK(!bare.weak && json::parse(bare.body)["query"]["type"] == every.base); every.all = false; CHECK(BuildSearch(every, "accessory.ring", t, o).weak); }
     Item uniq; uniq.base = "Heavy Belt"; uniq.name = "Headhunter"; uniq.rarity = Rarity::Unique;
     { const json q = json::parse(BuildSearch(uniq, "accessory.belt", t, o).body)["query"]; CHECK(q["name"] == "Headhunter" && q["type"] == "Heavy Belt"); }
     Item broken = ring; broken.base = "bad \xff byte";
@@ -345,6 +348,23 @@ int main(int argc, char** argv) try {
         CHECK(later.Look(key, item, Place::Stash).state == State::Priced); const int d = searches; run(later, 900); CHECK(searches == d + 1);
     }
     { Service sv(dir, argv[3]); Settings off; off.enabled = false; sv.Configure(off); sv.Start(); const auto a = GetTickCount64(); sv.Stop(); CHECK(GetTickCount64() - a < 1000); }
+    {   // the stash tabs, known by what they hold
+        Tabs t; const auto none = [](uint64_t) { return 0.f; };
+        const auto tab = [](uint64_t from, int n, uint64_t at, float chaos) { std::vector<Kept> v; for (int i = 0; i < n; ++i) v.push_back({ from + i, 7, 0, at ? at + i : 0, 2, chaos }); return v; };
+        t.See(tab(100, 10, 1000, 1)); CHECK(t.Count() == 1 && t.Worth(none) == 20);
+        t.See(tab(100, 10, 1000, 1)); CHECK(t.Count() == 1);                                 // read again
+        t.See(tab(200, 5, 2000, 3)); CHECK(t.Count() == 2 && t.Worth(none) == 50);           // another tab
+        t.See(tab(100, 9, 3000, 1)); CHECK(t.Count() == 2 && t.Worth(none) == 48);           // the first again, one item less, elsewhere in memory
+        t.See(tab(100, 1, 3000, 1)); CHECK(t.Count() == 2 && t.Worth(none) == 32);           // emptied while open
+        t.See({}); CHECK(t.Count() == 1 && t.Worth(none) == 30);
+        auto twin = tab(200, 5, 5000, 3); for (Kept& k : twin) k.rolls = 8; t.See(twin); CHECK(t.Count() == 2);   // the same bases in the same cells, other rolls
+        t.See(tab(900, 0, 0, 0)); CHECK(t.Count() == 2);                                     // an empty tab
+        t.Close(); t.See(tab(200, 5, 5000, 3)); CHECK(t.Count() == 2);
+        auto look = tab(400, 2, 6000, 0); look[0].key = 11; t.Close(); t.See(look); CHECK(t.Worth(none) == 60 && t.Worth([](uint64_t k) { return k == 11 ? 4.f : 0.f; }) == 68 && t.Worth(none) == 68);   // priced later, and kept
+        t.See(look); CHECK(t.Worth(none) == 68);
+        const auto file = dir / "tabs.json"; std::filesystem::create_directories(dir); t.Save(file); Tabs again; again.Load(file); CHECK(again.Count() == 3 && again.Worth(none) == 68);
+        look = tab(400, 2, 8000, 0); again.See(look); CHECK(again.Count() == 3); again.Clear(); CHECK(again.Count() == 0 && again.Worth(none) == 0);
+    }
     std::filesystem::remove_all(dir);
     std::printf("%d checks, %d failed\n", g_all, g_bad);
     return g_bad != 0;

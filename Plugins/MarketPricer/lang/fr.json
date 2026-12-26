@@ -44,6 +44,8 @@
   "overlay_ritual_hint": "(prix des objets de la boutique « Faveurs » du Rituel)",
   "overlay_npc_shop": "Boutiques des PNJ",
   "overlay_npc_shop_hint": "(prix dans la fenêtre « Acheter ou Vendre »)",
+  "overlay_merchant": "Mes onglets de marchand",
+  "overlay_merchant_hint": "(la boutique d'Ange dans le repaire)",
   "overlay_item_container": "Coffres de récompense",
   "overlay_item_container_hint": "(prix des objets dans la fenêtre d'un coffre)",
   "overlay_runeshape": "Runeshape",

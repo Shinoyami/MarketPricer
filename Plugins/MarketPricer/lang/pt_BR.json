@@ -44,6 +44,8 @@
   "overlay_ritual_hint": "(preços dos itens na loja «Favores» do Ritual)",
   "overlay_npc_shop": "Lojas de NPC",
   "overlay_npc_shop_hint": "(preços na janela \"Comprar ou Vender\")",
+  "overlay_merchant": "Minhas abas de mercador",
+  "overlay_merchant_hint": "(a loja da Ange no refúgio)",
   "overlay_item_container": "Baús de recompensa",
   "overlay_item_container_hint": "(preços dos itens na janela de um baú)",
   "overlay_runeshape": "Runeshape",

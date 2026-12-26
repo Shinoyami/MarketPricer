@@ -44,6 +44,8 @@
   "overlay_ritual_hint": "（為祭祀「恩賜之物」商店中的物品標示價格）",
   "overlay_npc_shop": "NPC 商店",
   "overlay_npc_shop_hint": "（在「購買或販賣」視窗中顯示物品價格）",
+  "overlay_merchant": "我的商人分頁",
+  "overlay_merchant_hint": "（藏身處中 Ange 的商店）",
   "overlay_item_container": "獎勵寶箱",
   "overlay_item_container_hint": "（在寶箱視窗中顯示物品價格）",
   "overlay_runeshape": "Runeshape",

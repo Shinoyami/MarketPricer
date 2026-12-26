@@ -139,7 +139,7 @@ public:
         std::lock_guard lock(m_mutex);
         const Price* known = m_cache.Find(key);
         if (known && !Cache::Stale(*known, now, m_settings.hours)) return *known;
-        if (m_weak.contains(key)) return { State::Weak };
+        if (const auto weak = m_weak.find(key); weak != m_weak.end() && (weak->second || !item || !item->all)) return { State::Weak };
         if (item && m_settings.enabled) {
             auto it = m_queue.find(key);
             if (it == m_queue.end() && m_queue.size() < 1500) {
@@ -150,6 +150,7 @@ public:
             if (it != m_queue.end()) {
                 if (now - it->second.seen > 5 || place < it->second.place) it->second.place = place;
                 it->second.seen = now;
+                if (item->all && !it->second.item->all) it->second.item = item;   // seen first where the rules count
                 if (!known) return { State::Waiting };
             }
         }
@@ -225,8 +226,9 @@ public:
         const Search search = !known ? Search{ {}, {}, true } : BuildSearch(*job.item, m_bases.Category(job.item->base), m_table, set.search, m_weapons.Find(job.item->base));
         if (search.weak) {
             std::lock_guard lock(m_mutex);
-            m_weak.insert(key);
-            m_queue.erase(key);
+            m_weak[key] = job.item->all;
+            // Asked for without the rules meanwhile: that is still to be searched.
+            if (const auto queued = m_queue.find(key); queued != m_queue.end() && queued->second.item->all == job.item->all) m_queue.erase(queued);
             ++m_revision;
             return 0;   // cost no request
         }
@@ -528,7 +530,7 @@ private:
     Settings m_settings;
     std::map<std::string, double> m_rates;
     std::unordered_map<uint64_t, Job> m_queue;
-    std::unordered_set<uint64_t> m_weak;   // judged by the current rules only, so never saved
+    std::unordered_map<uint64_t, bool> m_weak;   // true: even without the rules nothing to search for. Never saved: judged by the current rules only
     Cache m_cache;
     std::string m_maker, m_asking;   // what the prices are found with: now, and for the search on its way
     StatTable m_table;

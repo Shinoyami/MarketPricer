@@ -44,6 +44,8 @@
   "overlay_ritual_hint": "(의식 '헌정품' 상점의 아이템에 가격 표시)",
   "overlay_npc_shop": "NPC 상점",
   "overlay_npc_shop_hint": "(\"구매 또는 판매\" 창의 아이템 가격)",
+  "overlay_merchant": "내 상인 탭",
+  "overlay_merchant_hint": "(은신처의 Ange 상점)",
   "overlay_item_container": "보상 상자",
   "overlay_item_container_hint": "(상자 창의 아이템에 가격 표시)",
   "overlay_runeshape": "Runeshape",

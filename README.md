@@ -1,6 +1,6 @@
 # Market Pricer
 
-A PoE Fixer plugin for Path of Exile 2. It shows prices on dropped items, in the inventory, the stash, the Ritual window, shops, chests and on the Runeshape (Expedition) panel. Items PoE Fixer has no price for, rares above all, are searched on the trade site by themselves, one by one. It uses no mouse, keyboard or clipboard.
+A PoE Fixer plugin for Path of Exile 2. It shows prices on dropped items, in the inventory, the stash, your own merchant tabs, the Ritual window, shops, chests and on the Runeshape (Expedition) panel. Items PoE Fixer has no price for, rares above all, are searched on the trade site by themselves, one by one. It uses no mouse, keyboard or clipboard.
 
 ## Install
 
@@ -16,7 +16,6 @@ A PoE Fixer plugin for Path of Exile 2. It shows prices on dropped items, in the
 | `1.2 D` | The price PoE Fixer knows (currency, most uniques) |
 | `~1.2 D` | An estimate from what sellers ask for similar items |
 | `~1.2 D+` | Your item is better than the ones it was compared with |
-| `~1.2 D?` | Few sellers, or they disagree |
 | `...` | Waiting for its search |
 | `?` | Nobody sells one like it |
 | nothing | Worth next to nothing, unidentified, or skipped |
@@ -26,6 +25,12 @@ A PoE Fixer plugin for Path of Exile 2. It shows prices on dropped items, in the
 The trade site allows about 30 searches in 5 minutes per connection. The plugin uses 80% of that and pauses at least 2 seconds between two items: the first few are quick, a long list runs at about one item every 12 seconds. The Ritual window comes first, then shops, Expedition, inventory, ground and stash.
 
 A price belongs to the item itself, so it stays when the item moves. Prices are saved in `config/market` and searched again after 24 hours, and after each update of the plugin, if the item is still seen. **Clear all saved prices** in the Market tab starts over.
+
+## The stash
+
+Above the open tab stand its worth and the worth of all tabs. A tab counts once you have opened it, also after a restart; the number in brackets says how many do. **Count tabs again** in the Market tab starts over, for example in a new league.
+
+**Price everything in the stash** (off at first) prices and shows every item of the open stash or merchant tab, also what the other options skip. A full tab takes a while.
 
 ## How rares are compared
 
