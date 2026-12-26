@@ -126,7 +126,16 @@ int main(int argc, char** argv) try {
       { Item n = m; n.itemLevel = 84; CHECK(level(BuildSearch(n, "accessory.ring", t, o).body) == 82); CHECK(ItemKey(n) != ItemKey(m)); }
       { Item n = m; n.base = "Emerald"; const std::string b1 = BuildSearch(n, "jewel", t, o).body; CHECK(level(b1) == 79 && json::parse(b1)["query"]["type"] == "Emerald"); }
       CHECK(level(BuildSearch(boots, "armour.boots", t, o).body) == 0);   // a rare is worth its rolls
-      m.stats = { S("base_maximum_mana", "+20 to maximum Mana", 20) }; CHECK(BuildSearch(m, "accessory.ring", t, o).weak);
+      m.stats = { S("base_maximum_mana", "+20 to maximum Mana", 20) }; CHECK(!BuildSearch(m, "accessory.ring", t, o).weak);   // the skipping is for rares
+      { Item r = m; r.rarity = Rarity::Rare; CHECK(BuildSearch(r, "accessory.ring", t, o).weak); }
+      // Two magic weapons that were skipped once: by the damage, and by the base when no modifier is worth asking for
+      { Item w; w.base = "Giant Maul"; w.rarity = Rarity::Magic; w.byLevel = true; w.itemLevel = 78; w.stats = { S("local_minimum_added_fire_damage", "Adds 72 to 127 Fire Damage", 72, 127), S("local_hit_damage_stun_multiplier_+%", "Causes 71% increased Stun Buildup", 71) };
+        const Search a = BuildSearch(w, bases.Category(w.base), t, o, weapons.Find(w.base)); CHECK(!a.weak && !a.body.empty()); const json f = json::parse(a.body)["query"]["filters"]; std::printf("  maul: %s\n", a.body.c_str());
+        CHECK(f["type_filters"]["filters"]["category"]["option"] == "weapon.twomace" && f["type_filters"]["filters"]["rarity"]["option"] == "magic" && f["type_filters"]["filters"]["ilvl"]["min"] == 78 && f["equipment_filters"]["filters"]["dps"]["min"].get<int>() > 200);
+        w.base = "Lethal Trap"; w.stats = { S("local_attribute_requirements_+%", "35% reduced Attribute Requirements", -35) };
+        const Search b = BuildSearch(w, bases.Category(w.base), t, o, weapons.Find(w.base)); CHECK(!b.weak && b.wider.size() == 1); const json q = json::parse(b.body)["query"]; std::printf("  trap: %s\n", b.body.c_str());
+        CHECK(q["type"] == "Lethal Trap" && q["filters"]["type_filters"]["filters"]["rarity"]["option"] == "magic" && level(b.body) == 78 && level(b.wider[0]) == 0 && json::parse(b.wider[0])["query"]["type"] == "Lethal Trap");
+        w.rarity = Rarity::Rare; w.byLevel = false; CHECK(BuildSearch(w, bases.Category(w.base), t, o, weapons.Find(w.base)).weak); }
       Item j; j.base = "Emerald"; j.rarity = Rarity::Rare; j.prefixes = 2; j.suffixes = 1; j.stats = { S("base_item_found_rarity_+%", "18% increased Rarity of Items found", 18) };
       CHECK(slots(BuildSearch(j, "jewel", t, o).body, "suffix") == 1 && slots(BuildSearch(j, "map.tablet", t, o).body, "suffix") == 0); }
     { Item w; w.base = "Emerald Ring"; w.rarity = Rarity::Normal; w.crafting = w.byLevel = true; w.itemLevel = 81; const json q = json::parse(BuildSearch(w, "accessory.ring", t, o).body)["query"];

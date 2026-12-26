@@ -104,7 +104,7 @@ inline constexpr PluginSDK::I18n::Entry kPluginLangEn[] = {
     { "market_share", "Use of the site's search limit" },
     { "market_share_tip", "The site allows about 30 searches in 5 minutes for your connection. The rest stays free for your browser and other price tools." },
     { "market_shop", "Shops and chests" },
-    { "market_skip_weak", "Skip gear without good modifiers" },
+    { "market_skip_weak", "Skip rares without good modifiers" },
     { "market_skip_weak_tip", "Saves searches for items that may be worth something. A skipped item shows no price." },
     { "market_sockets", "Count rune sockets" },
     { "market_sockets_read", "Rune sockets read: {count} times, not readable: {unknown} times" },

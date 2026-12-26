@@ -160,7 +160,7 @@
   "market_stash": "Stash",
   "market_what": "Look up:",
   "market_rares": "Rare gear",
-  "market_skip_weak": "Skip gear without good modifiers",
+  "market_skip_weak": "Skip rares without good modifiers",
   "market_skip_weak_tip": "Saves searches for items that may be worth something. A skipped item shows no price.",
   "market_jewels": "Jewels, tablets and relics",
   "market_uniques": "Uniques without a known price",

@@ -509,7 +509,17 @@ inline Search BuildSearch(const Item& item, const std::string& category, const S
     if (hasLife) lines.push_back({ { "pseudo.pseudo_total_life", 0, true, 2 }, life });
 
     const bool bulk = body || damage || faster > 0 || !toAttacks.empty();   // asked for by its totals
-    if ((lines.empty() && !bulk) || (gear && o.skipWeak && !best && score < 4)) { out.weak = true; return out; }
+    // A magic item is always searched: the skipping is for rares. With no modifier to ask for, it is worth its base.
+    const bool magic = gear && item.rarity == Rarity::Magic;
+    if (magic && lines.empty() && !bulk) {
+        Extra same;
+        same.sameBase = true;
+        out.body = ComposeQuery(item, category, {}, 0, o, same);
+        same.anyLevel = true;
+        out.wider.push_back(ComposeQuery(item, category, {}, 0, o, same));
+        return out;
+    }
+    if ((lines.empty() && !bulk) || (gear && !magic && o.skipWeak && !best && score < 4)) { out.weak = true; return out; }
     // The lines that say little only when nothing better is there.
     if (std::any_of(lines.begin(), lines.end(), [](const Line& l) { return l.f.weight >= 2; }))
         std::erase_if(lines, [](const Line& l) { return l.f.weight < 2; });
