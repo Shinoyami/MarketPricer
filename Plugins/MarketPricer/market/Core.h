@@ -344,6 +344,7 @@ struct SearchOptions {
     double percentBelow = 10;       // how far below the item's rolls a listing may be
     bool   skipWeak = true;
     int    goodRare = 3;            // with skipWeak: how many good modifiers a rare needs to be searched
+    bool   allMagic = false;        // magic gear with one good modifier too, or none without skipWeak; else only with two
     bool   emptySlots = true;       // free prefixes and suffixes count too
     bool   exactBase = false;       // rare and magic gear only among the same base; everything else always is
     bool   runeSockets = false;     // at least as many rune sockets
@@ -469,7 +470,7 @@ inline Search BuildSearch(const Item& item, const std::string& category, const S
     double elemental = 0, life = 0;
     int elementalLines = 0;
     bool hasLife = false;
-    int score = 0, good = 0;
+    int score = 0, good = 0, goodLines = 0;
     // Armour pieces are bought for what they add up to: 80% more of a weak base is still little.
     std::array<double, 3> flat{}, increased{};
     const bool body = category.starts_with("armour") && (item.defences[0] > 0 || item.defences[1] > 0 || item.defences[2] > 0);
@@ -494,7 +495,7 @@ inline Search BuildSearch(const Item& item, const std::string& category, const S
         if (mods) w = (std::max)(w, 2);
         if (v && *v < 0) w = 0;      // a drawback is nothing to ask for
         if (w >= 2) score += w;
-        good += GoodModifier(e->text, w, v);
+        if (const int g = GoodModifier(e->text, w, v)) { good += g; ++goodLines; }
         if (s.key.starts_with("local_")) {
             if (weapon && base && v) {
                 const bool adds = e->text.starts_with("Adds # to # ");
@@ -529,6 +530,7 @@ inline Search BuildSearch(const Item& item, const std::string& category, const S
     if (hasLife) lines.push_back({ { "pseudo.pseudo_total_life", 0, true, 2 }, life });
 
     const bool bulk = body || damage || faster > 0 || !toAttacks.empty();   // asked for by its totals
+    if (gear && item.rarity == Rarity::Magic && !item.all && !o.allMagic && goodLines < 2) { out.weak = true; return out; }
     if (gear && o.skipWeak && !item.all && (item.rarity == Rarity::Rare ? good < o.goodRare : score < 2)) { out.weak = true; return out; }
     // A magic item with no modifier to ask for is worth its base.
     if (((gear && item.rarity == Rarity::Magic) || item.all) && lines.empty() && !bulk) {

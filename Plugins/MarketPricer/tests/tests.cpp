@@ -77,7 +77,7 @@ int main(int argc, char** argv) try {
 
     // Searches
     SearchOptions o;
-    o.goodRare = 1;   // the number itself is tested below
+    o.goodRare = 1; o.allMagic = true;   // the number itself is tested below
     Item ring; ring.base = "Emerald Ring"; ring.rarity = Rarity::Rare;
     ring.stats = { S("base_maximum_life", "+80 to maximum Life", 80), S("base_fire_damage_resistance_%", "+40% to Fire Resistance", 40),
                    S("base_cold_damage_resistance_%", "+30% to Cold Resistance", 30), S("base_item_found_rarity_+%", "18% increased Rarity of Items found", 18),
@@ -262,6 +262,12 @@ int main(int argc, char** argv) try {
       Limiter again({ { 5, 10 } }); again.Load(l.Save(), now); CHECK(again.WaitSeconds(now) >= 0);
       Limiter other({ { 5, 10 } }, 100); other.Update("5:10:60", "5:10:0", now); CHECK(other.WaitSeconds(now) > 0);
       other.Update("5:10:60", "6:10:60", now); CHECK(other.WaitSeconds(now) >= 60); }
+
+    // Magic gear: both modifiers good, unless all of it is wanted
+    { SearchOptions two; Item b; b.base = "Gold Ring"; b.rarity = Rarity::Magic; b.byLevel = true; b.itemLevel = 80; const auto weak = [&] { return BuildSearch(b, "accessory.ring", t, two).weak; };
+      const Stat rarity = S("base_item_found_rarity_+%", "25% increased Rarity of Items found", 25), life = S("base_maximum_life", "+90 to maximum Life", 90), low = S("base_maximum_life", "+20 to maximum Life", 20);
+      b.stats = { rarity }; CHECK(weak()); b.stats = { rarity, low }; CHECK(weak()); b.stats = { rarity, life }; CHECK(!weak()); two.skipWeak = false; CHECK(!weak()); b.stats = { rarity }; CHECK(weak());
+      two.allMagic = true; CHECK(!weak()); two.allMagic = false; b.all = true; CHECK(!weak()); }
 
     // Rares: enough good modifiers, and not their low rolls
     { CHECK(GoodModifier("# to maximum Life", 2, 59) == 0 && GoodModifier("# to maximum Life", 2, 60) == 1 && GoodModifier("#% to Fire Resistance", 2, 24) == 0 && GoodModifier("#% to Chaos Resistance", 2, 13) == 1);

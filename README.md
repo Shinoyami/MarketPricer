@@ -46,7 +46,7 @@ Above the open tab stand its worth and the worth of all tabs. A tab counts once 
 
 ## What is searched
 
-What the price list (poe.ninja) knows is never searched: currency, runes, uncut gems, essences, most uniques and more. Searched by itself is the rest of: rare gear with good modifiers, jewels, tablets, idols and uniques without a listed price. White and blue gear and jewels, waystones, relics, and runes and uncut gems without a listed price are off; each has its own option in the Market tab. The key to search an item first works on all of them.
+What the price list (poe.ninja) knows is never searched: currency, runes, uncut gems, essences, most uniques and more. Searched by itself is the rest of: rare gear with good modifiers, blue gear with two of them, jewels, tablets, idols and uniques without a listed price. White gear, blue gear without two good modifiers, white and blue jewels, waystones, relics, and runes and uncut gems without a listed price are off; each has its own option in the Market tab. The key to search an item first works on all of them.
 
 A price under 1 chaos is kept three times as long before it is searched again.
 

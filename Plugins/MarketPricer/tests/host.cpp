@@ -40,6 +40,7 @@ static std::vector<Thing> g_items = {
     { 4016, 40, 6, 2, 1, 1, 1, "Fox Idol", "", -1, 0, true, {} },
     { 4017, 40, 7, 2, 1, 1, 1, "Gold Ring", "Meh Coil", 2, 80, true, { { "base_maximum_life", "+30 to maximum Life", 30, 0 }, { "base_fire_damage_resistance_%", "+12% to Fire Resistance", 12, 0 } } },
     { 4018, 40, 8, 2, 1, 1, 1, "Gold Ring", "", 1, 82, true, { { "base_item_found_rarity_+%", "19% increased Rarity of Items found", 19, 0 } } },
+    { 4020, 40, 10, 2, 1, 1, 1, "Gold Ring", "", 1, 82, true, { { "base_item_found_rarity_+%", "21% increased Rarity of Items found", 21, 0 }, { "base_maximum_life", "+101 to maximum Life", 101, 0 } } },
     { 4019, 40, 9, 2, 1, 1, 1, "Gold Ring", "", 0, 82, true, {} },
     { 5001, 0, 200, 520, 1, 1, 1, "Divine Orb", "", -1, 0, true, {} },
     { 5002, 0, 420, 520, 1, 1, 1, "Gold Amulet", "", 2, 80, false, {} },
