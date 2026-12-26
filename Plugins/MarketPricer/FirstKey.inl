@@ -7,13 +7,15 @@
     static uint32_t Told(const char* name) { char t[16]{}; GetEnvironmentVariableA(name, t, sizeof(t)); return static_cast<uint32_t>(std::strtoul(t, nullptr, 0)); }
     static bool KeyDown(int key) { return Told("MARKET_TEST_KEY") == static_cast<uint32_t>(key); }
     uint32_t PadDown() { return Told("MARKET_TEST_PAD"); }
+    static bool InFront() { return true; }   // nor bring a window to the front
 #else
     static bool KeyDown(int key) { return (GetAsyncKeyState(key) & 0x8000) != 0; }
     uint32_t PadDown() { return m_Pad.Read(); }
+    bool InFront() { return IsGameWindowFocused(); }
 #endif
 
     void RunFirstKey() {
-        if (!CaptureActive() && !m_PadChoosing && IsGameWindowFocused()) {
+        if (!CaptureActive() && !m_PadChoosing && InFront()) {
             const bool down = m_FirstKey != 0 && KeyDown(m_FirstKey);
             const bool pad = m_FirstPad != 0 && m_Pad.Pressed(PadDown(), m_FirstPad);
             if ((down && !std::exchange(m_FirstWasDown, down)) || pad) {

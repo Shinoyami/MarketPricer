@@ -307,6 +307,23 @@ inline int StatWeight(std::string_view t) {
     return 1;
 }
 
+// Whether a rare is bought for this modifier: 2 = for this alone, 1 = with others, 0 = not, or its roll is a low one.
+inline int GoodModifier(std::string_view t, int weight, std::optional<double> v) {
+    if (weight >= 4) return 2;
+    if (weight < 2) return 0;
+    static constexpr std::pair<std::string_view, double> low[] = { { "# to maximum Life", 60 }, { "# to maximum Mana", 70 }, { "Elemental Resistances", 10 }, { "Chaos Resistance", 12 },
+        { "Resistance", 25 }, { "to all Attributes", 10 }, { "# to Strength", 22 }, { "# to Dexterity", 22 }, { "# to Intelligence", 22 } };
+    for (const auto& [text, least] : low) if (Has(t, text)) return !v || *v >= least ? 1 : 0;
+    return 1;
+}
+
+// Runes by their name: "Greater Iron Rune", "Farrul's Rune of the Chase". Idols and soul cores are not.
+inline bool IsRune(std::string_view base) {
+    for (size_t at = base.find("Rune"); at != std::string_view::npos; at = base.find("Rune", at + 4))
+        if ((at == 0 || base[at - 1] == ' ') && (at + 4 == base.size() || base[at + 4] == ' ')) return true;
+    return false;
+}
+
 // The bound a little below a roll: whole numbers stay whole, "+1 to Level" never becomes "at least 0".
 inline double Below(double value, double percent) {
     const double size = std::fabs(value), scale = size >= 10 ? 1 : size < 2.3 ? 100 : 10;
@@ -326,6 +343,7 @@ struct Search {
 struct SearchOptions {
     double percentBelow = 10;       // how far below the item's rolls a listing may be
     bool   skipWeak = true;
+    int    goodRare = 3;            // with skipWeak: how many good modifiers a rare needs to be searched
     bool   emptySlots = true;       // free prefixes and suffixes count too
     bool   exactBase = false;       // rare and magic gear only among the same base; everything else always is
     bool   runeSockets = false;     // at least as many rune sockets
@@ -451,7 +469,7 @@ inline Search BuildSearch(const Item& item, const std::string& category, const S
     double elemental = 0, life = 0;
     int elementalLines = 0;
     bool hasLife = false;
-    int score = 0;
+    int score = 0, good = 0;
     // Armour pieces are bought for what they add up to: 80% more of a weak base is still little.
     std::array<double, 3> flat{}, increased{};
     const bool body = category.starts_with("armour") && (item.defences[0] > 0 || item.defences[1] > 0 || item.defences[2] > 0);
@@ -476,6 +494,7 @@ inline Search BuildSearch(const Item& item, const std::string& category, const S
         if (mods) w = (std::max)(w, 2);
         if (v && *v < 0) w = 0;      // a drawback is nothing to ask for
         if (w >= 2) score += w;
+        good += GoodModifier(e->text, w, v);
         if (s.key.starts_with("local_")) {
             if (weapon && base && v) {
                 const bool adds = e->text.starts_with("Adds # to # ");
@@ -510,7 +529,7 @@ inline Search BuildSearch(const Item& item, const std::string& category, const S
     if (hasLife) lines.push_back({ { "pseudo.pseudo_total_life", 0, true, 2 }, life });
 
     const bool bulk = body || damage || faster > 0 || !toAttacks.empty();   // asked for by its totals
-    if (gear && o.skipWeak && !item.all && score < 2) { out.weak = true; return out; }
+    if (gear && o.skipWeak && !item.all && (item.rarity == Rarity::Rare ? good < o.goodRare : score < 2)) { out.weak = true; return out; }
     // A magic item with no modifier to ask for is worth its base.
     if (((gear && item.rarity == Rarity::Magic) || item.all) && lines.empty() && !bulk) {
         Extra same;
@@ -579,6 +598,8 @@ inline Search BuildSearch(const Item& item, const std::string& category, const S
     out.wider.push_back(compose((std::max)(20.0, o.percentBelow + 10), lesser > 1 ? 1 : 0, physical, lesser > 2 || physical));   // the last search asks for no free slots, any item level, requirement and number of sockets
     if (lesser > 2) out.wider.push_back(compose((std::max)(30.0, o.percentBelow + 20), lesser / 2, false, false));
     else if (physical) out.wider.push_back(compose((std::max)(20.0, o.percentBelow + 10), lesser > 1 ? 1 : 0, false, false));
+    // Nobody sells one like it: by itself only the widest search is worth a second try. The player's own go step by step.
+    if (gear && item.rarity == Rarity::Rare && !item.all && out.wider.size() > 1) out.wider = { out.wider.back() };
     return out;
 }
 
@@ -777,7 +798,8 @@ public:
 
     // Old enough to be searched again, once the item is seen. An item nobody offers is asked for sooner.
     static bool Stale(const Price& p, int64_t now, int64_t hours) {
-        const int64_t keep = p.state == State::NoListings ? (std::min<int64_t>)(hours, 12) : hours;
+        // What is worth next to nothing is not looked at again as often.
+        const int64_t keep = p.state == State::NoListings ? (std::min<int64_t>)(hours, 12) : p.state == State::Priced && p.chaos < 1 ? hours * 3 : hours;
         return p.old || now - p.time >= keep * 3600 || p.time > now + 3600;
     }
 

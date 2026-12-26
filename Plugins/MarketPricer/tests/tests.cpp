@@ -77,6 +77,7 @@ int main(int argc, char** argv) try {
 
     // Searches
     SearchOptions o;
+    o.goodRare = 1;   // the number itself is tested below
     Item ring; ring.base = "Emerald Ring"; ring.rarity = Rarity::Rare;
     ring.stats = { S("base_maximum_life", "+80 to maximum Life", 80), S("base_fire_damage_resistance_%", "+40% to Fire Resistance", 40),
                    S("base_cold_damage_resistance_%", "+30% to Cold Resistance", 30), S("base_item_found_rarity_+%", "18% increased Rarity of Items found", 18),
@@ -92,7 +93,8 @@ int main(int argc, char** argv) try {
     Item boots; boots.base = "Elaborate Sandals"; boots.rarity = Rarity::Rare;
     boots.stats = { S("base_movement_velocity_+%", "35% increased Movement Speed", 35), S("base_maximum_life", "+147 to maximum Life", 147),
                     S("base_cold_damage_resistance_%", "+45% to Cold Resistance", 45), S("local_energy_shield_+%", "63% increased Energy Shield", 63) };
-    { const Search b = BuildSearch(boots, "armour.boots", t, o); CHECK(b.wider.size() == 2);
+    { CHECK(BuildSearch(boots, "armour.boots", t, o).wider.size() == 1);   // by itself: two searches at most
+      Item own = boots; own.all = true; const Search b = BuildSearch(own, "armour.boots", t, o); CHECK(b.wider.size() == 2);
       CHECK(json::parse(b.body)["query"]["stats"].size() == 1 && json::parse(b.body)["query"]["stats"][0]["filters"].size() == 4);
       for (const auto& w : b.wider) { const json g = json::parse(w)["query"]["stats"]; CHECK(g[0]["type"] == "and" && g[0]["filters"].size() == 1 && g[0]["filters"][0]["id"] == "explicit.stat_2250533757"); CHECK(g[1]["type"] == "count"); } }
     // Armour by its totals: a weak base with the same modifiers is no match
@@ -132,7 +134,10 @@ int main(int argc, char** argv) try {
       CHECK(level(BuildSearch(boots, "armour.boots", t, o).body) == 0);   // a rare is worth its rolls
       m.stats = { S("base_maximum_mana", "+20 to maximum Mana", 20) }; CHECK(!BuildSearch(m, "accessory.ring", t, o).weak);   // one good modifier is enough
       { Item bad = m; bad.stats = { S("base_projectile_speed_+%", "20% increased Projectile Speed", 20) }; CHECK(BuildSearch(bad, "accessory.ring", t, o).weak); }
-      { Item r = m; r.rarity = Rarity::Rare; CHECK(!BuildSearch(r, "accessory.ring", t, o).weak); r.stats = { S("base_projectile_speed_+%", "20% increased Projectile Speed", 20) }; CHECK(BuildSearch(r, "accessory.ring", t, o).weak); }
+      { Item r = m; r.rarity = Rarity::Rare; CHECK(BuildSearch(r, "accessory.ring", t, o).weak);   // +20 mana: a low roll
+        r.stats = { S("base_maximum_life", "+90 to maximum Life", 90) }; CHECK(!BuildSearch(r, "accessory.ring", t, o).weak); SearchOptions three; CHECK(three.goodRare == 3 && BuildSearch(r, "accessory.ring", t, three).weak);
+        r.stats.push_back(S("base_item_found_rarity_+%", "25% increased Rarity of Items found", 25)); CHECK(!BuildSearch(r, "accessory.ring", t, three).weak);
+        r.stats = { S("base_maximum_life", "+40 to maximum Life", 40), S("base_fire_damage_resistance_%", "+12% to Fire Resistance", 12), S("base_lightning_damage_resistance_%", "+11% to Lightning Resistance", 11), S("base_maximum_mana", "+90 to maximum Mana", 90) }; CHECK(BuildSearch(r, "accessory.ring", t, three).weak); r.all = true; CHECK(!BuildSearch(r, "accessory.ring", t, three).weak); r.all = false; r.stats = { S("base_projectile_speed_+%", "20% increased Projectile Speed", 20) }; CHECK(BuildSearch(r, "accessory.ring", t, o).weak); }
       // Two magic weapons: one good modifier is enough; without any it is skipped, or searched by its base when nothing is skipped
       { Item w; w.base = "Giant Maul"; w.rarity = Rarity::Magic; w.byLevel = true; w.itemLevel = 78; w.stats = { S("local_minimum_added_fire_damage", "Adds 72 to 127 Fire Damage", 72, 127), S("local_hit_damage_stun_multiplier_+%", "Causes 71% increased Stun Buildup", 71) };
         const Search a = BuildSearch(w, bases.Category(w.base), t, o, weapons.Find(w.base)); CHECK(!a.weak && !a.body.empty()); const json f = json::parse(a.body)["query"]["filters"]; std::printf("  maul: %s\n", a.body.c_str());
@@ -220,7 +225,7 @@ int main(int argc, char** argv) try {
       for (const uintptr_t gone : { it, det, look, list, named, n1, comp }) { build(2, 2); memory.erase(gone); CHECK(!RuneSockets(it, read)); } CHECK(!RuneSockets(0, read)); }
     { TypeTable ty; CHECK(!ty.Load("{}")); CHECK(ty.Load(*ReadWhole(argv[4]))); Item i; i.base = "Exalted Orb"; CHECK(ty.Knows(i)); i.base = "Fireball"; CHECK(!ty.Knows(i)); i.base = "Quest Thing"; CHECK(!ty.Knows(i));
       i.rarity = Rarity::Unique; i.name = "Headhunter"; CHECK(ty.Knows(i)); }
-    Item junk; junk.base = "Emerald Ring"; junk.rarity = Rarity::Rare; junk.stats = { S("base_maximum_mana", "+20 to maximum Mana", 20) };
+    Item junk; junk.base = "Emerald Ring"; junk.rarity = Rarity::Rare; junk.stats = { S("base_maximum_mana", "+90 to maximum Mana", 90) };
     CHECK(!BuildSearch(junk, "accessory.ring", t, o).weak);   // one good modifier is enough
     junk.stats = { S("base_projectile_speed_+%", "20% increased Projectile Speed", 20) };
     CHECK(BuildSearch(junk, "accessory.ring", t, o).weak);
@@ -257,6 +262,12 @@ int main(int argc, char** argv) try {
       Limiter again({ { 5, 10 } }); again.Load(l.Save(), now); CHECK(again.WaitSeconds(now) >= 0);
       Limiter other({ { 5, 10 } }, 100); other.Update("5:10:60", "5:10:0", now); CHECK(other.WaitSeconds(now) > 0);
       other.Update("5:10:60", "6:10:60", now); CHECK(other.WaitSeconds(now) >= 60); }
+
+    // Rares: enough good modifiers, and not their low rolls
+    { CHECK(GoodModifier("# to maximum Life", 2, 59) == 0 && GoodModifier("# to maximum Life", 2, 60) == 1 && GoodModifier("#% to Fire Resistance", 2, 24) == 0 && GoodModifier("#% to Chaos Resistance", 2, 13) == 1);
+      CHECK(GoodModifier("#% to all Elemental Resistances", 2, 11) == 1 && GoodModifier("#% increased Movement Speed", 4, 10) == 2 && GoodModifier("Thorns", 0, 90) == 0 && GoodModifier("#% increased Attack Speed", 3, 5) == 1);
+      CHECK(IsRune("Iron Rune") && IsRune("Farrul's Rune of the Chase") && IsRune("Rune of X") && !IsRune("Runic Alloy") && !IsRune("Runeforged Ring") && !IsRune("Idol of Rune") == false && !IsRune("Serpent Idol") && !IsRune("Soul Core of Tacati"));
+      Price p; p.state = State::Priced; p.time = 1000; p.chaos = 0.07f; CHECK(!Cache::Stale(p, 1000 + 71 * 3600, 24) && Cache::Stale(p, 1000 + 72 * 3600, 24)); p.chaos = 5; CHECK(Cache::Stale(p, 1000 + 24 * 3600, 24)); p.chaos = 0.07f; p.old = true; CHECK(Cache::Stale(p, 1001, 24)); }
 
     // The limit over hours: slower once the share is used, never over it, and the site's own count is what counts
     { const std::string rules = "5:10:60,15:60:300,30:300:1800,600:21600:3600"; int64_t now = 9000000;
