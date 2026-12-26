@@ -457,6 +457,7 @@ public:
         m_Market->Start();
         m_Keys.Start();
         m_Tabs.Load(TabsFile());
+        { std::error_code ec; std::filesystem::remove(DirectoryPath() / "config" / "market" / "stash_tabs.json", ec); }   // up to 0.3.0: with the map device and other windows among the tabs
         ctx()->Log.Info("[MarketPricer] Plugin enabled");
     }
 
@@ -747,11 +748,20 @@ public:
         return h ? h : 1;
     }
 
-    // The player's own stash: not the guild's and not what is for sale.
-    static bool IsOwnStash(int inventoryId) {
-        return PlaceOf(inventoryId) == Market::Place::Stash && inventoryId != PSDK_INVENTORY_ID_GUILD_STASH && !IsMerchantTab(inventoryId);
+    // The open tab of the player's own stash: not the guild's and not what is for sale. The map device, the skill
+    // gems and other windows with items have inventories too: they count only while the stash itself is open, which
+    // they never are. A grid as large as a stash tab needs no such answer.
+    bool IsOwnStash(const PluginSDK::Inventory& inv) {
+        if (PlaceOf(inv.InventoryId) != Market::Place::Stash || inv.InventoryId == PSDK_INVENTORY_ID_GUILD_STASH || IsMerchantTab(inv.InventoryId)) return false;
+        if (inv.TotalBoxesX >= 12 && inv.TotalBoxesY >= 12) return true;
+        if (m_FrameNow - m_StashAskedAt > std::chrono::milliseconds(200)) {
+            m_StashAskedAt = m_FrameNow;
+            const auto tabs = ctx()->Game.EnumerateStashTabs(PluginSDK::StashDomain::Own);
+            m_StashOpen = !tabs.Supported || tabs.IsOpen();
+        }
+        return m_StashOpen;
     }
-    std::filesystem::path TabsFile() const { return DirectoryPath() / "config" / "market" / "stash_tabs.json"; }
+    std::filesystem::path TabsFile() const { return DirectoryPath() / "config" / "market" / "tabs.json"; }
 
     // The worth of all tabs seen so far; prices found since then count too.
     float WorthOfAllTabs() {
@@ -2023,7 +2033,7 @@ private:
         float total = 0.0f;
         int pricedItems = 0;
         // Twice a second the open stash tab is noted, once every item of it has been read.
-        const bool own = m_ShowTotals && IsOwnStash(inv.InventoryId);
+        const bool own = m_ShowTotals && IsOwnStash(inv);
         if (own) m_StashSeenAt = m_FrameNow;
         bool note = own && m_FrameNow - m_TabNotedAt > std::chrono::milliseconds(500);
         std::vector<Market::Kept> kept;
@@ -2116,7 +2126,7 @@ private:
             m_Tabs.See(std::move(kept));
         }
         const bool backpack = inv.InventoryId == 1;
-        if (!m_ShowTotals || (!backpack && place != Market::Place::Stash)) return;
+        if (!m_ShowTotals || (!backpack && !own && !IsMerchantTab(inv.InventoryId) && inv.InventoryId != PSDK_INVENTORY_ID_GUILD_STASH)) return;
         float x = inv.Grid.GridScreenX;
         const auto draw = [&](const std::string& name, float chaos) {
             const float sum = ChaosToDisplay(chaos, m_CachedDivineInChaos, m_CachedExaltedInChaos);
@@ -3730,7 +3740,8 @@ private:
     bool m_StashAll = false;   // Everything
     Market::Tabs m_Tabs;       // what the stash tabs hold
     float m_TabsWorth = 0.0f;
-    std::chrono::steady_clock::time_point m_TabsWorthAt{}, m_TabNotedAt{}, m_TabsSavedAt{}, m_StashSeenAt{};
+    std::chrono::steady_clock::time_point m_TabsWorthAt{}, m_TabNotedAt{}, m_TabsSavedAt{}, m_StashSeenAt{}, m_StashAskedAt{};
+    bool m_StashOpen = false;
     std::array<bool, 6> m_MarketPlaces{ true, true, true, true, true, true };   // by Market::Place
     bool m_MarketRares = true, m_MarketJewels = true, m_MarketUniques = true, m_MarketOther = true, m_MarketBases = true, m_MarketMagic = true;
     int  m_SocketsRead = 0, m_SocketsUnknown = 0;   // items whose rune sockets could and could not be read
@@ -4007,6 +4018,6 @@ extern "C" PLUGIN_API void DestroyPlugin(PluginSDK::Plugin* plugin) {
 POEFIXER_PLUGIN_INFO(
     "MarketPricer",
     "Market Pricer",
-    "0.3.0",
+    "0.3.1",
     "Shinoyami",
     "Shows prices on dropped items, in the inventory, the stash, the Ritual window, shops and Expedition rewards, and looks up rares on the trade site by itself.")

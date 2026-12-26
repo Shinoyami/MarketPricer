@@ -48,7 +48,7 @@ static int32_t PriceOf(const char* name, PriceResultAbi* out) {
     strcpy_s(out->category, std::string(name) == "Headhunter" ? "UniqueAccessories" : "Currency");
     return 1;
 }
-static const struct { int id; float x, y; int w, h; const char* name; } g_grids[] = { { 1, 40, 60, 12, 5, "MainInventory1" }, { 40, 700, 60, 12, 12, "Stash" }, { PSDK_INVENTORY_ID_RITUAL_SHOP, 40, 380, 6, 2, "Ritual" }, { PSDK_INVENTORY_ID_MERCHANT_TAB_FIRST + 3, 40, 540, 6, 3, "MerchantTab" } };
+static struct { int id; float x, y; int w, h; const char* name; } g_grids[] = { { 1, 40, 60, 12, 5, "MainInventory1" }, { 40, 700, 60, 12, 12, "Stash" }, { PSDK_INVENTORY_ID_RITUAL_SHOP, 40, 380, 6, 2, "Ritual" }, { PSDK_INVENTORY_ID_MERCHANT_TAB_FIRST + 3, 40, 540, 6, 3, "MerchantTab" } };
 static InventoryAbi Grid(int id) { InventoryAbi a{}; for (const auto& g : g_grids) if (g.id == id) { a.inventory_id = id; a.total_boxes_x = g.w; a.total_boxes_y = g.h; a.address = 1; a.grid_screen_x = g.x; a.grid_screen_y = g.y; a.cell_size = 50; a.grid_valid = 1; a.server_request_counter = 1; } return a; }
 static void Items(int id, PsdkInventoryItemVisitorFn cb, void* ud) {
     for (const Thing& t : g_items) if (t.inv == id && id) {
@@ -74,6 +74,10 @@ static HostAbi Host() {
     h.inventory.get = [](int32_t id, InventoryAbi* o) { *o = Grid(id); return o->inventory_id ? 1 : 0; };
     h.inventory.enumerate = [](PsdkInventoryVisitorFn cb, void* ud) { for (const auto& g : g_grids) { if (g.id >= PSDK_INVENTORY_ID_MERCHANT_TAB_FIRST) continue; const InventoryAbi a = Grid(g.id); if (!cb(&a, ud)) return; } };
     h.inventory.enumerate_items = Items;
+    // HOST_STASH: "device" = the window with items is not the stash, "small" = it is, but with few cells.
+    static const char* const stash = std::getenv("HOST_STASH");
+    if (stash) { g_grids[1].w = 9; g_grids[1].h = 1; }
+    h.enumerate_stash_tabs = [](int32_t, PsdkStashTabVisitorFn, void*, StashTabAbi*) { return static_cast<int32_t>(stash && !std::strcmp(stash, "device") ? -1 : 0); };
     h.read_inventory_snapshot = [](int32_t id, InventoryAbi* o, uint64_t* stamp, uint64_t* area, PsdkInventoryItemVisitorFn cb, void* ud) { *o = Grid(id); if (!o->inventory_id) return 0; *stamp = GetTickCount64(); *area = 1; Items(id, cb, ud); return 1; };
     h.inventory.get_name = [](int32_t id) { for (const auto& g : g_grids) if (g.id == id) return g.name; return ""; };
     h.inventory.read_item_rarity = [](uintptr_t a) { const Thing* t = Find(a); return t ? t->rarity : -1; };
