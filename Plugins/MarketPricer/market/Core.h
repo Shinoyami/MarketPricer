@@ -646,6 +646,20 @@ public:
 
     void SetShare(int percent) { m_share = std::clamp(percent, 10, 100); }
 
+    // The rule over hours (600 searches in 6 hours): how much of it is used, and whether the share is.
+    struct Hours { int used = 0, max = 0, hours = 0; bool slow = false; };
+    Hours OfHours(int64_t now) const {
+        Hours h;
+        for (const Rule& r : m_rules)
+            if (r.window >= kHours && r.window > h.hours * 3600) {
+                h.used = static_cast<int>(std::count_if(m_sent.begin(), m_sent.end(), [&](int64_t at) { return at + r.window >= now; }));
+                h.max = r.max;
+                h.hours = r.window / 3600;
+                h.slow = h.used >= static_cast<int>(Allowed(r));
+            }
+        return h;
+    }
+
     int64_t WaitSeconds(int64_t now) const {
         int64_t ready = (std::max)(now, m_blockedUntil);
         for (const Rule& r : m_rules) {
@@ -653,7 +667,12 @@ public:
             size_t first = 0;
             while (first < m_sent.size() && m_sent[first] + r.window < now) ++first;   // a second of reserve
             const size_t used = m_sent.size() - first;
-            if (used >= allowed) ready = (std::max)(ready, m_sent[first + used - allowed] + r.window + 1);
+            // Over hours, the share used up does not mean hours without a search: some at a slow pace, and each answer
+            // says how many the site really counts. The last few are left to the player's own searches.
+            if (used >= allowed && r.window >= kHours && m_share < 100 && used + (std::max)(5, r.max / 100) < static_cast<size_t>(r.max)) {
+                const int64_t free = m_sent[first + used - allowed] + r.window + 1;
+                ready = (std::max)(ready, (std::min)(free, m_sent.back() + (used * 20 < static_cast<size_t>(r.max) * 19 ? 120 : 600)));
+            } else if (used >= allowed) ready = (std::max)(ready, m_sent[first + used - allowed] + r.window + 1);
         }
         return ready - now;
     }
@@ -680,6 +699,15 @@ public:
             inner = t[1];
         }
         std::sort(m_sent.begin(), m_sent.end());
+        // The site counts fewer over its longest window: what was dated too late above has run out.
+        if (!states.empty() && states.back()[1] >= kHours) {
+            const int window = states.back()[1];
+            int counted = 0;
+            for (const auto& t : states) if (t[1] == window) counted = (std::max)(counted, t[0]);
+            const auto from = std::find_if(m_sent.begin(), m_sent.end(), [&](int64_t at) { return at + window >= now; });
+            const auto mine = m_sent.end() - from;
+            if (counted > 0 && mine > counted) m_sent.erase(from, from + (mine - counted));
+        }
         Trim(now);
     }
     void Block(int64_t now, int64_t seconds) { m_blockedUntil = (std::max)(m_blockedUntil, now + (std::max<int64_t>)(seconds, 1)); }
@@ -698,6 +726,7 @@ public:
     }
 
 private:
+    static constexpr int kHours = 3600;
     size_t Allowed(const Rule& r) const { return static_cast<size_t>((std::max)(1, (std::min)(r.max - 1, r.max * m_share / 100))); }
     void Trim(int64_t now) {
         int longest = 0;

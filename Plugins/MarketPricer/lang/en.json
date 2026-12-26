@@ -176,7 +176,7 @@
   "market_hours": "Search a price again after",
   "market_gap": "Pause between two searches",
   "market_share": "Use of the site's search limit",
-  "market_share_tip": "The site allows about 30 searches in 5 minutes for your connection. The rest stays free for your browser and other price tools.",
+  "market_share_tip": "The site allows 30 searches in 5 minutes and 600 in 6 hours for your connection. Past this share the search by itself goes on slowly; the rest stays free for F5, the price check, your browser and other price tools.",
   "market_marks": "Mark items without a price",
   "market_totals": "Show totals: backpack, this stash tab, all stash tabs",
   "market_totals_tip": "All tabs adds up every stash tab you have opened; the number says how many. Open a tab once and it counts, also after a restart. Opening it again updates it.\n\nThe guild stash and merchant tabs are not in it.",
@@ -254,5 +254,8 @@
   "first_fresh": "Its price is less than a minute old",
   "first_listed": "This one is priced from the price list at once",
   "first_no_item": "No item hovered or selected",
-  "debug_first": "Search first, last press: {found}"
+  "debug_first": "Search first, last press: {found}",
+  "market_site_limit": "The trade site's limit: {used} of {max} searches used in the last {hours} hours",
+  "market_slow": "Your share of that is used up, so items are searched one every few minutes until older searches no longer count. The key to search an item first still works at once.",
+  "slowed": "{waiting} waiting, next in {minutes}:{seconds} (trade site limit)"
 }

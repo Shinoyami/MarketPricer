@@ -532,6 +532,10 @@ public:
         else if (st.waiting && st.nextIn > 0)
             ImGui::TextUnformatted(I18n::TrF("market_next", { { "seconds", Num("%lld", static_cast<long long>(st.nextIn)) } }).c_str());
         if (!st.problem.empty()) ImGui::TextColored(ImVec4(1.0f, 0.6f, 0.4f, 1.0f), "%s", st.problem.c_str());
+        if (st.hours.used > 0) {
+            ImGui::TextUnformatted(I18n::TrF("market_site_limit", { { "used", Num("%d", st.hours.used) }, { "max", Num("%d", st.hours.max) }, { "hours", Num("%d", st.hours.hours) } }).c_str());
+            if (st.hours.slow) { ImGui::PushStyleColor(ImGuiCol_Text, ImVec4(1.0f, 0.8f, 0.4f, 1.0f)); ImGui::TextWrapped("%s", I18n::Tr("market_slow")); ImGui::PopStyleColor(); }
+        }
         ImGui::Separator();
 
         const float width = ImGui::GetFontSize() * 16.0f;
@@ -2147,8 +2151,20 @@ private:
             x += tag.totalW + baseFontSize;
         };
         if (!backpack || pricedItems > 1) draw(I18n::Tr(backpack ? "total" : "total_tab"), total);
+        if (backpack && m_Market && m_MarketSettings.enabled) DrawSlowed(dl, baseFontSize, x, inv.Grid.GridScreenY);
         // And the whole stash next to it: every tab opened so far.
         if (own && m_Tabs.Count() > 0) draw(I18n::TrF("total_all", { { "count", std::to_string(m_Tabs.Count()) } }), WorthOfAllTabs());
+    }
+
+    // Why the "..." stay: beside the backpack's total, while the site's limit over hours slows the searches down.
+    void DrawSlowed(ImDrawList* dl, float fontSize, float x, float gridY) {
+        const Market::Status st = m_Market->GetStatus();
+        if (!st.hours.slow || !st.waiting) return;
+        const std::string text = I18n::TrF("slowed", { { "waiting", Num("%zu", st.waiting) }, { "minutes", Num("%lld", static_cast<long long>(st.nextIn / 60)) }, { "seconds", Num("%02lld", static_cast<long long>(st.nextIn % 60)) } });
+        const ImVec2 size = ImGui::GetFont()->CalcTextSizeA(fontSize, FLT_MAX, 0.0f, text.c_str());
+        const ImVec2 at{ x, gridY - size.y - 6.0f };
+        dl->AddRectFilled({ at.x - 3.0f, at.y - 1.0f }, { at.x + size.x + 3.0f, at.y + size.y + 1.0f }, IM_COL32(0, 0, 0, 200), 2.0f);
+        dl->AddText(ImGui::GetFont(), fontSize, at, IM_COL32(255, 205, 110, 255), text.c_str());
     }
 
     void DrawInventoryOverlays() {
@@ -3590,7 +3606,7 @@ private:
         j["groundPricePosition"] = static_cast<int>(m_GroundPricePosition);
         j["priceDisplayStyle"] = static_cast<int>(m_PriceDisplayStyle);
         j["scanIntervalMs"] = m_PerfScanIntervalMs;
-        j["first"] = { { "key", m_FirstKey }, { "pad", m_FirstPad } };
+        j["first"] = { { "key", m_FirstKey }, { "buttons", m_FirstPad } };
         j["check"] = { { "key", m_CheckKey }, { "mods", m_CheckMods }, { "atOnce", m_CheckAtOnce }, { "status", m_CheckStatus } };
         j["market"] = { { "enabled", m_MarketSettings.enabled }, { "league", m_MarketSettings.league }, { "places", m_MarketPlaces },
                         { "rares", m_MarketRares }, { "skipWeak", m_MarketSettings.search.skipWeak }, { "jewels", m_MarketJewels },
@@ -3708,7 +3724,8 @@ private:
             m_PerfScanIntervalMs = std::clamp(j["scanIntervalMs"].get<int>(), 50, 2000);
         if (const auto c = j.find("first"); c != j.end() && c->is_object()) {
             if (const auto v = c->find("key"); v != c->end() && v->is_number_integer()) m_FirstKey = SavedHotkey(*v);
-            if (const auto v = c->find("pad"); v != c->end() && v->is_number_unsigned()) m_FirstPad = v->get<uint32_t>() & Market::Pad::kAll;
+            if (const auto v = c->find("pad"); v != c->end() && v->is_number_unsigned() && *v != 192) m_FirstPad = v->get<uint32_t>() & Market::Pad::kAll;   // 0.4.0, whose default was L3 + R3
+            if (const auto v = c->find("buttons"); v != c->end() && v->is_number_unsigned()) m_FirstPad = v->get<uint32_t>() & Market::Pad::kAll;
         }
         if (const auto c = j.find("check"); c != j.end() && c->is_object()) {
             if (const auto v = c->find("key"); v != c->end() && v->is_number_integer()) m_CheckKey = SavedHotkey(*v);
@@ -4035,6 +4052,6 @@ extern "C" PLUGIN_API void DestroyPlugin(PluginSDK::Plugin* plugin) {
 POEFIXER_PLUGIN_INFO(
     "MarketPricer",
     "Market Pricer",
-    "0.4.0",
+    "0.4.1",
     "Shinoyami",
     "Shows prices on dropped items, in the inventory, the stash, the Ritual window, shops and Expedition rewards, and looks up rares on the trade site by itself.")

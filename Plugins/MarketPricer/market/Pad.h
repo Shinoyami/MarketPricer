@@ -13,7 +13,7 @@ namespace Market {
 
 class Pad {
 public:
-    static constexpr uint32_t kLeftTrigger = 0x10000, kRightTrigger = 0x20000, kDefault = XINPUT_GAMEPAD_LEFT_THUMB | XINPUT_GAMEPAD_RIGHT_THUMB, kAll = 0x3F3FF;
+    static constexpr uint32_t kLeftTrigger = 0x10000, kRightTrigger = 0x20000, kDefault = XINPUT_GAMEPAD_LEFT_THUMB, kAll = 0x3F3FF;
 
     static std::string Name(uint32_t buttons) {
         static constexpr std::pair<uint32_t, const char*> names[] = { { XINPUT_GAMEPAD_BACK, "View" }, { XINPUT_GAMEPAD_START, "Menu" }, { XINPUT_GAMEPAD_LEFT_SHOULDER, "LB" }, { XINPUT_GAMEPAD_RIGHT_SHOULDER, "RB" },

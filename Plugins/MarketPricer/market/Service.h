@@ -41,6 +41,7 @@ struct Status {
     bool ready = false;          // the site's tables are loaded
     std::string league, problem, current;
     std::vector<std::string> leagues;
+    Limiter::Hours hours;        // the site's limit over hours
 };
 
 // The player's own search from the price check window.
@@ -237,6 +238,7 @@ public:
         s.leagues = m_leagues;
         s.problem = m_problem;
         s.current = m_current;
+        s.hours = m_hours;
         return s;
     }
 
@@ -256,6 +258,9 @@ public:
             std::lock_guard lock(m_mutex);
             unsaved = m_dirty;
         }
+        m_searchLimit.SetShare(set.share);
+        const Limiter::Hours hours = m_searchLimit.OfHours(now);
+        { std::lock_guard lock(m_mutex); m_hours = hours; }
         if (unsaved) SaveAll(false);   // cleared prices too, without a search after them
         m_searchLimit.SetShare(set.share);
         m_fetchLimit.SetShare(set.share);
@@ -696,6 +701,7 @@ private:
     bool m_tablesWanted = false;
     mutable bool m_tablesAsked = false;
     int64_t m_nextAt = 0, m_saved = 0;
+    Limiter::Hours m_hours;
     int m_searches = 0;
     bool m_dirty = false;
 

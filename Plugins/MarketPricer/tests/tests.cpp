@@ -258,6 +258,17 @@ int main(int argc, char** argv) try {
       Limiter other({ { 5, 10 } }, 100); other.Update("5:10:60", "5:10:0", now); CHECK(other.WaitSeconds(now) > 0);
       other.Update("5:10:60", "6:10:60", now); CHECK(other.WaitSeconds(now) >= 60); }
 
+    // The limit over hours: slower once the share is used, never over it, and the site's own count is what counts
+    { const std::string rules = "5:10:60,15:60:300,30:300:1800,600:21600:3600"; int64_t now = 9000000;
+      Limiter l({ { 5, 10 } }, 80); l.Update(rules, "1:10:0,1:60:0,1:300:0,470:21600:0", now); CHECK(l.WaitSeconds(now) == 0 && !l.OfHours(now).slow && l.OfHours(now).used == 470);
+      now += 1000; for (int i = 0; i < 12; ++i) { l.Sent(now); now += 40; }
+      CHECK(l.OfHours(now).slow && l.OfHours(now).max == 600 && l.OfHours(now).hours == 6); const auto w = l.WaitSeconds(now); CHECK(w > 0 && w <= 120);   // not hours
+      l.SetShare(100); CHECK(l.WaitSeconds(now) == 0); l.SetShare(80);   // the player's own
+      l.Sent(now); l.Update(rules, "1:10:0,1:60:0,8:300:0,200:21600:0", now); CHECK(l.OfHours(now).used == 200 && !l.OfHours(now).slow && l.WaitSeconds(now) == 0);
+      Limiter f({ { 5, 10 } }, 80); f.Update(rules, "1:10:0,1:60:0,1:300:0,470:21600:0", now); std::vector<int64_t> at; const int64_t end = now + 21000; int64_t longest = 0;
+      while (now < end) { const int64_t wait = f.WaitSeconds(now); longest = (std::max)(longest, wait); if (wait) { now += wait; continue; } f.Sent(now); at.push_back(now); now += 2; }
+      CHECK(at.size() + 470 < 596 && at.size() > 110 && longest <= 600); f.SetShare(100); CHECK(f.WaitSeconds(now) == 0); f.SetShare(80); std::printf("470 used: %zu more in 6 h, longest pause %lld s\n", at.size(), static_cast<long long>(longest)); }
+
     // The price check window: rows, ticks and the search made of them
     {
         CHECK(ReadTime("1970-01-02T00:00:01Z") == 86401); CHECK(ReadTime("2026-12-25T10:20:30Z") == 1798194030); CHECK(ReadTime("soon") == 0);
@@ -434,7 +445,7 @@ int main(int argc, char** argv) try {
         memory[cell + 0x4E0] = 0x700200; memory[manager + 0x908] = 0; CHECK(!Hover::Find(root, read, known, true).item);   // not on the screen
     }
     {   // the controller's buttons
-        Pad p; const uint32_t both = Pad::kDefault, left = XINPUT_GAMEPAD_LEFT_THUMB; CHECK(Pad::Name(both) == "L3 + R3" && Pad::Name(XINPUT_GAMEPAD_BACK | Pad::kLeftTrigger) == "View + LT");
+        Pad p; const uint32_t left = XINPUT_GAMEPAD_LEFT_THUMB, both = left | XINPUT_GAMEPAD_RIGHT_THUMB; CHECK(Pad::kDefault == left); CHECK(Pad::Name(both) == "L3 + R3" && Pad::Name(XINPUT_GAMEPAD_BACK | Pad::kLeftTrigger) == "View + LT");
         CHECK(!p.Pressed(left, both) && p.Pressed(both, both) && !p.Pressed(both, both) && !p.Pressed(left, both) && p.Pressed(both | XINPUT_GAMEPAD_A, both) && !p.Pressed(both, 0));
         p.Choose(); CHECK(!p.Chosen(left) && !p.Chosen(0) && !p.Chosen(XINPUT_GAMEPAD_LEFT_SHOULDER) && !p.Chosen(XINPUT_GAMEPAD_LEFT_SHOULDER | XINPUT_GAMEPAD_Y) && !p.Chosen(XINPUT_GAMEPAD_Y) && p.Chosen(0) == (XINPUT_GAMEPAD_LEFT_SHOULDER | XINPUT_GAMEPAD_Y));
         p.Read();
