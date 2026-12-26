@@ -37,8 +37,18 @@
             m_FirstLookUntil = {};
             const ImVec2 screen = ImGui::GetIO().DisplaySize;
             const bool cursor = ctx()->Gamepad.GetState().ControllerUi != 1 && m_FirstAt.x >= 0 && m_FirstAt.y >= 0 && m_FirstAt.x < screen.x && m_FirstAt.y < screen.y;
+            LogMiss("Search first");
             Tell(I18n::Tr("first_no_item"), cursor ? m_FirstAt : ImVec2(screen.x * 0.4f, screen.y * 0.2f));
         }
+    }
+
+    // For the program's log: why a key found no item.
+    void LogMiss(const char* what) {
+        size_t grids = 0;
+        for (const auto& inv : m_CachedInventories) grids += inv.Grid.Valid;
+        const auto st = ctx()->Prices.GetStatus();
+        ctx()->Log.Warn((std::string("[MarketPricer] ") + what + ": no item found (" + m_FirstFound + ", " + std::to_string(grids) + " open grids of " + std::to_string(m_CachedInventories.size()) +
+            " inventories, prices " + (st.loaded ? "loaded" : "not loaded") + (m_Guarding ? ", slow frames" : "") + (HiddenByHoldHotkey() ? ", hidden by the hold key" : "") + ")").c_str());
     }
 
     // The item under the cursor; with a controller, or when the cursor is on none, the one whose tooltip shows.
@@ -61,7 +71,7 @@
         char place[16];
         std::snprintf(place, sizeof(place), "0x%X", h.place);
         m_FirstFound = std::string(controller ? "controller, " : "mouse, ") + std::to_string(open.size()) + " items, " + (h.item ? place : "none");
-        if (!h.item) return nullptr;
+        if (!h.item) return under;   // the game speaks of a controller, but the cursor lies on an item
         corner = open[h.item].second;
         return open[h.item].first;
     }

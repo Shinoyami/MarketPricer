@@ -82,6 +82,8 @@ static void Items(int id, PsdkInventoryItemVisitorFn cb, void* ud) {
 static int64_t __stdcall Nothing() { return 0; }
 static int g_messages = 0;
 static uintptr_t g_selected = 0;
+// HOST_FAULT, four seconds after the start (or at once with HOST_FAULT_NOW): "prices" = the price list is gone, "pad" = the game speaks of a controller though the mouse is used, "slow" = every frame is slow.
+static bool Fault(const char* name) { static const ULONGLONG began = GetTickCount64(); static const char* const f = std::getenv("HOST_FAULT"); return f && !std::strcmp(f, name) && GetTickCount64() - began > (std::getenv("HOST_FAULT_NOW") ? 0u : 4000u); }
 
 static HostAbi Host() {
     HostAbi h;
@@ -117,7 +119,7 @@ static HostAbi Host() {
     static uintptr_t manager[0x200], root[0x40], cell[0x100];
     root[0x90 / 8] = reinterpret_cast<uintptr_t>(manager); manager[0x850 / 8] = reinterpret_cast<uintptr_t>(cell);
     h.ui.get_ui_root = [] { cell[0x4E0 / 8] = g_selected; return g_selected ? reinterpret_cast<uintptr_t>(root) : uintptr_t{ 0 }; };
-    h.gamepad_get_status = [](void*, GamepadStatusAbi* o) { o->controller_ui = g_selected ? 1 : 0; return int32_t{ 1 }; };
+    h.gamepad_get_status = [](void*, GamepadStatusAbi* o) { o->controller_ui = g_selected || Fault("pad") ? 1 : 0; return int32_t{ 1 }; };
     h.memory.read = [](uintptr_t at, void* to, size_t size) {
         for (const auto& [from, bytes] : { std::pair{ reinterpret_cast<uintptr_t>(manager), sizeof(manager) }, { reinterpret_cast<uintptr_t>(root), sizeof(root) }, { reinterpret_cast<uintptr_t>(cell), sizeof(cell) } })
             if (at >= from && at + size <= from + bytes) { std::memcpy(to, reinterpret_cast<const void*>(at), size); return int32_t{ 1 }; }
@@ -127,7 +129,7 @@ static HostAbi Host() {
     h.log.log = [](const char* level, const char* text) { ++g_messages; std::printf("log %s: %s\n", level, text); };
     h.prices.lookup_price = PriceOf;
     h.prices.get_rates = [](float* d, float* e) { *d = 60; *e = 0.05f; };
-    h.prices.get_status = [](PriceStatusAbi* o) { *o = {}; o->loaded = 1; o->total_items = 5; o->divine_in_chaos = 60; o->exalted_in_chaos = 0.05f; };
+    h.prices.get_status = [](PriceStatusAbi* o) { *o = {}; if (Fault("slow")) Sleep(40); if (Fault("prices")) return; o->loaded = 1; o->total_items = 5; o->divine_in_chaos = 60; o->exalted_in_chaos = 0.05f; };
     h.get_prices_revision = [] { return uint64_t{ 1 }; };
     h.lookup_price_by_item = [](uintptr_t a, PriceResultAbi* o, char* name, int32_t n) { const Thing* t = Find(a); *o = {}; if (!t) return 0; const char* s = t->rarity == 3 ? t->name : t->base; strcpy_s(name, n, s); return PriceOf(s, o); };
     return h;

@@ -1283,7 +1283,7 @@ public:
         RunFirstKey();
         RunScanKey();
 
-        if (HiddenByHoldHotkey()) return;
+        if (HiddenByHoldHotkey()) { ReadForKeys(); return; }
 
         uint64_t areaChange = ctx()->Game.GetAreaChangeCounter();
         if (areaChange != m_LastAreaChange) {
@@ -1313,7 +1313,8 @@ public:
         }
 
         auto st = ctx()->Prices.GetStatus();
-        if (!st.loaded) return;
+        if (!st.loaded) { m_PricesMissing = true; ReadForKeys(); return; }
+        if (std::exchange(m_PricesMissing, false)) InvalidatePrices();   // items read without them
 
         m_CachedDivineInChaos  = st.divineInChaos;
         if (st.exaltedInChaos > 0.0f) m_CachedExaltedInChaos = st.exaltedInChaos;
@@ -1361,85 +1362,8 @@ public:
         }
 
         if (m_ShowInventoryPrices || m_ShowOtherInventoryPrices || m_ShowRitualPrices || m_ShowNpcShopPrices ||
-            m_ShowItemContainerPrices || m_ShowMerchantPrices || m_FrameNow < m_CheckLookUntil || m_FrameNow < m_FirstLookUntil) {
-            auto now = std::chrono::steady_clock::now();
-            if (InventoryReadOutdated(now)) ForgetInventoryRead();   // a read is requested now
-
-            // The read comes this long after the request. It stays shorter than the interval, and the next
-            // request waits for it: a request that resets the clock before its read is reached starves the
-            // read.
-            int readDelayMs = (std::min)(kInvReadDelayMs, m_PerfScanIntervalMs / 2);
-
-            // A full scan costs the host's worker several ms. While no read has shown a grid
-            // DrawInventoryOverlays draws (IsDrawnInventory: no priced panel open) for kInvGridLatchMs, one
-            // request every kInvIdleScanIntervalMs is enough to notice a panel opening. The latch rides
-            // over a read whose kept entries another plugin's targeted scan republished without geometry.
-            const bool gridRecentlyValid =
-                now - m_LastValidGridRead < std::chrono::milliseconds(kInvGridLatchMs);
-            const int scanIntervalMs = gridRecentlyValid
-                ? m_PerfScanIntervalMs : (std::max)(m_PerfScanIntervalMs, kInvIdleScanIntervalMs);
-
-            // 1) Request a scan on the interval. Scan() only flags the host's worker (about 0 ms), which
-            //    fills the snapshot within about one cycle. The next request waits for the read of the last
-            //    one, and is paced so that the next READ starts a whole interval after the last read ENDED:
-            //    a slow read (thousands of carried stash items) or a long frame cannot turn the read into
-            //    work on every other frame.
-            const auto interval = Interval(scanIntervalMs);
-            if (!m_InvReadPending && m_InvRequest.Due(m_FrameIndex, now, interval) &&
-                (!m_InvRead.Ran() ||
-                 now - m_InvRead.End() >= interval - std::chrono::milliseconds(readDelayMs))) {
-                double ts0 = PerfNowMs();
-                // The shop's id first: the host notes the interest, and the full scan right after it
-                // replaces the pending request and reads the shop with everything else. The other way round
-                // a separate shop scan could follow and leave the stash grids without geometry.
-                if (m_ShowNpcShopPrices && now - m_LastNpcShopRequest > std::chrono::milliseconds(kNpcShopRequestMs)) {
-                    ctx()->Inventory.Scan(kNpcShopInventoryId);
-                    m_LastNpcShopRequest = now;
-                }
-                // The merchant tabs the same way; they exist in the hideout only.
-                if (m_ShowMerchantPrices && ctx()->Game.IsTownOrHideout()) ctx()->Inventory.ScanMerchantTabs();
-                else ctx()->Inventory.Scan(-1);
-                m_PerfScanCallMs = PerfNowMs() - ts0;
-                if (m_PerfScanCallMs > m_PerfPeakScanCallMs) m_PerfPeakScanCallMs = m_PerfScanCallMs;
-                m_InvRequest.Done(m_FrameIndex);
-                m_InvReadPending = true;
-            }
-
-            // 2) Read the result about one worker cycle AFTER the request. A GetAll() in the same call
-            //    returns the reading before it, which would show every change a whole interval late.
-            if (m_InvReadPending && m_FrameIndex > m_InvRequest.Frame() &&
-                now - m_InvRequest.End() >= std::chrono::milliseconds(readDelayMs)) {
-                double tg0 = PerfNowMs();
-                m_CachedInventories = ctx()->Inventory.GetAll();
-                if (m_ShowNpcShopPrices) {
-                    PluginSDK::InventorySnapshot shop = ctx()->Inventory.ReadSnapshot(kNpcShopInventoryId);
-                    if (shop.Ready && shop.Value.Grid.Valid) m_CachedInventories.push_back(std::move(shop.Value));
-                }
-                if (m_ShowMerchantPrices && ctx()->Game.IsTownOrHideout())
-                    for (int k = 0; k < PSDK_INVENTORY_ID_MERCHANT_TAB_COUNT; ++k) {
-                        PluginSDK::InventorySnapshot tab = ctx()->Inventory.ReadSnapshot(PSDK_INVENTORY_ID_MERCHANT_TAB_FIRST + k);
-                        if (tab.Ready && tab.Value.Grid.Valid) m_CachedInventories.push_back(std::move(tab.Value));
-                    }
-                if (m_ShowItemContainerPrices) {
-                    PluginSDK::InventorySnapshot box = ctx()->Inventory.ReadSnapshot(kItemContainerInventoryId);
-                    if (box.Ready && box.Value.Grid.Valid) m_CachedInventories.push_back(std::move(box.Value));
-                }
-                m_PerfGetAllMs = PerfNowMs() - tg0;
-                m_SectionMs[kSecInvRead] = m_PerfGetAllMs;
-                if (m_PerfGetAllMs > m_PerfPeakGetAllMs) m_PerfPeakGetAllMs = m_PerfGetAllMs;
-                // Names read from the game for items the snapshot had none for are kept until
-                // this read; prices and rarities stay in the item memo (ItemMemo).
-                m_LiveNames.clear();
-                m_PerfCachedInvCount = static_cast<int>(m_CachedInventories.size());
-                int items = 0;
-                for (const auto& iv : m_CachedInventories) {
-                    items += static_cast<int>(iv.Items.size());
-                    if (IsDrawnInventory(iv)) m_LastValidGridRead = now;
-                }
-                m_PerfCachedItemCount = items;
-                m_InvReadPending = false;
-                m_InvRead.Done(m_FrameIndex);
-            }
+            m_ShowItemContainerPrices || m_ShowMerchantPrices || Looking()) {
+            ReadInventories();
 
             double td0 = PerfNowMs();
             DrawInventoryOverlays();
@@ -1555,6 +1479,97 @@ private:
         const auto gap = now - m_InvShown.End();
         const bool framesPassed = m_FrameIndex > m_InvShown.Frame() + 1;
         return gap > std::chrono::milliseconds(framesPassed ? kInvIdleScanIntervalMs : kInvPausedMs);
+    }
+
+    // A key was pressed and its item is still looked for.
+    bool Looking() const { return m_FrameNow < m_CheckLookUntil || m_FrameNow < m_FirstLookUntil; }
+
+    // The open item grids, asked for and read in turns. A key that looks for an item needs them also while no
+    // prices are drawn: without a price list, or hidden by the hold hotkey.
+    void ReadInventories() {
+        auto now = std::chrono::steady_clock::now();
+        if (InventoryReadOutdated(now)) ForgetInventoryRead();   // a read is requested now
+
+        // The read comes this long after the request. It stays shorter than the interval, and the next
+        // request waits for it: a request that resets the clock before its read is reached starves the
+        // read.
+        int readDelayMs = (std::min)(kInvReadDelayMs, m_PerfScanIntervalMs / 2);
+
+        // A full scan costs the host's worker several ms. While no read has shown a grid
+        // DrawInventoryOverlays draws (IsDrawnInventory: no priced panel open) for kInvGridLatchMs, one
+        // request every kInvIdleScanIntervalMs is enough to notice a panel opening. The latch rides
+        // over a read whose kept entries another plugin's targeted scan republished without geometry.
+        const bool gridRecentlyValid =
+            now - m_LastValidGridRead < std::chrono::milliseconds(kInvGridLatchMs);
+        const int scanIntervalMs = gridRecentlyValid || Looking()
+            ? m_PerfScanIntervalMs : (std::max)(m_PerfScanIntervalMs, kInvIdleScanIntervalMs);
+
+        // 1) Request a scan on the interval. Scan() only flags the host's worker (about 0 ms), which
+        //    fills the snapshot within about one cycle. The next request waits for the read of the last
+        //    one, and is paced so that the next READ starts a whole interval after the last read ENDED:
+        //    a slow read (thousands of carried stash items) or a long frame cannot turn the read into
+        //    work on every other frame.
+        const auto interval = Looking() ? std::chrono::milliseconds((std::min)(scanIntervalMs, kInvIdleScanIntervalMs)) : Interval(scanIntervalMs);
+        if (!m_InvReadPending && m_InvRequest.Due(m_FrameIndex, now, interval) &&
+            (!m_InvRead.Ran() ||
+             now - m_InvRead.End() >= interval - std::chrono::milliseconds(readDelayMs))) {
+            double ts0 = PerfNowMs();
+            // The shop's id first: the host notes the interest, and the full scan right after it
+            // replaces the pending request and reads the shop with everything else. The other way round
+            // a separate shop scan could follow and leave the stash grids without geometry.
+            if (m_ShowNpcShopPrices && now - m_LastNpcShopRequest > std::chrono::milliseconds(kNpcShopRequestMs)) {
+                ctx()->Inventory.Scan(kNpcShopInventoryId);
+                m_LastNpcShopRequest = now;
+            }
+            // The merchant tabs the same way; they exist in the hideout only.
+            if (m_ShowMerchantPrices && ctx()->Game.IsTownOrHideout()) ctx()->Inventory.ScanMerchantTabs();
+            else ctx()->Inventory.Scan(-1);
+            m_PerfScanCallMs = PerfNowMs() - ts0;
+            if (m_PerfScanCallMs > m_PerfPeakScanCallMs) m_PerfPeakScanCallMs = m_PerfScanCallMs;
+            m_InvRequest.Done(m_FrameIndex);
+            m_InvReadPending = true;
+        }
+
+        // 2) Read the result about one worker cycle AFTER the request. A GetAll() in the same call
+        //    returns the reading before it, which would show every change a whole interval late.
+        if (m_InvReadPending && m_FrameIndex > m_InvRequest.Frame() &&
+            now - m_InvRequest.End() >= std::chrono::milliseconds(readDelayMs)) {
+            double tg0 = PerfNowMs();
+            m_CachedInventories = ctx()->Inventory.GetAll();
+            if (m_ShowNpcShopPrices) {
+                PluginSDK::InventorySnapshot shop = ctx()->Inventory.ReadSnapshot(kNpcShopInventoryId);
+                if (shop.Ready && shop.Value.Grid.Valid) m_CachedInventories.push_back(std::move(shop.Value));
+            }
+            if (m_ShowMerchantPrices && ctx()->Game.IsTownOrHideout())
+                for (int k = 0; k < PSDK_INVENTORY_ID_MERCHANT_TAB_COUNT; ++k) {
+                    PluginSDK::InventorySnapshot tab = ctx()->Inventory.ReadSnapshot(PSDK_INVENTORY_ID_MERCHANT_TAB_FIRST + k);
+                    if (tab.Ready && tab.Value.Grid.Valid) m_CachedInventories.push_back(std::move(tab.Value));
+                }
+            if (m_ShowItemContainerPrices) {
+                PluginSDK::InventorySnapshot box = ctx()->Inventory.ReadSnapshot(kItemContainerInventoryId);
+                if (box.Ready && box.Value.Grid.Valid) m_CachedInventories.push_back(std::move(box.Value));
+            }
+            m_PerfGetAllMs = PerfNowMs() - tg0;
+            m_SectionMs[kSecInvRead] = m_PerfGetAllMs;
+            if (m_PerfGetAllMs > m_PerfPeakGetAllMs) m_PerfPeakGetAllMs = m_PerfGetAllMs;
+            // Names read from the game for items the snapshot had none for are kept until
+            // this read; prices and rarities stay in the item memo (ItemMemo).
+            m_LiveNames.clear();
+            m_PerfCachedInvCount = static_cast<int>(m_CachedInventories.size());
+            int items = 0;
+            for (const auto& iv : m_CachedInventories) {
+                items += static_cast<int>(iv.Items.size());
+                if (IsDrawnInventory(iv)) m_LastValidGridRead = now;
+            }
+            m_PerfCachedItemCount = items;
+            m_InvReadPending = false;
+            m_InvRead.Done(m_FrameIndex);
+        }
+    }
+    void ReadForKeys() {
+        if (!Looking()) return;
+        ReadInventories();
+        m_InvShown.Done(m_FrameIndex);
     }
 
     // The inventory read is too old to draw (an area change, InventoryReadOutdated): a read is requested on
@@ -3963,6 +3978,7 @@ private:
     int  m_SlowRun = 0;
     int  m_FastRun = 0;
     bool m_Guarding = false;
+    bool m_PricesMissing = false;
     bool m_SlowWarned = false;
     std::chrono::steady_clock::time_point m_LastSlowWarn{};
     PacedJob m_GroundScan, m_InvRequest, m_InvRead, m_RuneshapeScan, m_RuneshapeDiscover;
@@ -4126,6 +4142,6 @@ extern "C" PLUGIN_API void DestroyPlugin(PluginSDK::Plugin* plugin) {
 POEFIXER_PLUGIN_INFO(
     "MarketPricer",
     "Market Pricer",
-    "0.6.9",
+    "0.7.0",
     "Shinoyami",
     "Shows prices on dropped items, in the inventory, the stash, the Ritual window, shops and Expedition rewards, and looks up rares on the trade site by itself.")

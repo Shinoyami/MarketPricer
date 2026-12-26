@@ -71,6 +71,7 @@
         else if (m_FrameNow > m_CheckLookUntil) {
             m_CheckLookUntil = {};
             const bool was = m_CheckOpen;
+            if (!was) LogMiss("Price check");
             CloseCheck();   // pressed again beside the items: closes it
             if (!was) { m_CheckOpen = true; m_CheckMissed = I18n::Tr("check_no_item"); m_CheckMissedAt = m_FrameNow; }
         }
