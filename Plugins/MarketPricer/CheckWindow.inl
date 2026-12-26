@@ -17,7 +17,7 @@
     }
     void StartCheck() {
         CommitBox();
-        if (m_Market && m_CheckForm) m_Market->Check(Market::ComposeCheck(*m_CheckForm, m_CheckStatus));
+        if (m_Market && m_CheckForm) m_Market->Check(Market::ComposeCheck(*m_CheckForm, m_CheckStatus), Market::ComposeCheck(*m_CheckForm, m_CheckStatus, false));
         m_CheckAsked = true;
     }
 
@@ -192,7 +192,7 @@
             if (ImGui::Button(I18n::TrId(key))) { m_CheckBox.clear(); Market::Tick(f, which, m_MarketSettings.search.percentBelow); }
             NinjaPricerText::Tooltip(I18n::Tr(tip));
         };
-        const bool mods = std::any_of(f.rows.begin(), f.rows.end(), [](const Market::CheckRow& r) { return r.kind != Market::CheckRow::Property; });
+        const bool mods = std::any_of(f.rows.begin(), f.rows.end(), [](const Market::CheckRow& r) { return r.kind != Market::CheckRow::Property && r.kind != Market::CheckRow::Free; });
         if (mods) {
             pick("check_suggested", "check_suggested_tip", Market::Pick::Suggested); ImGui::SameLine();
             pick("check_exact", "check_exact_tip", Market::Pick::Exact); ImGui::SameLine();
@@ -214,7 +214,7 @@
                 ImGui::TableNextColumn();
                 ImGui::PushStyleColor(ImGuiCol_Text, r.on ? ImGui::GetStyleColorVec4(ImGuiCol_Text) : ImGui::GetStyleColorVec4(ImGuiCol_TextDisabled));
                 std::string text = r.text;
-                if (r.kind == Market::CheckRow::Property || r.kind == Market::CheckRow::Total) text += ": " + BoxText(r.value);
+                if (r.kind == Market::CheckRow::Property || r.kind == Market::CheckRow::Total || r.kind == Market::CheckRow::Free) text += ": " + (r.unknown ? std::string("?") : BoxText(r.value));
                 for (char& c : text) if (c == '\n') c = ' ';
                 if (r.kind == Market::CheckRow::Implicit) text += std::string("  (") + I18n::Tr("check_implicit") + ")";
                 if (r.kind == Market::CheckRow::Enchant) text += std::string("  (") + I18n::Tr("check_enchant") + ")";
@@ -256,6 +256,7 @@
         }
         ImGui::Separator();
         const int64_t now = m_Market->Time();
+        if (result.noFree) ImGui::TextWrapped("%s", I18n::Tr("check_no_free"));
         if (waiting) {
             const int64_t left = result.readyAt - now;
             ImGui::TextDisabled("%s", !st.problem.empty() ? st.problem.c_str() : left > 1 ? I18n::TrF("check_wait", { { "seconds", std::to_string(left) } }).c_str() : I18n::Tr("check_searching"));

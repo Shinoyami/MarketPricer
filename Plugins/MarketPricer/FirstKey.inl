@@ -14,6 +14,12 @@
     bool InFront() { return IsGameWindowFocused(); }
 #endif
 
+    // The item asked for is searched: says so when nobody sells one with its free prefixes and suffixes.
+    void TellFirst() {
+        if (!m_FirstAsked || !m_Market || m_Market->IsFirst(m_FirstAsked)) return;
+        if (m_Market->Known(std::exchange(m_FirstAsked, 0)).noFree) Tell(I18n::Tr("check_no_free"), m_FirstAskedAt);
+    }
+
     void RunFirstKey() {
         if (!CaptureActive() && !m_PadChoosing && InFront()) {
             const bool down = m_FirstKey != 0 && KeyDown(m_FirstKey);
@@ -24,6 +30,7 @@
             }
             m_FirstWasDown = down;
         }
+        TellFirst();
         if (m_FirstLookUntil == std::chrono::steady_clock::time_point{}) return;
         if (FindFirst()) m_FirstLookUntil = {};
         else if (m_FrameNow > m_FirstLookUntil) {
@@ -75,7 +82,10 @@
         if (read.unidentified) { Tell(I18n::Tr("check_unidentified"), corner); return true; }
         if (!read.item) return false;
         m_First.insert(item->Address);
-        Tell(I18n::Tr(m_Market->First(read.key, read.item) ? "first_next" : "first_fresh"), corner);
+        const bool asked = m_Market->First(read.key, read.item);
+        Tell(I18n::Tr(asked ? "first_next" : "first_fresh"), corner);
+        m_FirstAsked = asked ? read.key : 0;
+        m_FirstAskedAt = corner;
         return true;
     }
 
@@ -124,4 +134,6 @@
     ImVec2 m_FirstAt{}, m_FirstTextAt{};
     std::string m_FirstText, m_FirstFound;   // told beside the item; how it was found, for the Debug tab
     std::chrono::steady_clock::time_point m_FirstLookUntil{}, m_FirstTextUntil{};
+    uint64_t m_FirstAsked = 0;   // still to be told about
+    ImVec2 m_FirstAskedAt{};
     std::unordered_set<uintptr_t> m_First;   // asked for by the player: searched and shown whatever the options say

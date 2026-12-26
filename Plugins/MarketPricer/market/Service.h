@@ -52,6 +52,7 @@ struct CheckResult {
     int status = 0;                  // of the answer that failed; 0 = no answer
     int64_t readyAt = 0;             // when the site's limits let it start
     std::string address;             // the search on the site
+    bool noFree = false;             // nobody sells one with the empty prefixes and suffixes: searched without them
 };
 
 inline std::string UrlEncode(const std::string& s) {
@@ -228,21 +229,22 @@ public:
         std::lock_guard lock(m_mutex);
         m_tablesWanted = true;
         if (!m_table.Loaded()) { m_wake.notify_all(); return std::nullopt; }
-        return MakeForm(item, m_bases.Category(item.base), m_table, m_weapons.Find(item.base), percentBelow);
+        return MakeForm(item, m_bases.Category(item.base), m_table, m_weapons.Find(item.base), percentBelow, m_settings.search.emptySlots, m_settings.search.runeSockets);
     }
-    // Before everything else waiting. A new one replaces the one before.
-    void Check(std::string body) {
+    // Before everything else waiting. A new one replaces the one before. `plain`: what to search when nobody sells such a one.
+    void Check(std::string body, std::string plain = {}) {
         {
             std::lock_guard lock(m_mutex);
             m_check = {};
             m_check.state = CheckResult::Waiting;
+            m_checkPlain = plain == body ? std::string() : std::move(plain);
             m_checkBody = std::move(body);
             ++m_checkId;
             m_ownAt = 0;
         }
         m_wake.notify_all();
     }
-    void DropCheck() { std::lock_guard lock(m_mutex); m_check = {}; m_checkBody.clear(); ++m_checkId; }
+    void DropCheck() { std::lock_guard lock(m_mutex); m_check = {}; m_checkBody.clear(); m_checkPlain.clear(); ++m_checkId; }
     CheckResult Checked() const { std::lock_guard lock(m_mutex); return m_check; }
     int64_t Time() const { return Now(); }
 
@@ -359,7 +361,7 @@ public:
             std::lock_guard lock(m_mutex);
             m_current = Label(*job.item);
         }
-        Run(key, job, stage ? search.wider[stage - 1] : search.body, stage < search.wider.size(), rates);
+        Run(key, job, stage ? search.wider[stage - 1] : search.body, stage < search.wider.size(), rates, search.freeFirst);
         {
             std::lock_guard lock(m_mutex);
             m_current.clear();
@@ -528,7 +530,7 @@ private:
         return true;
     }
 
-    void Run(uint64_t key, const Job& job, const std::string& body, bool canRelax, const std::map<std::string, double>& rates) {
+    void Run(uint64_t key, const Job& job, const std::string& body, bool canRelax, const std::map<std::string, double>& rates, bool freeFirst) {
         const std::string league = m_league;
         m_searchLimit.Sent(Now());
         const Answer a = m_send("/api/trade2/search/poe2/" + UrlEncode(league), body);
@@ -578,7 +580,8 @@ private:
         m_errors = 0;
         const auto e = EstimatePrice(listings, rates);
         if (!e) return Finish(key, job, { State::NoListings });
-        Price price{ State::Priced, e->chaos, e->low, e->high, e->sellers, e->sure && job.stage == 0, job.stage > 0 };
+        Price price{ State::Priced, e->chaos, e->low, e->high, e->sellers, e->sure && job.stage == 0, job.stage > (freeFirst ? 1 : 0) };
+        price.noFree = freeFirst && job.stage > 0;
         Finish(key, job, price);
     }
 
@@ -590,8 +593,10 @@ private:
             std::lock_guard lock(m_mutex);
             if (id != m_checkId) return;   // another one was asked for meanwhile
             if (a.ok && a.status == 429) { m_check.readyAt = Now() + 1; return; }   // stays, and starts when the site lets it
+            out.noFree = m_check.noFree;
             m_check = std::move(out);
             m_checkBody.clear();
+            m_checkPlain.clear();
         };
         const std::string league = m_league;
         m_searchLimit.Sent(Now());
@@ -609,7 +614,17 @@ private:
         std::string ids;
         int n = 0;
         for (const json& one : j["result"]) if (one.is_string() && n < 10) ids += (n++ ? "," : "") + UrlEncode(one.get<std::string>());
-        if (!n) return finish(CheckResult::Done, a);
+        if (!n) {
+            {
+                std::lock_guard lock(m_mutex);
+                if (id == m_checkId && !m_checkPlain.empty()) {   // once more, as soon as the site's limits let it
+                    m_checkBody = std::exchange(m_checkPlain, {});
+                    m_check.noFree = true;
+                    return;
+                }
+            }
+            return finish(CheckResult::Done, a);
+        }
         m_fetchLimit.Sent(Now());
         const Answer f = m_send("/api/trade2/fetch/" + ids + "?query=" + query + "&realm=poe2", "");
         Limits(m_fetchLimit, f);
@@ -737,7 +752,7 @@ private:
     std::string m_league, m_problem, m_current;
     uint64_t m_revision = 1;
     CheckResult m_check;
-    std::string m_checkBody;     // still to be searched
+    std::string m_checkBody, m_checkPlain;   // still to be searched; and what to search when it finds nothing
     uint64_t m_checkId = 0, m_firsts = 0;
     int64_t m_ownAt = 0;         // when to try again what the player asked for
     bool m_pricesWanted = false, m_tablesWanted = false;

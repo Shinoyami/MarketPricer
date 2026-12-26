@@ -53,6 +53,7 @@ public:
         a.body.assign(std::istreambuf_iterator<char>(f), {});
         a.ok = true;
         a.status = 200;
+        if (body.find("empty_") != std::string::npos && std::getenv("MARKET_TEST_NOFREE")) a.body = R"({"id":"q","result":[],"total":0})";   // nobody sells one with free prefixes or suffixes
         Sleep(150);
         return a;
 #endif

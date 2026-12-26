@@ -121,6 +121,7 @@ struct Item {
     bool listed = false;        // the price list has a price for its name
     int  prefixes = -1, suffixes = -1;   // how many it has; -1 = not known
     int  sockets = 0;           // rune sockets, 0 also when not known
+    bool socketsKnown = true;
     std::array<int, 3> defences{};   // the base's own armour, evasion and energy shield
 };
 
@@ -151,6 +152,31 @@ inline uint64_t ItemKey(const Item& item) {
     uint64_t h = 1469598103934665603ull;
     for (const unsigned char c : all) { h ^= c; h *= 1099511628211ull; }
     return h ? h : 1;
+}
+
+inline constexpr const char* kEmptyPrefixes = "pseudo.pseudo_number_of_empty_prefix_mods";
+inline constexpr const char* kEmptySuffixes = "pseudo.pseudo_number_of_empty_suffix_mods";
+
+// How many prefixes and suffixes the item has room for, as the site counts them: 3 and 3 on rare gear, 2 and 2 on rare
+// jewels, 1 and 1 on magic ones, and what the item itself changes ("-1 Prefix Modifier allowed" of a Gloam Ring).
+// Nothing for anything else, and when the item's own modifiers could not all be told apart.
+struct FreeSlots { int prefixes = 0, suffixes = 0; };
+inline std::optional<FreeSlots> OpenSlots(const Item& item, const std::string& category) {
+    const bool gear = category.starts_with("armour") || category.starts_with("weapon") || category.starts_with("accessory");
+    if ((!gear && category != "jewel") || (item.rarity != Rarity::Rare && item.rarity != Rarity::Magic) || item.crafting || item.prefixes < 0 || item.suffixes < 0) return std::nullopt;
+    const int most = item.rarity == Rarity::Magic ? 1 : gear ? 3 : 2;
+    int room[2] = { most, most };
+    for (const Stat& s : item.stats) {
+        const std::string text = StripMarkup(s.text);
+        static constexpr const char* kinds[] = { " Prefix Modifier", " Suffix Modifier" };
+        for (int i = 0; i < 2; ++i)
+            if (const size_t at = text.find(kinds[i]); at != std::string::npos && Has(text, " allowed")) {
+                const size_t start = text.find_last_of(" \n", at - 1);
+                room[i] += std::atoi(text.c_str() + (at == 0 || start == std::string::npos ? 0 : start + 1));
+            }
+    }
+    if (item.prefixes > room[0] || item.suffixes > room[1]) return std::nullopt;
+    return FreeSlots{ room[0] - item.prefixes, room[1] - item.suffixes };
 }
 
 // ---- The site's tables ------------------------------------------------------------------------------
@@ -386,6 +412,7 @@ struct Filter { std::string id; double min = 0; bool hasMin = false; int weight 
 struct Search {
     std::string body;        // the request; "" when the item is not worth one
     std::vector<std::string> wider;   // for when the one before found nothing, each wider than the last
+    bool freeFirst = false;  // `body` asks for free prefixes and suffixes, `wider` never does and starts with the same search without them
     bool weak = false;       // no modifier anyone pays for: not searched
 };
 
@@ -489,8 +516,8 @@ inline std::string ComposeQuery(const Item& item, const std::string& category, c
     const auto open = [&](const char* id, int count) {
         if (count > 0) all.push_back({ { "id", id }, { "value", { { "min", count } } } });
     };
-    open("pseudo.pseudo_number_of_empty_prefix_mods", extra.emptyPrefixes);
-    open("pseudo.pseudo_number_of_empty_suffix_mods", extra.emptySuffixes);
+    open(kEmptyPrefixes, extra.emptyPrefixes);
+    open(kEmptySuffixes, extra.emptySuffixes);
     q["stats"] = json::array({ json{ { "type", "and" }, { "filters", all } } });
     if (const int need = static_cast<int>(some.size()) - missing; need > 0)
         q["stats"].push_back(json{ { "type", "count" }, { "filters", some }, { "value", { { "min", need } } } });
@@ -638,11 +665,10 @@ inline Search BuildSearch(const Item& item, const std::string& category, const S
         std::erase_if(lines, [](const Line& l) { return l.f.weight < 2; });
     std::stable_sort(lines.begin(), lines.end(), [](const Line& a, const Line& b) { return a.f.weight > b.f.weight; });
     // A free prefix or suffix can be crafted on, which buyers pay for; a corrupted or mirrored item can not be changed.
-    const int slots = gear ? 3 : 2;
-    const bool counted = o.emptySlots && item.rarity == Rarity::Rare && (gear || category == "jewel") && !item.corrupted && !item.mirrored && item.prefixes >= 0 &&
-                         item.suffixes >= 0 && item.prefixes <= slots && item.suffixes <= slots;
+    const std::optional<FreeSlots> room = o.emptySlots && !item.corrupted && !item.mirrored ? OpenSlots(item, category) : std::nullopt;
+    const bool counted = room && room->prefixes + room->suffixes > 0;
     // Without a login the site refuses a search with too many stats; these sizes it takes.
-    const size_t open = !counted ? 0 : (item.prefixes < slots ? 1 : 0) + (item.suffixes < slots ? 1 : 0);
+    const size_t open = !counted ? 0 : (room->prefixes > 0 ? 1 : 0) + (room->suffixes > 0 ? 1 : 0);
     const size_t most = extraDamage.count > 1 ? 2 : extraDamage.count ? 4 - open : toAttacks.empty() ? 6 - open : toAttacks.size() > 1 ? 3 : 4;
     if (lines.size() > most) lines.resize(most);
 
@@ -651,12 +677,12 @@ inline Search BuildSearch(const Item& item, const std::string& category, const S
         for (size_t i = 0; i < 3; ++i)
             // The site counts every piece with 20% quality.
             if (item.defences[i] > 0) total[i] = (item.defences[i] + flat[i]) * (1 + increased[i] / 100) * 1.2;
-    const auto compose = [&](double percent, int missing, bool sameBase, bool open) {
+    const auto compose = [&](double percent, int missing, bool sameBase, bool open, bool free = false) {   // `free`: with its free prefixes and suffixes
         Extra extra;
         extra.anyLevel = !open;
-        if (counted && open) {
-            extra.emptyPrefixes = slots - item.prefixes;
-            extra.emptySuffixes = slots - item.suffixes;
+        if (counted && free) {
+            extra.emptyPrefixes = room->prefixes;
+            extra.emptySuffixes = room->suffixes;
         }
         extra.sameBase = sameBase;
         const double part = (100 - percent) / 100;
@@ -673,7 +699,7 @@ inline Search BuildSearch(const Item& item, const std::string& category, const S
         if (!toAttacks.empty()) {
             for (const char* kind : { "Physical Damage", "Fire damage", "Cold damage", "Lightning damage" })
                 if (const std::string id = table.IdOf("explicit", std::string("Adds # to # ") + kind + " to Attacks"); !id.empty()) extra.added.push_back(id);
-            extra.lines = extra.added.empty() ? 0 : missing > 0 || (counted && lines.size() + open > 3) ? 1 : static_cast<int>(toAttacks.size());
+            extra.lines = extra.added.empty() ? 0 : missing > 0 || (counted && lines.size() + 1 > 3) ? 1 : static_cast<int>(toAttacks.size());
             extra.most = Below(*std::max_element(toAttacks.begin(), toAttacks.end()), percent);
             extra.least = Below(*std::min_element(toAttacks.begin(), toAttacks.end()), percent);
         }
@@ -699,13 +725,15 @@ inline Search BuildSearch(const Item& item, const std::string& category, const S
         out.wider = { compose((std::max)(25.0, o.percentBelow + 10), count > 2 ? 1 : 0, false, false), compose((std::max)(50.0, o.percentBelow + 20), count / 2, false, false) };
         return out;
     }
-    out.body = compose(o.percentBelow, 0, physical, true);   // the damage of a weapon's base is not known: the same base first
+    out.body = compose(o.percentBelow, 0, physical, true, true);   // the damage of a weapon's base is not known: the same base first
     out.wider.push_back(compose((std::max)(20.0, o.percentBelow + 10), lesser > 1 ? 1 : 0, physical, lesser > 2 || physical));   // the last search asks for no free slots, any item level, requirement and number of sockets
     if (lesser > 2) out.wider.push_back(compose((std::max)(30.0, o.percentBelow + 20), lesser / 2, false, false));
     else if (physical) out.wider.push_back(compose((std::max)(20.0, o.percentBelow + 10), lesser > 1 ? 1 : 0, false, false));
     if (extraDamage.count > 0 && lesser > 0) out.wider.push_back(compose((std::max)(20.0, o.percentBelow + 10), lesser, false, false));   // the damage alone
     // Nobody sells one like it: by itself only the widest search is worth a second try. The player's own go step by step.
     if (gear && item.rarity == Rarity::Rare && !item.all && out.wider.size() > 1) out.wider = { out.wider.back() };
+    // Nobody sells one with such free prefixes and suffixes: first the same without them.
+    if (counted) { out.wider.insert(out.wider.begin(), compose(o.percentBelow, 0, physical, true)); out.freeFirst = true; }
     return out;
 }
 
@@ -886,6 +914,7 @@ struct Price {
     bool    atLeast = false;  // from a wider search: the item is better than what it was compared with
     int64_t time = 0;         // when it was searched, unix seconds
     std::string label;        // for the list in the settings
+    bool    noFree = false;   // nobody sells one with as many free prefixes and suffixes: searched without them
 };
 
 class Cache {
@@ -920,7 +949,10 @@ public:
         json items = json::array();
         for (const auto& [key, p] : m_prices)
             if (p.state == State::Priced || p.state == State::NoListings)
+            {
                 items.push_back({ std::to_string(key), static_cast<int>(p.state), p.chaos, p.low, p.high, p.sellers, p.sure, p.atLeast, p.time, p.label });
+                if (p.noFree) { items.back().push_back(nullptr); items.back().push_back(true); }
+            }
         return json{ { "version", 1 }, { "league", league }, { "items", items } }.dump(-1, ' ', false, json::error_handler_t::replace);
     }
     // False for a damaged file or another league's: the cache is empty then.
@@ -931,13 +963,13 @@ public:
             !j["items"].is_array())
             return false;
         for (const json& e : j["items"]) {
-            if (!e.is_array() || (e.size() != 10 && e.size() != 11 /* before 0.6.0 */) || !e[0].is_string() || !e[1].is_number_integer() || !e[2].is_number() || !e[3].is_number() ||
+            if (!e.is_array() || (e.size() != 10 && e.size() != 11 /* before 0.6.0 */ && e.size() != 12) || !e[0].is_string() || !e[1].is_number_integer() || !e[2].is_number() || !e[3].is_number() ||
                 !e[4].is_number() || !e[5].is_number_integer() || !e[6].is_boolean() || !e[7].is_boolean() || !e[8].is_number_integer() || !e[9].is_string())
                 continue;
             const int state = e[1];
             if (state != static_cast<int>(State::Priced) && state != static_cast<int>(State::NoListings)) continue;
             const uint64_t key = std::strtoull(e[0].get_ref<const std::string&>().c_str(), nullptr, 10);
-            if (key) m_prices[key] = { static_cast<State>(state), e[2], e[3], e[4], e[5], e[6], e[7], e[8], e[9] };
+            if (key) m_prices[key] = { static_cast<State>(state), e[2], e[3], e[4], e[5], e[6], e[7], e[8], e[9], e.size() == 12 };
         }
         return true;
     }

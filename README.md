@@ -16,13 +16,14 @@ A PoE Fixer plugin for Path of Exile 2. It shows prices on dropped items, in the
 | `1.2 D` | The price PoE Fixer knows (currency, unidentified uniques and those without rolls) |
 | `~1.2 D` | An estimate from what sellers ask for similar items; of a unique not searched yet, the poe.ninja price of its name |
 | `~1.2 D+` | Your item is better than the ones it was compared with |
+| `~1.2 D*` | Nobody sells one with as many empty prefixes and suffixes: it was searched without them |
 | `...` | Waiting for its search |
 | `?` | Nobody sells one like it |
 | nothing | Worth next to nothing, unidentified, or skipped |
 
 ## Price check window
 
-Hover an item, or select it with the controller, in an open inventory, stash, shop or merchant tab and press **Ctrl + E**. A window opens with the item's modifiers: tick the ones that matter, set the lowest and highest numbers, choose how many of them an item must have, and press Search. It shows what sellers ask, the cheapest first, and can open the same search on the trade site. Esc closes it.
+Hover an item, or select it with the controller, in an open inventory, stash, shop or merchant tab and press **Ctrl + E**. A window opens with the item's modifiers: tick the ones that matter, set the lowest and highest numbers, choose how many of them an item must have, and press Search. Its empty prefixes and suffixes and its rune sockets have rows too; the empty ones are ticked at first, and when nobody sells one with them, the window searches once more without them and says so. It shows what sellers ask, the cheapest first, and can open the same search on the trade site. Esc closes it.
 
 The shortcut is in the Market tab. Only one program can use a shortcut: if the PriceCheck plugin has the same one, change it in one of them. The game does not get the shortcut, nor the numbers typed into the window.
 
@@ -64,7 +65,7 @@ What the price list (poe.ninja) knows is never searched: currency, runes, uncut 
 - Optional: rare and magic gear only among the same base (a Spectral Kris among Spectral Krises).
 - Optional: rares only among items of at least the same item level; gear only among items with at least the same level requirement; gear only among items with at least as many rune sockets.
 - Other search options count for new searches; prices found before stay until you search the item again.
-- Empty prefixes and suffixes of a rare count: it is compared with items that have at least as many.
+- Empty prefixes and suffixes of rare and magic gear and jewels count: they are compared with items that have at least as many. When nobody sells one, the same search runs again without them, and the price gets a `*`. Not for corrupted or mirrored items.
 
 ## Build
 

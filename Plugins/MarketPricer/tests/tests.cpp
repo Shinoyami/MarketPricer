@@ -115,6 +115,12 @@ int main(int argc, char** argv) try {
     { const auto slots = [&](const std::string& body, const char* which) { const json q = json::parse(body); for (const json& e : q["query"]["stats"][0]["filters"]) if (e["id"] == std::string("pseudo.pseudo_number_of_empty_") + which + "_mods") return e["value"]["min"].get<int>(); return 0; };
       Item g = boots; CHECK(slots(BuildSearch(g, "armour.boots", t, o).body, "prefix") == 0);   // not known
       g.prefixes = 3; g.suffixes = 1; const Search b = BuildSearch(g, "armour.boots", t, o); CHECK(slots(b.body, "prefix") == 0 && slots(b.body, "suffix") == 2); CHECK(slots(b.wider.back(), "suffix") == 0);
+      // Nobody sells one with them: first the very same search without them, and never again with them
+      CHECK(b.freeFirst && b.wider.size() == 2); { json with = json::parse(b.body); auto& list = with["query"]["stats"][0]["filters"]; list.erase(list.size() - 1); CHECK(with == json::parse(b.wider[0])); } for (const auto& w : b.wider) CHECK(!Has(w, "empty_"));
+      { Item f = g; f.suffixes = 3; const Search n = BuildSearch(f, "armour.boots", t, o); CHECK(!n.freeFirst && n.wider.size() == 1 && !Has(n.body, "empty_")); f = g; f.all = true; const Search every = BuildSearch(f, "armour.boots", t, o); CHECK(every.freeFirst && !Has(every.wider[0], "empty_")); }
+      // Bases that hold more of one kind and less of the other
+      { Item r = ring; r.stats.push_back({ "a", "-1 Prefix Modifier allowed", -1, 0, true }); r.stats.push_back({ "b", "+1 Suffix Modifier allowed", 1, 0, true }); r.prefixes = 2; r.suffixes = 1; const std::string one = BuildSearch(r, "accessory.ring", t, o).body; CHECK(slots(one, "prefix") == 0 && slots(one, "suffix") == 3);
+        r = ring; r.stats.push_back({ "a", "-2 Prefix Modifiers allowed\n+2 Suffix Modifiers allowed", -2, 2, true }); r.prefixes = 0; r.suffixes = 4; const auto room = OpenSlots(r, "accessory.ring"); CHECK(room && room->prefixes == 1 && room->suffixes == 1); r.prefixes = 2; CHECK(!OpenSlots(r, "accessory.ring")); }
       Item c = g; c.corrupted = true; CHECK(slots(BuildSearch(c, "armour.boots", t, o).body, "suffix") == 0); c = g; c.mirrored = true; CHECK(slots(BuildSearch(c, "armour.boots", t, o).body, "suffix") == 0);
       SearchOptions no = o; no.emptySlots = false; CHECK(slots(BuildSearch(g, "armour.boots", t, no).body, "suffix") == 0);
       // Never more than the site takes without a login: 6 stats, or 3 and the added damage
@@ -125,7 +131,8 @@ int main(int argc, char** argv) try {
           for (const auto& one : bodies) { size_t count = 0; const json asked = json::parse(one); for (const json& group : asked["query"]["stats"]) count += group["filters"].size(); if (count > (adds ? 11u : 6u) || count < 4) std::printf("  size %zu adds %d: %s\n", count, adds, json::parse(one)["query"]["stats"].dump().c_str()); CHECK(count <= (adds ? 11u : 6u) && count >= 4); } }
       g.prefixes = 4; CHECK(slots(BuildSearch(g, "armour.boots", t, o).body, "suffix") == 0);
       Item m; m.base = "Emerald Ring"; m.rarity = Rarity::Magic; m.prefixes = 0; m.suffixes = 1; m.stats = { S("base_item_found_rarity_+%", "18% increased Rarity of Items found", 18) };
-      const Search s1 = BuildSearch(m, "accessory.ring", t, o); CHECK(slots(s1.body, "prefix") == 0 && slots(s1.body, "suffix") == 0);   // only for rares
+      const Search s1 = BuildSearch(m, "accessory.ring", t, o); CHECK(slots(s1.body, "prefix") == 1 && slots(s1.body, "suffix") == 0 && s1.freeFirst && !Has(s1.wider[0], "empty_"));   // a magic item has room for one of each
+      { Item two = m; two.suffixes = 2; CHECK(!Has(BuildSearch(two, "accessory.ring", t, o).body, "empty_")); two = m; two.rarity = Rarity::Unique; CHECK(!OpenSlots(two, "accessory.ring")); }
       CHECK(json::parse(s1.body)["query"]["filters"]["type_filters"]["filters"]["rarity"]["option"] == "magic");
       const auto level = [&](const std::string& body) { const json f = json::parse(body)["query"]["filters"]["type_filters"]["filters"]; return f.contains("ilvl") ? f["ilvl"]["min"].get<int>() : 0; };
       m.byLevel = true; m.itemLevel = 79; { const Search l = BuildSearch(m, "accessory.ring", t, o); CHECK(level(l.body) == 79 && level(l.wider.back()) == 0); }
@@ -374,6 +381,25 @@ int main(int argc, char** argv) try {
         Item b; b.base = "Iron Ring"; b.rarity = Rarity::Normal; b.crafting = b.byLevel = true; b.itemLevel = 80; f = MakeForm(b, "accessory.ring", t, nullptr, 10); q = json::parse(ComposeCheck(f, "any"))["query"];
         CHECK(q["type"] == "Iron Ring" && q["filters"]["type_filters"]["filters"]["ilvl"]["min"] == 80 && q["filters"]["type_filters"]["filters"]["rarity"]["option"] == "normal");
         Item c; c.base = "Divine Orb"; c.rarity = Rarity::Other; f = MakeForm(c, "", t, nullptr, 10); q = json::parse(ComposeCheck(f, "any"))["query"]; CHECK(q["type"] == "Divine Orb" && !q["filters"].contains("misc_filters") && !q["filters"].contains("type_filters"));
+        // Empty prefixes and suffixes, and rune sockets: rows like the others
+        { const auto statsOf = [&](const char* type) { json out = json::array(); const json all = json::parse(ComposeCheck(f, "any")); for (const json& g : all["query"]["stats"]) if (g["type"] == type) for (const json& e : g["filters"]) if (Has(e["id"].get<std::string>(), "empty_")) out.push_back(e); return out; };
+          const auto asked = [&] { const json e = json::parse(ComposeCheck(f, "any"))["query"]["filters"]; return e.contains("equipment_filters") && e["equipment_filters"]["filters"].contains("rune_sockets") ? e["equipment_filters"]["filters"]["rune_sockets"] : json(); };
+          Item g = r; g.prefixes = 1; g.suffixes = 3; f = MakeForm(g, "accessory.ring", t, nullptr, 10); const auto pre = [&] { return row("Empty prefixes"); }; const auto suf = [&] { return row("Empty suffixes"); };
+          CHECK(pre() && pre()->on && pre()->value == 2 && pre()->min == 2 && suf() && !suf()->on && suf()->value == 0 && suf()->min == 1 && !row("Rune sockets")); const int ticked = f.Mods(); CHECK(ticked == 3);
+          CHECK(statsOf("and").size() == 1 && statsOf("and")[0]["id"] == kEmptyPrefixes && statsOf("and")[0]["value"]["min"] == 2 && !Has(ComposeCheck(f, "any", false), "empty_"));
+          f.missing = 1; CHECK(statsOf("count").empty() && statsOf("and").size() == 1); { const json s = json::parse(ComposeCheck(f, "any"))["query"]["stats"]; CHECK(s[0]["type"] == "count" && s[0]["value"]["min"] == 2 && s[0]["filters"].size() == 3); } f.missing = 0;
+          pre()->min = 1; suf()->on = true; CHECK(statsOf("and").size() == 2 && statsOf("and")[0]["value"]["min"] == 1 && f.Mods() == ticked); suf()->min.reset(); suf()->max = 0; CHECK(statsOf("and").size() == 1 && statsOf("not").size() == 1 && !statsOf("not")[0].contains("value"));
+          suf()->max.reset(); CHECK(statsOf("and").size() == 1 && statsOf("not").empty()); pre()->on = false; CHECK(ComposeCheck(f, "any") == ComposeCheck(f, "any", false));
+          Tick(f, Pick::Exact, 10); CHECK(pre()->on && !suf()->on); Tick(f, Pick::Base, 10); CHECK(!pre()->on);
+          g.corrupted = true; f = MakeForm(g, "accessory.ring", t, nullptr, 10); CHECK(pre() && !pre()->on && pre()->value == 2); g.corrupted = false; f = MakeForm(g, "accessory.ring", t, nullptr, 10, false); CHECK(pre() && !pre()->on);
+          f = MakeForm(r, "accessory.ring", t, nullptr, 10); CHECK(pre() && pre()->unknown && !pre()->on);   // could not be told
+          Item j; j.base = "Emerald"; j.rarity = Rarity::Rare; j.prefixes = 1; j.suffixes = 2; f = MakeForm(j, "jewel", t, nullptr, 10); CHECK(pre()->on && pre()->value == 1 && suf()->value == 0); j.rarity = Rarity::Magic; f = MakeForm(j, "jewel", t, nullptr, 10); CHECK(pre()->unknown);
+          j.suffixes = 0; f = MakeForm(j, "jewel", t, nullptr, 10); CHECK(pre()->value == 0 && suf()->value == 1 && suf()->on); f = MakeForm(j, "map.tablet", t, nullptr, 10); CHECK(!pre()); j.rarity = Rarity::Unique; f = MakeForm(j, "jewel", t, nullptr, 10); CHECK(!pre());
+          Item many = r; many.prefixes = 2; many.suffixes = 2; many.stats = { { "a", "+30 to Strength", 30, 0 }, { "b", "+30 to Dexterity", 30, 0 }, { "c", "+30 to Intelligence", 30, 0 }, { "d", "+90 to maximum Mana", 90, 0 }, { "e", "10% increased Attack Speed", 10, 0 }, { "f", "+20% to Chaos Resistance", 20, 0 } }; f = MakeForm(many, "accessory.ring", t, nullptr, 10); CHECK(pre()->on && suf()->on && f.Mods() <= 4 && f.Mods() > 2);   // six at most
+          Item b = r; b.base = "Iron Greaves"; b.sockets = 2; f = MakeForm(b, "armour.boots", t, nullptr, 10); CHECK(row("Rune sockets") && row("Rune sockets")->value == 2 && row("Rune sockets")->min == 2 && !row("Rune sockets")->on && asked().is_null());
+          row("Rune sockets")->on = true; row("Rune sockets")->min = 1; row("Rune sockets")->max = 3; CHECK(asked()["min"] == 1 && asked()["max"] == 3); f = MakeForm(b, "armour.boots", t, nullptr, 10, true, true); CHECK(row("Rune sockets")->on && asked()["min"] == 2);
+          b.sockets = 0; f = MakeForm(b, "armour.boots", t, nullptr, 10, true, true); CHECK(row("Rune sockets") && row("Rune sockets")->value == 0 && !row("Rune sockets")->on && !row("Rune sockets")->unknown); b.socketsKnown = false; f = MakeForm(b, "weapon.bow", t, nullptr, 10); CHECK(row("Rune sockets")->unknown);
+          f = MakeForm(b, "armour.quiver", t, nullptr, 10); CHECK(!row("Rune sockets")); }
         CHECK(Keys::Allowed('E', MOD_CONTROL) && !Keys::Allowed('E', 0) && !Keys::Allowed('E', MOD_SHIFT) && Keys::Allowed(VK_F7, 0) && !Keys::Allowed(VK_ESCAPE, 0));
     }
 
@@ -402,6 +428,7 @@ int main(int argc, char** argv) try {
     const auto dir = std::filesystem::temp_directory_path() / "marketpricer_test"; std::filesystem::remove_all(dir);
     int64_t now = 2000000000; int searches = 0, fetches = 0, fail = 0; bool empty = false; std::vector<int64_t> when; std::string lastBody;
     std::function<void()> during;
+    bool noneFree = false;   // nobody sells one with empty prefixes or suffixes
     const auto site = [&](const std::string& path, const std::string& body) {
         Answer a; a.ok = true; a.status = 200;
         if (Has(path, "data/stats")) a.body = stats;
@@ -412,7 +439,7 @@ int main(int argc, char** argv) try {
             ++searches; when.push_back(now); lastBody = body; if (during) during();
             if (fail == 429) { a.status = 429; a.headers["retry-after"] = "120"; }
             else if (fail) { a.ok = false; a.status = 0; }
-            else a.body = empty ? R"({"id":"q","result":[]})" : R"({"id":"q","result":["a","b"]})";
+            else a.body = empty || (noneFree && Has(body, "empty_")) ? R"({"id":"q","result":[]})" : R"({"id":"q","result":["a","b"]})";
         } else { ++fetches; a.body = R"({"result":[{"listing":{"account":{"name":"x"},"price":{"amount":2,"currency":"divine"}}},null,{"listing":{"account":{"name":"y"},"price":{"amount":3,"currency":"divine"}}}]})"; }
         return a;
     };
@@ -546,6 +573,19 @@ int main(int argc, char** argv) try {
         fail = 429; const int before = searches; sv.Check("{}"); run(sv, 20); CHECK(sv.Checked().state == CheckResult::Waiting && sv.Checked().readyAt >= now && searches == before + 1);
         fail = 0; run(sv, 130); CHECK(sv.Checked().state == CheckResult::Done && searches == before + 2);
         sv.Check("{}"); sv.DropCheck(); run(sv, 30); CHECK(sv.Checked().state == CheckResult::None && searches == before + 2);
+        // Nobody sells one with the empty prefixes: the same without them, once, and it is told
+        noneFree = true; { Item g = ring; g.prefixes = 1; g.suffixes = 3; run(sv, 30); int at = searches; const CheckForm f = *sv.Form(g, 10); const std::string with = ComposeCheck(f, "any"), plain = ComposeCheck(f, "any", false); CHECK(Has(with, "empty_prefix") && !Has(plain, "empty_"));
+          sv.Check(with, plain); run(sv, 30); CHECK(sv.Checked().state == CheckResult::Done && sv.Checked().noFree && sv.Checked().offers.size() == 2 && searches == at + 2 && lastBody == plain); run(sv, 30); CHECK(searches == at + 2);
+          at = searches; empty = true; sv.Check(with, plain); run(sv, 30); CHECK(sv.Checked().state == CheckResult::Done && sv.Checked().noFree && sv.Checked().offers.empty() && searches == at + 2);
+          at = searches; sv.Check(plain, plain); run(sv, 30); CHECK(sv.Checked().state == CheckResult::Done && !sv.Checked().noFree && searches == at + 1); empty = false;   // no such option in it: no second search
+          noneFree = false; at = searches; sv.Check(with, plain); run(sv, 30); CHECK(!sv.Checked().noFree && searches == at + 1 && lastBody == with); noneFree = true;
+          run(sv, 300); at = searches; during = [&] { during = {}; fail = 429; }; sv.Check(with, plain); run(sv, 5); during = {}; fail = 0; run(sv, 200); CHECK(sv.Checked().noFree && sv.Checked().offers.size() == 2 && searches == at + 3);   // told to wait: the retry still comes
+          during = [&] { during = {}; sv.DropCheck(); }; at = searches; sv.Check(with, plain); run(sv, 30); CHECK(sv.Checked().state == CheckResult::None && searches == at + 1);
+          // By itself, with F5 and in a scan: the same retry, kept with the price
+          run(sv, 300); const auto rare = std::make_shared<Item>(g); const uint64_t k = ItemKey(g); at = searches; CHECK(sv.First(k, rare)); run(sv, 60); const Price p = sv.Known(k); CHECK(p.state == State::Priced && p.noFree && !p.atLeast && searches == at + 2 && !Has(lastBody, "empty_"));
+          Cache c; c.Put(k, p); Cache d; CHECK(d.Load(c.Save("L"), "L") && d.Find(k) && d.Find(k)->noFree && d.Find(k)->chaos == p.chaos);
+          noneFree = false; g.itemLevel = 77; at = searches; CHECK(sv.First(ItemKey(g), std::make_shared<Item>(g))); run(sv, 60); CHECK(sv.Known(ItemKey(g)).state == State::Priced && !sv.Known(ItemKey(g)).noFree && searches == at + 1 && Has(lastBody, "empty_prefix"));
+        } noneFree = false; run(sv, 300);
         during = [&] { during = {}; sv.Check("{\"second\":1}"); }; sv.Check("{}"); run(sv, 30); CHECK(sv.Checked().state == CheckResult::Done && lastBody == "{\"second\":1}");
         Settings on; sv.Configure(on); for (int i = 0; i < 60; ++i) { Item one = ring; one.itemLevel = i; sv.Look(ItemKey(one), std::make_shared<Item>(one), Place::Stash); }
         run(sv, 240); const int used = searches; sv.Check("{\"mine\":1}"); run(sv, 20); CHECK(sv.Checked().state == CheckResult::Done && searches > used);

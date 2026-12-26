@@ -12,11 +12,12 @@ struct CheckRow {
     std::optional<double> min, max;
     bool on = false, valued = false;
     int weight = 0;
-    enum Kind { Property, Total, Mod, Implicit, Enchant } kind = Mod;
+    enum Kind { Property, Total, Mod, Implicit, Enchant, Free } kind = Mod;   // Free: empty prefixes or suffixes
     std::vector<std::string> sum = {};   // not one stat of the site but these added up
     DamageLines parts = {};              // what the item has of them
     double width = -1;                   // of a unique: from its lowest to its highest roll
     bool less = false;                   // the less, the better: it has a most
+    bool unknown = false;                // the item could not be read for it: `value` says nothing
 };
 
 struct CheckForm {
@@ -25,8 +26,9 @@ struct CheckForm {
     std::vector<CheckRow> rows;
     bool sameBase = true, canWiden = false;   // widen: any base of the same kind
     bool noCorrupted = true;
+    bool free = true, sockets = false;        // suggested too: its empty prefixes and suffixes, its rune sockets
     int missing = 0;                          // how many of the ticked modifiers a listing may lack
-    int Mods() const { return static_cast<int>(std::count_if(rows.begin(), rows.end(), [](const CheckRow& r) { return r.on && r.kind != CheckRow::Property; })); }
+    int Mods() const { return static_cast<int>(std::count_if(rows.begin(), rows.end(), [](const CheckRow& r) { return r.on && r.kind != CheckRow::Property && r.kind != CheckRow::Free; })); }
 };
 
 // Suggested: what sets the price, a little below the item's rolls. Exact: every modifier as it is. Base: none.
@@ -37,11 +39,19 @@ inline void Tick(CheckForm& f, Pick pick, double percentBelow) {
     int free = 6;   // the site refuses a search with too many without a login
     for (const CheckRow& r : f.rows) if (!r.sum.empty()) free = 3;   // a total takes the room of several
     std::vector<CheckRow*> order;
+    const bool craftable = f.free && !f.item.corrupted && !f.item.mirrored;   // else nothing can be added to it any more
     for (CheckRow& r : f.rows) {
+        if (r.kind == CheckRow::Free) {   // of one that has none: the least worth asking for, when the player ticks it
+            r.on = pick != Pick::Base && craftable && r.value > 0;
+            r.min = (std::max)(1.0, r.value); r.max.reset();
+            free -= r.on;
+            continue;
+        }
         r.on = false; r.max.reset(); r.min.reset();
         if (r.valued) (r.less ? r.max : r.min) = pick == Pick::Exact ? r.value : r.width >= 0 ? RollBound(r.value, r.width, percentBelow, r.less) : r.less ? r.value : Below(r.value, percentBelow);
         if (r.id == "ilvl") { r.on = f.item.crafting || (pick == Pick::Base && f.item.byLevel); r.min = (std::min)(r.value, 82.0); }
-        else if (r.id == "rune_sockets" || r.id == "lvl") r.min = r.value;
+        else if (r.id == "rune_sockets") { r.min = (std::max)(1.0, r.value); r.on = f.sockets && pick != Pick::Base && r.value > 0; }
+        else if (r.id == "lvl") r.min = r.value;
         else order.push_back(&r);
     }
     f.missing = 0;
@@ -58,8 +68,9 @@ inline void Tick(CheckForm& f, Pick pick, double percentBelow) {
 
 }
 
-inline CheckForm MakeForm(const Item& item, const std::string& category, const StatTable& table, const Weapon* base, double percentBelow) {
+inline CheckForm MakeForm(const Item& item, const std::string& category, const StatTable& table, const Weapon* base, double percentBelow, bool freeSlots = true, bool runeSockets = false) {
     CheckForm f;
+    f.free = freeSlots; f.sockets = runeSockets;
     f.item = item; f.category = category;
     const bool gear = IsGear(category);
     f.canWiden = gear && (item.rarity == Rarity::Rare || item.rarity == Rarity::Magic);
@@ -134,18 +145,29 @@ inline CheckForm MakeForm(const Item& item, const std::string& category, const S
         for (size_t i = 0; i < 3; ++i) if (item.defences[i] > 0)
             property(ids[i], names[i], std::floor((item.defences[i] + flat[i]) * (1 + increased[i] / 100) * 1.2), item.rarity == Rarity::Rare || item.rarity == Rarity::Magic ? 3 : 0);
     }
-    if (gear) property("rune_sockets", "Rune sockets", item.sockets, 0);
+    if (item.sockets > 0 || category.starts_with("weapon") || (category.starts_with("armour") && category != "armour.quiver")) {
+        f.rows.push_back({ "rune_sockets", "Rune sockets", static_cast<double>(item.sockets), {}, {}, false, true, 0, CheckRow::Property });
+        f.rows.back().unknown = !item.socketsKnown && item.sockets == 0;
+    }
     if (item.rarity != Rarity::Other) property("ilvl", "Item level", item.itemLevel, 0);
     if (gear || category == "jewel") property("lvl", "Required level", item.requiredLevel, 0);
     if (resistances) f.rows.push_back({ "pseudo.pseudo_total_elemental_resistance", "Total elemental resistance", elemental, {}, {}, false, true, 2, CheckRow::Total });
     if (life > 0) f.rows.push_back({ "pseudo.pseudo_total_life", "Total maximum life", life, {}, {}, false, true, 2, CheckRow::Total });
     if (extraDamage.count > 0) f.rows.push_back({ "sum", "Total extra fire, cold, lightning and chaos damage", damageSum, {}, {}, false, true, 3, CheckRow::Total, ExtraDamageIds(table), extraDamage });
     f.rows.insert(f.rows.end(), mods.begin(), mods.end());
+    if ((gear || category == "jewel") && (item.rarity == Rarity::Rare || item.rarity == Rarity::Magic) && !item.crafting) {
+        const auto open = OpenSlots(item, category);
+        for (const bool prefix : { true, false }) {
+            f.rows.push_back({ prefix ? kEmptyPrefixes : kEmptySuffixes, prefix ? "Empty prefixes" : "Empty suffixes", static_cast<double>(!open ? 0 : prefix ? open->prefixes : open->suffixes), {}, {}, false, true, 0, CheckRow::Free });
+            f.rows.back().unknown = !open;
+        }
+    }
     Tick(f, Pick::Suggested, percentBelow);
     return f;
 }
 
-inline std::string ComposeCheck(const CheckForm& f, const std::string& status) {
+// `free` off: without the ticked empty prefixes and suffixes, for when nobody sells one with them.
+inline std::string ComposeCheck(const CheckForm& f, const std::string& status, bool free = true) {
     const Item& item = f.item;
     json q, filters = json::object();
     q["status"]["option"] = status;
@@ -157,7 +179,7 @@ inline std::string ComposeCheck(const CheckForm& f, const std::string& status) {
     if (f.noCorrupted) filters["misc_filters"]["filters"]["corrupted"]["option"] = "false";
     if (item.mirrored) filters["misc_filters"]["filters"]["mirrored"]["option"] = "true";
     filters["trade_filters"]["filters"]["collapse"]["option"] = "true";
-    json list = json::array(), sums = json::array();
+    json list = json::array(), sums = json::array(), empty = json::array(), none = json::array();
     for (const CheckRow& r : f.rows) {
         if (!r.on) continue;
         json value = json::object();
@@ -167,6 +189,10 @@ inline std::string ComposeCheck(const CheckForm& f, const std::string& status) {
             if (value.empty()) continue;
             const char* group = r.id == "ilvl" ? "type_filters" : r.id == "lvl" ? "req_filters" : "equipment_filters";
             filters[group]["filters"][r.id] = value;
+        } else if (r.kind == CheckRow::Free) {
+            // The site has no number for an item without any: "none at all" is asked for as not having it.
+            if (free && r.max && *r.max < 1) none.push_back({ { "id", r.id } });
+            else if (free && (r.max || (r.min && *r.min > 0))) empty.push_back({ { "id", r.id }, { "value", value } });
         } else if (!r.sum.empty()) {
             // The total shared out over the modifiers as the item has it.
             const auto share = [&](const std::optional<double>& total, double of) { return total && r.value > 0 ? std::optional<double>(std::round(of * *total / r.value)) : std::nullopt; };
@@ -182,6 +208,9 @@ inline std::string ComposeCheck(const CheckForm& f, const std::string& status) {
     const int need = static_cast<int>(list.size()) - f.missing;
     if (f.missing > 0 && need > 0) q["stats"] = json::array({ json{ { "type", "count" }, { "filters", list }, { "value", { { "min", need } } } } });
     else q["stats"] = json::array({ json{ { "type", "and" }, { "filters", f.missing > 0 ? json::array() : list } } });
+    // Never among those a listing may lack.
+    if (!empty.empty()) q["stats"].push_back(json{ { "type", "and" }, { "filters", empty } });
+    if (!none.empty()) q["stats"].push_back(json{ { "type", "not" }, { "filters", none } });
     for (json& g : sums) q["stats"].push_back(std::move(g));
     return json{ { "query", q }, { "sort", { { "price", "asc" } } } }.dump(-1, ' ', false, json::error_handler_t::replace);
 }

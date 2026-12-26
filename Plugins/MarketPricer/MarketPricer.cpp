@@ -713,6 +713,7 @@ public:
         if (gear && wearable) {
             const auto count = Market::RuneSockets(address, [this](uintptr_t at, void* to, size_t size) { return ctx()->Memory.Read(at, to, size); });
             ++(count ? m_SocketsRead : m_SocketsUnknown);
+            item->socketsKnown = count.has_value();
             item->sockets = count ? *count : before.item && before.item->base == item->base ? before.item->sockets : 0;
         }
         if (gear && mods.Rarity == 3) {
@@ -850,9 +851,9 @@ public:
 
     struct PriceWrap { std::string before, after; };
     // How a market price is written: "~" for an estimate, "+" when the item is better than what it was compared
-    // with.
+    // with, "*" when nobody sells one with as many free prefixes and suffixes and they were left out.
     static PriceWrap WrapOf(const Market::Price& p) {
-        return { "~", p.atLeast ? "+" : "" };
+        return { "~", std::string(p.atLeast ? "+" : "") + (p.noFree ? "*" : "") };
     }
 
     void DrawTabDataSource() {
@@ -4102,6 +4103,6 @@ extern "C" PLUGIN_API void DestroyPlugin(PluginSDK::Plugin* plugin) {
 POEFIXER_PLUGIN_INFO(
     "MarketPricer",
     "Market Pricer",
-    "0.6.7",
+    "0.6.8",
     "Shinoyami",
     "Shows prices on dropped items, in the inventory, the stash, the Ritual window, shops and Expedition rewards, and looks up rares on the trade site by itself.")
