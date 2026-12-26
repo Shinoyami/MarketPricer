@@ -309,6 +309,21 @@ int main(int argc, char** argv) try {
         Item plain = heart(9, 9); plain.stats.clear(); CHECK(sum(BuildSearch(plain, "jewel", t, x).body).is_null());
         Item low = heart(9, 9); low.stats = { low.stats[3] }; { const Search b = BuildSearch(low, "jewel", t, x); CHECK(!b.weak && json::parse(b.body)["query"]["name"] == "Heart of the Well"); }
         Item same = heart(9, 9), more = heart(18, 15); for (Item* i : { &same, &more }) for (Stat& s : i->stats) s.fixed = true; CHECK(sum(BuildSearch(same, "jewel", t, x).body).is_null() && ItemKey(same) == ItemKey(more) && !HasRolls(same));
+        {   // the bound follows how far a modifier can roll, not how large it is
+            CHECK(RollBound(38, 10, 10, false) == 37 && RollBound(236, 100, 10, false) == 226 && RollBound(3, 2, 10, false) == 3 && RollBound(-6, 20, 10, true) == -4 && RollBound(1.5, 1, 10, false) == 1.4);
+            CHECK(LessIsMore("#% increased Charm Charges used") && !LessIsMore("#% reduced Charm Charges used") && LessIsMore("# Physical Damage taken from Attack Hits") && !LessIsMore("#% of Damage taken Recouped as Life") && !LessIsMore("#% increased Mana Cost Efficiency"));
+            Item b; b.base = "Utility Belt"; b.name = "Ingenuity"; b.rarity = Rarity::Unique; b.listed = true;
+            b.stats = { S("charm_charges_gained_+%", "15% reduced Charm Charges gained", -15), S("charm_charges_used_+%", "6% reduced Charm Charges used", -6), S("no_key_1", "27% increased bonuses gained from left Equipped Ring", 27) };
+            b.stats[0].width = 40; b.stats[1].width = 20; b.stats[2].width = 10;
+            const Search s = BuildSearch(b, "accessory.belt", t, x); const json f = json::parse(s.body)["query"]["stats"][0]["filters"]; std::printf("  ingenuity: %s\n", f.dump().c_str());
+            const auto value = [&](const char* text) { const std::string id = t.IdOf("explicit", text); for (const json& e : f) if (e["id"] == id) return e["value"]; return json(); };
+            CHECK(f.size() == 3 && value("#% increased Charm Charges gained")["min"] == -19 && value("#% reduced Charm Charges used")["min"] == 4 && value("#% increased bonuses gained from left Equipped Ring")["min"] == 26 && s.wider.size() == 2);
+            const CheckForm cf = MakeForm(b, "accessory.belt", t, nullptr, 10); for (const CheckRow& r : cf.rows) if (Has(r.text, "Charges used")) CHECK(r.on && r.min == 4 && !r.max);
+            CHECK(RollValue(S("k", "4% increased Charm Charges used", 4), "#% reduced Charm Charges used") == -4 && RollValue(S("k", "30% reduced Shock Duration on you", 30), "#% increased Shock Duration on you") == -30 && RollValue(S("k", "+20 to maximum Life", 20), "# to maximum Life") == 20);
+            Item d; d.base = "Time-Lost Diamond"; d.name = "Against the Darkness"; d.rarity = Rarity::Unique; d.listed = true; d.stats = { S("base_maximum_life", "+8 to maximum Life", 8), S("base_cold_damage_resistance_%", "+2% to Cold Resistance", 2) }; d.stats[0].width = 0; d.stats[1].width = 2;
+            const std::string db = BuildSearch(d, "jewel", t, x).body; CHECK(db.find("explicit.stat_1316656343") != std::string::npos && db.find("explicit.stat_2884937919") != std::string::npos);
+            Item fl; fl.base = "Ultimate Life Flask"; fl.name = "Blood of the Warrior"; fl.rarity = Rarity::Unique; fl.listed = true; fl.stats = { S("base_maximum_life", "+30 to maximum Life", 30) }; CHECK(json::parse(BuildSearch(fl, "flask.life", t, x).body)["query"]["stats"][0]["filters"].size() == 1);
+        }
         // any unique by its rolls; what all copies have alike is not asked for
         Item hh; hh.base = "Heavy Belt"; hh.name = "Headhunter"; hh.rarity = Rarity::Unique; hh.listed = true; hh.stats = { S("additional_strength", "+50 to Strength", 50), S("base_maximum_life", "+60 to maximum Life", 60), S("base_fire_damage_resistance_%", "+30% to Fire Resistance", 30), S("base_cold_damage_resistance_%", "+20% to Cold Resistance", 20) }; hh.stats[3].fixed = true;
         const Search hs = BuildSearch(hh, "accessory.belt", t, x); const json hq = json::parse(hs.body)["query"]; std::printf("  headhunter: %s\n", hq.dump().c_str());

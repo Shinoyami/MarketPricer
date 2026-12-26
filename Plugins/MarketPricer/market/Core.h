@@ -104,6 +104,7 @@ struct Stat {
     float v0 = 0, v1 = 0;
     bool implicit = false, enchant = false;
     bool fixed = false;         // of a unique: the same on every copy
+    float width = -1;           // of a unique: from its lowest to its highest roll, -1 = not known
 };
 
 struct Item {
@@ -146,7 +147,7 @@ inline uint64_t ItemKey(const Item& item) {
     if (item.byLevel || item.rarity == Rarity::Rare) all += "\nilvl" + std::to_string((std::min)(item.itemLevel, 82));
     if (item.sockets > 0) all += "\nsockets" + std::to_string(item.sockets);
     for (const std::string& p : parts) all += '\n' + p;
-    if (RolledUnique(item.name)) all += "\n2";   // 0.6.3 found nothing for it
+    if (item.rarity == Rarity::Unique && !parts.empty()) all += "\n3";   // 0.6.4 looked less closely
     uint64_t h = 1469598103934665603ull;
     for (const unsigned char c : all) { h ^= c; h *= 1099511628211ull; }
     return h ? h : 1;
@@ -185,6 +186,17 @@ public:
         return it == m_byText.end() ? std::string() : it->second;
     }
 
+    // As the item of this base has it: what a time-lost jewel gives, its passives give.
+    std::optional<Entry> Find(const Stat& s, std::string_view base) const {
+        if (base.starts_with("Time-Lost ") && !s.text.empty() && !s.implicit && !s.enchant) {
+            const std::string t = Template(s.text);
+            const std::string part = t.find("in Radius also grant") == std::string::npos ? " Passive Skills in Radius also grant " : "";
+            const bool notable = Has(t, "increased maximum ");   // the few that both kinds can give
+            for (const char* kind : { notable ? "Notable" : "Small", notable ? "Small" : "Notable" })
+                if (std::string id = IdOf("explicit", part.empty() ? t : kind + part + t); !id.empty()) return Entry{ id, m_text.at(id) };
+        }
+        return Find(s);
+    }
     std::optional<Entry> Find(const Stat& s) const {
         std::vector<std::vector<std::string>> tries{ { s.key } };
         for (const auto& [low, high] : { std::pair{ "minimum", "maximum" }, std::pair{ "_min_", "_max_" } })
@@ -347,7 +359,29 @@ inline double Below(double value, double percent) {
     return std::floor(moved * scale + 1e-9) / scale;
 }
 
-struct Filter { std::string id; double min = 0; bool hasMin = false; int weight = 1; };
+inline bool Reduces(std::string_view t) { return Has(t, " reduced ") || Has(t, " less ") || Has(t, " slower"); }
+
+// Whether a lower number of this modifier is the better one.
+inline bool LessIsMore(std::string_view t) {
+    static constexpr std::string_view yes[] = { "Charges used", "Charges per use", "Requirement", "Mana Cost of", "Cost of Skills", "Speed Penalty", "uration on you", "Chill on you",
+        "Shock on you", "Ignite on you", "Curses on you", "amage taken" };
+    static constexpr std::string_view no[] = { "Recoup", "nemies", "taken as", "Efficiency" };
+    const bool less = std::any_of(std::begin(yes), std::end(yes), [&](std::string_view y) { return Has(t, y); }) && std::none_of(std::begin(no), std::end(no), [&](std::string_view n) { return Has(t, n); });
+    return less != Reduces(t);   // of "#% reduced Charges used" more is better
+}
+
+// How much worse a unique's roll may be: a part of what the modifier can roll. Nearly the same is the same for a small range.
+inline double RollBound(double value, double width, double percent, bool less) {
+    const double slack = width * percent / 100;
+    if (value != std::floor(value)) return std::floor((less ? value + slack : value - slack) * 100 + 0.5) / 100;
+    return less ? value + std::round(slack) : value - std::round(slack);
+}
+
+// The roll of a unique as the site counts it: "30% reduced" of its "#% increased" is -30, whatever the game counts, and
+// "4% increased" of its "#% reduced" is -4.
+inline std::optional<double> RollValue(const Stat& s, std::string_view site);
+
+struct Filter { std::string id; double min = 0; bool hasMin = false; int weight = 1; bool atMost = false; };   // atMost: `min` is the most
 
 struct Search {
     std::string body;        // the request; "" when the item is not worth one
@@ -449,7 +483,7 @@ inline std::string ComposeQuery(const Item& item, const std::string& category, c
     json all = json::array(), some = json::array();
     for (const Filter& s : filters) {
         json e{ { "id", s.id } };
-        if (s.hasMin) e["value"]["min"] = s.min;
+        if (s.hasMin) e["value"][s.atMost ? "max" : "min"] = s.min;
         (missing > 0 && s.weight < 4 ? some : all).push_back(std::move(e));
     }
     const auto open = [&](const char* id, int count) {
@@ -479,12 +513,19 @@ inline std::optional<double> StatValue(const Stat& s) {
     return s.v0 < 0 && n[0] > 0 ? -n[0] : n[0];
 }
 
+inline std::optional<double> RollValue(const Stat& s, std::string_view site) {
+    auto v = StatValue(s);
+    const bool down = Reduces(s.text);
+    if (v && (down || Has(s.text, " increased ") || Has(s.text, " more ") || Has(s.text, " faster"))) v = down == Reduces(site) ? std::fabs(*v) : -std::fabs(*v);
+    return v;
+}
+
 inline Search BuildSearch(const Item& item, const std::string& category, const StatTable& table, const SearchOptions& o,
                           const Weapon* base = nullptr) {
     Search out;
     const bool gear = IsGear(category), mods = IsModItem(category);
     const bool drawn = item.rarity == Rarity::Unique && HasRolls(item);
-    if ((item.rarity == Rarity::Unique && !drawn) || item.crafting || (!gear && !mods)) {
+    if ((item.rarity == Rarity::Unique && !drawn) || item.crafting || (!gear && !mods && !drawn)) {
         out.body = ComposeQuery(item, category, {}, 0, o);
         if (o.runeSockets && gear && item.sockets > 0) {   // when nobody sells one with as many: any number, the rest as asked
             SearchOptions any = o;
@@ -496,7 +537,7 @@ inline Search BuildSearch(const Item& item, const std::string& category, const S
 
     static const std::map<std::string, int> resist = { { "#% to Fire Resistance", 1 }, { "#% to Cold Resistance", 1 },
         { "#% to Lightning Resistance", 1 }, { "#% to all Elemental Resistances", 3 } };
-    struct Line { Filter f; double value = 0; };
+    struct Line { Filter f; double value = 0, width = -1; };
     std::vector<Line> lines;
     double elemental = 0, life = 0;
     int elementalLines = 0;
@@ -514,7 +555,7 @@ inline Search BuildSearch(const Item& item, const std::string& category, const S
     std::vector<double> toAttacks;   // damage added to attacks by a ring, gloves, a quiver
     for (const Stat& s : item.stats) {
         if (drawn && !IsRoll(s)) continue;
-        const auto e = table.Find(s);
+        const auto e = table.Find(s, item.base);
         if (!e) continue;
         if (s.implicit) {   // comes with the base: buyers look at the rolls, but the site's totals count it
             if (const auto v = StatValue(s); v && gear) {
@@ -527,16 +568,17 @@ inline Search BuildSearch(const Item& item, const std::string& category, const S
         int w = StatWeight(e->text);
         if (mods && !drawn) w = (std::max)(w, 2);
         if (category == "jewel" && v && *v > 0 && IsExtraDamage(e->text)) { extraDamage.Add(*v); continue; }
-        if (v && *v < 0) w = 0;      // a drawback is nothing to ask for
         if (drawn) {   // compared with the others of its name, line by line; of a large pool only what buyers look for
-            if (!v || w < 0 || *v < 0) continue;
+            const auto roll = RollValue(s, e->text);
+            if (!roll) continue;
             if (!RolledUnique(item.name)) w = (std::max)(w, 2);
             if (w == 0) continue;
             const auto same = std::find_if(lines.begin(), lines.end(), [&](const Line& l) { return l.f.id == e->id; });
-            if (same != lines.end()) same->value += *v;   // two of the same are one to the site
-            else lines.push_back({ { e->id, 0, true, w }, *v });
+            if (same != lines.end()) { same->value += *roll; same->width += (std::max)(0.0f, s.width); }   // two of the same are one to the site
+            else lines.push_back({ { e->id, 0, true, w, LessIsMore(e->text) }, *roll, s.width });
             continue;
         }
+        if (v && *v < 0) w = 0;      // a drawback is nothing to ask for
         if (w >= 2) score += w;
         if (const int g = GoodModifier(e->text, w, v)) { good += g; ++goodLines; }
         if (s.key.starts_with("local_")) {
@@ -644,12 +686,18 @@ inline Search BuildSearch(const Item& item, const std::string& category, const S
         std::vector<Filter> filters;
         for (const Line& l : lines) {
             Filter f = l.f;
-            if (f.hasMin) f.min = Below(l.value, percent);
+            if (f.hasMin) f.min = l.width >= 0 ? RollBound(l.value, l.width, percent, f.atMost) : f.atMost ? l.value : Below(l.value, percent);
             filters.push_back(std::move(f));
         }
         return ComposeQuery(item, category, filters, missing, o, extra);
     };
     const int lesser = static_cast<int>(std::count_if(lines.begin(), lines.end(), [](const Line& l) { return l.f.weight < 4; }));
+    if (drawn && !extraDamage.count) {
+        const int count = static_cast<int>(lines.size());
+        out.body = compose(o.percentBelow, 0, false, true);
+        out.wider = { compose((std::max)(25.0, o.percentBelow + 10), count > 2 ? 1 : 0, false, false), compose((std::max)(50.0, o.percentBelow + 20), count / 2, false, false) };
+        return out;
+    }
     out.body = compose(o.percentBelow, 0, physical, true);   // the damage of a weapon's base is not known: the same base first
     out.wider.push_back(compose((std::max)(20.0, o.percentBelow + 10), lesser > 1 ? 1 : 0, physical, lesser > 2 || physical));   // the last search asks for no free slots, any item level, requirement and number of sockets
     if (lesser > 2) out.wider.push_back(compose((std::max)(30.0, o.percentBelow + 20), lesser / 2, false, false));

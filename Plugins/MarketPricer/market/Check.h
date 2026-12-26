@@ -15,6 +15,8 @@ struct CheckRow {
     enum Kind { Property, Total, Mod, Implicit, Enchant } kind = Mod;
     std::vector<std::string> sum = {};   // not one stat of the site but these added up
     DamageLines parts = {};              // what the item has of them
+    double width = -1;                   // of a unique: from its lowest to its highest roll
+    bool less = false;                   // the less, the better: it has a most
 };
 
 struct CheckForm {
@@ -37,7 +39,7 @@ inline void Tick(CheckForm& f, Pick pick, double percentBelow) {
     std::vector<CheckRow*> order;
     for (CheckRow& r : f.rows) {
         r.on = false; r.max.reset(); r.min.reset();
-        if (r.valued) r.min = pick == Pick::Exact ? r.value : Below(r.value, percentBelow);
+        if (r.valued) (r.less ? r.max : r.min) = pick == Pick::Exact ? r.value : r.width >= 0 ? RollBound(r.value, r.width, percentBelow, r.less) : r.less ? r.value : Below(r.value, percentBelow);
         if (r.id == "ilvl") { r.on = f.item.crafting || (pick == Pick::Base && f.item.byLevel); r.min = (std::min)(r.value, 82.0); }
         else if (r.id == "rune_sockets" || r.id == "lvl") r.min = r.value;
         else order.push_back(&r);
@@ -76,13 +78,14 @@ inline CheckForm MakeForm(const Item& item, const std::string& category, const S
     std::vector<CheckRow> mods;
     const bool unique = item.rarity == Rarity::Unique;   // compared with the others of its name line by line
     for (const Stat& s : item.stats) {
-        const auto e = table.Find(s);
+        const auto e = table.Find(s, item.base);
         if (!e) continue;   // the site can not be asked for it
-        const auto v = StatValue(s);
+        const auto v = unique ? RollValue(s, e->text) : StatValue(s);
         CheckRow r{ e->id, s.text.empty() ? e->text : StripMarkup(s.text), v.value_or(0), {}, {}, false, v.has_value(), StatWeight(e->text), s.enchant ? CheckRow::Enchant : s.implicit ? CheckRow::Implicit : CheckRow::Mod };
         if (IsModItem(category) && !RolledUnique(item.name)) r.weight = (std::max)(r.weight, 2);
         if (item.rarity == Rarity::Unique) r.weight = !IsRoll(s) || !v ? 0 : RolledUnique(item.name) ? r.weight : (std::max)(r.weight, 2);
-        if (v && *v < 0) r.weight = 0;
+        if (unique) { r.width = s.width; r.less = LessIsMore(e->text); }
+        else if (v && *v < 0) r.weight = 0;
         bool counted = false;   // part of a sum buyers ask for
         if (v && !s.implicit && !s.enchant && s.key.starts_with("local_")) {
             const bool adds = e->text.starts_with("Adds # to # ");

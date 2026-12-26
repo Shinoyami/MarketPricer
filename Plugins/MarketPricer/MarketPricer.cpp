@@ -746,7 +746,7 @@ public:
                 for (const PluginSDK::Mod& mod : list) {
                     if (mod.StatKey.empty()) continue;
                     Market::Stat stat{ mod.StatKey, ctx()->Inventory.FormatStat(mod.StatKey, mod.Value0, mod.Value1), mod.Value0, mod.Value1, implicit, enchant };
-                    stat.fixed = mods.Rarity == 3 && m_Market->Fixed(mod.Id);
+                    if (mods.Rarity == 3) m_Market->Rolls(mod.Id, stat);
                     anyText = anyText || !stat.text.empty();
                     item->stats.push_back(std::move(stat));
                 }
@@ -4101,6 +4101,6 @@ extern "C" PLUGIN_API void DestroyPlugin(PluginSDK::Plugin* plugin) {
 POEFIXER_PLUGIN_INFO(
     "MarketPricer",
     "Market Pricer",
-    "0.6.4",
+    "0.6.5",
     "Shinoyami",
     "Shows prices on dropped items, in the inventory, the stash, the Ritual window, shops and Expedition rewards, and looks up rares on the trade site by itself.")

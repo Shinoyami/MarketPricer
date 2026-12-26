@@ -93,10 +93,11 @@ public:
         m_bases.Load(in);
         std::ifstream weapons(bases.parent_path() / "weapons.txt");
         m_weapons.Load(weapons);
-        std::ifstream fixed(bases.parent_path() / "fixed.txt");
-        for (std::string line; std::getline(fixed, line);) {
+        std::ifstream rolls(bases.parent_path() / "rolls.txt");
+        for (std::string line; std::getline(rolls, line);) {
             if (!line.empty() && line.back() == '\r') line.pop_back();
-            if (!line.empty() && line[0] != '#') m_fixed.insert(line);
+            const size_t tab = line.find('\t');
+            if (!line.empty() && line[0] != '#') m_rolls[line.substr(0, tab)] = tab == std::string::npos ? -1.0f : std::strtof(line.c_str() + tab, nullptr);
         }
         if (const auto saved = ReadWhole(m_folder / "limits.json")) {
             const json j = json::parse(*saved, nullptr, false);
@@ -140,8 +141,12 @@ public:
         std::lock_guard lock(m_mutex);
         m_rates = std::move(chaosOf);
     }
-    // A modifier (its id in the game) that every copy of its unique has alike.
-    bool Fixed(const std::string& mod) const { return m_fixed.contains(mod); }   // never changes after the start
+    // Whether every copy of a unique has this modifier (its id in the game) alike, and how far apart its rolls are.
+    void Rolls(const std::string& mod, Stat& s) const {   // the list never changes after the start
+        const auto it = m_rolls.find(mod);
+        s.fixed = it != m_rolls.end() && it->second < 0;
+        s.width = it != m_rolls.end() ? it->second : -1.0f;
+    }
     bool KnowsBases() const { return m_bases.Size() > 0; }
     std::string Category(const std::string& base) const { return m_bases.Category(base); }   // never changes after the start
 
@@ -540,6 +545,8 @@ private:
             if (!id.is_string() || n == 10) continue;
             ids += (n++ ? "," : "") + UrlEncode(id.get<std::string>());
         }
+        // One or two copies of a unique with such rolls may ask anything: those with a little less say more.
+        if (n < 3 && canRelax && job.item->rarity == Rarity::Unique) { m_errors = 0; Stage(key); return; }
         if (!n) {
             m_errors = 0;
             if (canRelax) { Stage(key); return; }
@@ -704,7 +711,7 @@ private:
     bool m_ownSend = false;
     BaseTable m_bases;
     WeaponTable m_weapons;
-    std::unordered_set<std::string> m_fixed;
+    std::unordered_map<std::string, float> m_rolls;
     HANDLE m_stop = CreateEventW(nullptr, TRUE, FALSE, nullptr);
     std::unique_ptr<Http> m_http;
     std::thread m_thread;
