@@ -343,7 +343,7 @@ struct Search {
 struct SearchOptions {
     double percentBelow = 10;       // how far below the item's rolls a listing may be
     bool   skipWeak = true;
-    int    goodRare = 3;            // with skipWeak: how many good modifiers a rare needs to be searched
+    int    goodRare = 2;            // with skipWeak: how many good modifiers a rare needs to be searched
     bool   allMagic = false;        // magic gear with one good modifier too, or none without skipWeak; else only with two
     bool   emptySlots = true;       // free prefixes and suffixes count too
     bool   exactBase = false;       // rare and magic gear only among the same base; everything else always is
@@ -352,12 +352,6 @@ struct SearchOptions {
     bool   requirement = false;     // rare and magic gear and jewels with at least the same level requirement
     std::string status = "securable";
 
-    // Prices found with other options are not the ones asked for.
-    std::string Signature() const {
-        char text[64];
-        std::snprintf(text, sizeof(text), "%.0f%d%d%d%d%d%d", percentBelow, skipWeak, emptySlots, exactBase, runeSockets, rareLevel, requirement);
-        return text;
-    }
 };
 
 // What a search asks for besides the stats.
@@ -782,7 +776,6 @@ struct Price {
     bool    atLeast = false;  // from a wider search: the item is better than what it was compared with
     int64_t time = 0;         // when it was searched, unix seconds
     std::string label;        // for the list in the settings
-    bool    old = false;      // searched by another version of the plugin or with other options: shown, and searched again
 };
 
 class Cache {
@@ -795,14 +788,12 @@ public:
     }
     void Put(uint64_t key, Price p) { m_prices[key] = std::move(p); }
     void Clear() { m_prices.clear(); }
-    void Outdate() { for (auto& e : m_prices) e.second.old = true; }   // shown, and searched again
     size_t Size() const { return m_prices.size(); }
 
-    // Old enough to be searched again, once the item is seen. An item nobody offers is asked for sooner.
+    // Old enough to be searched again, once the item is seen. 0 hours: never by itself, only when the player asks.
     static bool Stale(const Price& p, int64_t now, int64_t hours) {
-        // What is worth next to nothing is not looked at again as often.
-        const int64_t keep = p.state == State::NoListings ? (std::min<int64_t>)(hours, 12) : p.state == State::Priced && p.chaos < 1 ? hours * 3 : hours;
-        return p.old || now - p.time >= keep * 3600 || p.time > now + 3600;
+        if (hours <= 0) return false;
+        return now - p.time >= hours * 3600 || p.time > now + 3600;
     }
 
     void Prune(int64_t now, int64_t days = 14) {
@@ -815,31 +806,28 @@ public:
         std::erase_if(m_prices, [&](const auto& e) { return e.second.time < cut; });
     }
 
-    // `maker`: the version of the plugin and the options. An update or another option may compare items in another way, so each of its prices is
-    // searched again; the one from before shows until then.
-    std::string Save(const std::string& league, const std::string& maker = {}) const {
+    std::string Save(const std::string& league) const {
         json items = json::array();
         for (const auto& [key, p] : m_prices)
             if (p.state == State::Priced || p.state == State::NoListings)
-                items.push_back({ std::to_string(key), static_cast<int>(p.state), p.chaos, p.low, p.high, p.sellers, p.sure, p.atLeast, p.time, p.label, p.old ? std::string() : maker });
+                items.push_back({ std::to_string(key), static_cast<int>(p.state), p.chaos, p.low, p.high, p.sellers, p.sure, p.atLeast, p.time, p.label });
         return json{ { "version", 1 }, { "league", league }, { "items", items } }.dump(-1, ' ', false, json::error_handler_t::replace);
     }
     // False for a damaged file or another league's: the cache is empty then.
-    bool Load(const std::string& text, const std::string& league, const std::string& maker = {}) {
+    bool Load(const std::string& text, const std::string& league) {
         m_prices.clear();
         const json j = json::parse(text, nullptr, false);
         if (!j.is_object() || j.value("version", json(0)) != json(1) || j.value("league", json("")) != json(league) || !j.contains("items") ||
             !j["items"].is_array())
             return false;
         for (const json& e : j["items"]) {
-            if (!e.is_array() || (e.size() != 10 && e.size() != 11) || !e[0].is_string() || !e[1].is_number_integer() || !e[2].is_number() || !e[3].is_number() ||
+            if (!e.is_array() || (e.size() != 10 && e.size() != 11 /* before 0.6.0 */) || !e[0].is_string() || !e[1].is_number_integer() || !e[2].is_number() || !e[3].is_number() ||
                 !e[4].is_number() || !e[5].is_number_integer() || !e[6].is_boolean() || !e[7].is_boolean() || !e[8].is_number_integer() || !e[9].is_string())
                 continue;
             const int state = e[1];
             if (state != static_cast<int>(State::Priced) && state != static_cast<int>(State::NoListings)) continue;
             const uint64_t key = std::strtoull(e[0].get_ref<const std::string&>().c_str(), nullptr, 10);
-            const std::string by = e.size() == 11 && e[10].is_string() ? e[10].get<std::string>() : std::string();
-            if (key) m_prices[key] = { static_cast<State>(state), e[2], e[3], e[4], e[5], e[6], e[7], e[8], e[9], by != maker };
+            if (key) m_prices[key] = { static_cast<State>(state), e[2], e[3], e[4], e[5], e[6], e[7], e[8], e[9] };
         }
         return true;
     }

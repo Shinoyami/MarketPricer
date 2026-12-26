@@ -26,8 +26,7 @@ enum class Place : int { Ritual = 0, Shop = 1, Expedition = 2, Inventory = 3, Gr
 
 struct Settings {
     std::string league;          // "" = the current softcore league
-    std::string version;         // of the plugin: after an update every price is searched again
-    int  hours = 24;             // a price is searched again after this
+    int  hours = 0;              // a price is searched again after this; 0 = only when asked
     int  gap = 2;                // seconds between two items at least
     int  share = 80;             // percent of the site's limits this plugin may use
     bool enabled = true;
@@ -35,7 +34,7 @@ struct Settings {
 };
 
 struct Status {
-    size_t waiting = 0, prices = 0;
+    size_t waiting = 0, prices = 0, scanning = 0;   // scanning: of those waiting, the ones of a stash scan
     int64_t nextIn = 0;          // seconds until the next search may start
     int searches = 0;            // since the start
     bool ready = false;          // the site's tables are loaded
@@ -127,12 +126,6 @@ public:
         {
             std::lock_guard lock(m_mutex);
             m_settings = s;
-            if (const std::string maker = s.version + "|" + s.search.Signature(); maker != m_maker) {
-                m_maker = maker;
-                m_cache.Outdate();
-                m_dirty = true;
-                ++m_revision;
-            }
             m_weak.clear();   // judged by the settings before
         }
         m_wake.notify_all();
@@ -174,7 +167,7 @@ public:
         {
             const int64_t now = Now();
             std::lock_guard lock(m_mutex);
-            if (const Price* known = m_cache.Find(key); known && !known->old && now - known->time < 60) return false;
+            if (const Price* known = m_cache.Find(key); known && now - known->time < 60) return false;
             m_weak.erase(key);
             const auto [it, fresh] = m_queue.try_emplace(key, Job{ item });
             if (fresh) it->second.since = now;
@@ -185,6 +178,31 @@ public:
         }
         m_wake.notify_all();
         return true;
+    }
+    // Asked for with the whole stash tab: searched in its turn, however long that takes and with the background search
+    // off too. False: it has a price already, which is asked for again only when it is older than the hours the site
+    // counts its searches over.
+    bool Scan(uint64_t key, const std::shared_ptr<const Item>& item) {
+        {
+            const int64_t now = Now();
+            std::lock_guard lock(m_mutex);
+            if (const Price* known = m_cache.Find(key); known && !Cache::Stale(*known, now, 6)) return false;
+            m_weak.erase(key);
+            const auto [it, fresh] = m_queue.try_emplace(key, Job{ item });
+            if (fresh) it->second.since = now;
+            it->second.item = item;
+            it->second.seen = now;
+            it->second.scan = true;
+        }
+        m_wake.notify_all();
+        return true;
+    }
+    // What is known of an item, without asking for it.
+    Price Known(uint64_t key) {
+        std::lock_guard lock(m_mutex);
+        m_pricesWanted = true;
+        if (const Price* known = m_cache.Find(key)) return *known;
+        return m_queue.count(key) ? Price{ State::Waiting } : Price{};
     }
     bool IsFirst(uint64_t key) const { std::lock_guard lock(m_mutex); const auto it = m_queue.find(key); return it != m_queue.end() && it->second.first; }
     // The form of the price check window; nothing before the site's tables are there, which this asks for.
@@ -219,9 +237,9 @@ public:
         m_dirty = true;
         ++m_revision;
     }
-    void ClearQueue() {
+    void ClearQueue(bool scan = false) {   // `scan`: what the player asked for too
         std::lock_guard lock(m_mutex);
-        m_queue.clear();
+        std::erase_if(m_queue, [&](const auto& e) { return scan || (!e.second.scan && !e.second.first); });
     }
     uint64_t Revision() const { std::lock_guard lock(m_mutex); return m_revision; }
 
@@ -231,6 +249,7 @@ public:
         Status s;
         s.waiting = m_queue.size();
         s.prices = m_cache.Size();
+        s.scanning = static_cast<size_t>(std::count_if(m_queue.begin(), m_queue.end(), [](const auto& e) { return e.second.scan; }));
         s.nextIn = (std::max<int64_t>)(0, m_nextAt - now);
         s.searches = m_searches;
         s.ready = m_table.Loaded();
@@ -250,7 +269,6 @@ public:
         {
             std::lock_guard lock(m_mutex);
             set = m_settings;
-            m_asking = m_maker;
             rates = m_rates;
         }
         bool unsaved;
@@ -266,15 +284,17 @@ public:
         m_fetchLimit.SetShare(set.share);
         std::string check;
         uint64_t checkId;
-        bool tables, first;
+        bool tables, first, scan, saved;
         {
             std::lock_guard lock(m_mutex);
             check = m_checkBody;
             checkId = m_checkId;
             tables = m_tablesWanted && !m_table.Loaded();
+            saved = m_pricesWanted && m_league.empty();   // the saved prices show with the search off too
             first = std::any_of(m_queue.begin(), m_queue.end(), [](const auto& e) { return e.second.first != 0; });
+            scan = std::any_of(m_queue.begin(), m_queue.end(), [](const auto& e) { return e.second.scan; });
         }
-        if (!set.enabled && check.empty() && !tables && !first) return Next(now, 5);
+        if (!set.enabled && check.empty() && !tables && !first && !scan && !saved) return Next(now, 5);
         if (const int64_t wait = Prepare(set, now)) return Next(now, wait);
         if (!check.empty()) {
             const int64_t wait = OwnWait(now, set.share);
@@ -289,11 +309,11 @@ public:
             SaveAll(false);
             return Next(m_last, 0);
         }
-        if (!set.enabled && !first) return Next(now, 5);
+        if (!set.enabled && !first && !scan) return Next(now, 5);
         {
             std::lock_guard lock(m_mutex);
             // Dropped items picked up or left behind long ago are nobody's question any more.
-            std::erase_if(m_queue, [&](const auto& e) { return !e.second.first && now - e.second.seen > (e.second.place == Place::Ground ? 60 : 3600); });
+            std::erase_if(m_queue, [&](const auto& e) { return !e.second.first && !e.second.scan && now - e.second.seen > (e.second.place == Place::Ground ? 60 : 3600); });
             if (m_queue.empty()) { m_problem.clear(); m_nextAt = 0; return 1; }
         }
         if (rates.empty()) return Next(now, 2);   // no prices of the currencies yet
@@ -341,6 +361,7 @@ private:
         int stage = 0;        // how many searches found nothing: the next is that much wider
         int failures = 0;
         int promise = -1;
+        bool scan = false;    // of a stash scan
         uint64_t first = 0;   // asked for by the player: the highest number was the last
     };
 
@@ -447,9 +468,10 @@ private:
             std::lock_guard lock(m_mutex);
             m_league = league;
             m_cache.Clear();
-            if (saved) m_cache.Load(*saved, league, m_maker);
-            m_cache.Prune(now);
-            std::erase_if(m_queue, [](const auto& e) { return !e.second.first; });
+            if (saved) m_cache.Load(*saved, league);
+            m_cache.Prune(now, m_settings.hours > 0 ? 14 : 36500);
+            // A scan asked for before the saved prices were there needs only what they lack.
+            std::erase_if(m_queue, [&](const auto& e) { const Price* known = m_cache.Find(e.first); return !e.second.first && (!e.second.scan || (known && !Cache::Stale(*known, now, 6))); });
             ++m_revision;
         }
         return 0;
@@ -599,7 +621,6 @@ private:
         p.label = Label(*job.item);
         std::lock_guard lock(m_mutex);
         m_problem.clear();
-        p.old = m_asking != m_maker;   // an option was changed meanwhile
         m_cache.Put(key, std::move(p));
         m_queue.erase(key);
         m_dirty = true;
@@ -659,7 +680,7 @@ private:
             m_saved = now;
             if (m_dirty && !m_league.empty()) {
                 league = m_league;
-                prices = m_cache.Save(m_league, m_maker);
+                prices = m_cache.Save(m_league);
                 m_dirty = false;
             }
         }
@@ -688,7 +709,6 @@ private:
     std::unordered_map<uint64_t, Job> m_queue;
     std::unordered_map<uint64_t, bool> m_weak;   // true: even without the rules nothing to search for. Never saved: judged by the current rules only
     Cache m_cache;
-    std::string m_maker, m_asking;   // what the prices are found with: now, and for the search on its way
     StatTable m_table;
     TypeTable m_types;
     std::vector<std::string> m_leagues;
@@ -698,7 +718,7 @@ private:
     std::string m_checkBody;     // still to be searched
     uint64_t m_checkId = 0, m_firsts = 0;
     int64_t m_ownAt = 0;         // when to try again what the player asked for
-    bool m_tablesWanted = false;
+    bool m_pricesWanted = false, m_tablesWanted = false;
     mutable bool m_tablesAsked = false;
     int64_t m_nextAt = 0, m_saved = 0;
     Limiter::Hours m_hours;

@@ -34,21 +34,21 @@ The key and the controller buttons are in the Market tab. The game gets them too
 
 ## Speed
 
-The trade site allows about 30 searches in 5 minutes per connection. The plugin uses 80% of that and pauses at least 2 seconds between two items: the first few are quick, a long list runs at about one item every 12 seconds. The Ritual window comes first, then shops, Expedition, inventory, ground and stash.
+The trade site allows about 30 searches in 5 minutes per connection. The plugin uses 80% of that and pauses at least 2 seconds between two items: the first few are quick, a long list runs at about one item every 12 seconds. The Ritual window comes first, then shops, Expedition, inventory and ground, and a scan of the stash last.
 
-A price belongs to the item itself, so it stays when the item moves. Prices are saved in `config/market` and searched again after 24 hours, and after each update of the plugin, if the item is still seen. **Clear all saved prices** in the Market tab starts over.
+A price belongs to the item itself, so it stays when the item moves. Prices are saved in `config/market` and stay there, also after an update: a price is searched again only with F5 or L3, or with a scan of the stash. In the Market tab you can have prices outside the stash renewed after some hours. **Clear all saved prices** in the Market tab starts over.
 
 ## The stash
 
 Above the open tab stand its worth and the worth of all tabs. A tab counts once you have opened it, also after a restart; the number in brackets says how many do. **Count tabs again** in the Market tab starts over, for example in a new league.
 
-**Price everything in the stash** (off at first) prices and shows every item of the open stash or merchant tab, also kinds you hid and prices under your minimum. Rare gear without good modifiers and the kinds that are off (see below) stay out.
+Items in the stash are not searched by themselves. Press **Scan prices** above the open stash or merchant tab, or **F6**: every item the price list does not know is searched, white and blue ones too, but no waystones. The prices are kept. Scanning again searches what is new and what is older than 6 hours. You can close the stash meanwhile; the button counts what is left. A full tab takes a while and uses up part of the 600 searches in 6 hours. The key and the button can be changed in the Market tab.
+
+**Show every price in the stash** (off at first) also shows kinds you hid and prices under your minimum; a scan searches the hidden kinds only with it on.
 
 ## What is searched
 
-What the price list (poe.ninja) knows is never searched: currency, runes, uncut gems, essences, most uniques and more. Searched by itself is the rest of: rare gear with good modifiers, blue gear with two of them, jewels, tablets, idols and uniques without a listed price. White gear, blue gear without two good modifiers, white and blue jewels, waystones, relics, and runes and uncut gems without a listed price are off; each has its own option in the Market tab. The key to search an item first works on all of them.
-
-A price under 1 chaos is kept three times as long before it is searched again.
+What the price list (poe.ninja) knows is never searched: currency, runes, uncut gems, essences, most uniques and more. Searched by itself, outside the stash, is the rest of: rare gear with good modifiers, blue gear with two of them, jewels, tablets, idols and uniques without a listed price. White gear, blue gear without two good modifiers, white and blue jewels, waystones, relics, and runes and uncut gems without a listed price are off; each has its own option in the Market tab. The key to search an item first works on all of them.
 
 ## How rares are compared
 
@@ -57,11 +57,11 @@ A price under 1 chaos is kept three times as long before it is searched again.
 - Damage added to attacks on rings, gloves and quivers: any of physical, fire, cold and lightning counts.
 - Armour, evasion and energy shield by the item's totals.
 - The prices of waystones, tablets, jewels, uncut gems, fragments, trial keys, currency and socket items (runes, soul cores, idols) can each be hidden in the inventory and the stash.
-- Rare gear needs three good modifiers to be searched, such as life, a resistance or damage; movement speed, levels of skills, spirit and item rarity count as two, and low rolls of life, mana, resistances and attributes do not count. The number can be changed in the Market tab.
+- Rare gear needs two good modifiers to be searched, such as life, a resistance or damage; movement speed, levels of skills, spirit and item rarity count as two, and low rolls of life, mana, resistances and attributes do not count. The number can be changed in the Market tab.
 - If you turn them on: magic gear and jewels among magic ones, and normal ones (item level 80 or more only) among normal ones of the same base, both with at least the same item level (82 and up count as 82).
 - Optional: rare and magic gear only among the same base (a Spectral Kris among Spectral Krises).
 - Optional: rares only among items of at least the same item level; gear only among items with at least the same level requirement; gear only among items with at least as many rune sockets.
-- Another version or other search options: every price is searched again, the one from before shows until then.
+- Other search options count for new searches; prices found before stay until you search the item again.
 - Empty prefixes and suffixes of a rare count: it is compared with items that have at least as many.
 
 ## Build

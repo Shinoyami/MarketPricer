@@ -135,7 +135,7 @@ int main(int argc, char** argv) try {
       m.stats = { S("base_maximum_mana", "+20 to maximum Mana", 20) }; CHECK(!BuildSearch(m, "accessory.ring", t, o).weak);   // one good modifier is enough
       { Item bad = m; bad.stats = { S("base_projectile_speed_+%", "20% increased Projectile Speed", 20) }; CHECK(BuildSearch(bad, "accessory.ring", t, o).weak); }
       { Item r = m; r.rarity = Rarity::Rare; CHECK(BuildSearch(r, "accessory.ring", t, o).weak);   // +20 mana: a low roll
-        r.stats = { S("base_maximum_life", "+90 to maximum Life", 90) }; CHECK(!BuildSearch(r, "accessory.ring", t, o).weak); SearchOptions three; CHECK(three.goodRare == 3 && BuildSearch(r, "accessory.ring", t, three).weak);
+        r.stats = { S("base_maximum_life", "+90 to maximum Life", 90) }; CHECK(!BuildSearch(r, "accessory.ring", t, o).weak); SearchOptions three; CHECK(three.goodRare == 2); three.goodRare = 3; CHECK( BuildSearch(r, "accessory.ring", t, three).weak);
         r.stats.push_back(S("base_item_found_rarity_+%", "25% increased Rarity of Items found", 25)); CHECK(!BuildSearch(r, "accessory.ring", t, three).weak);
         r.stats = { S("base_maximum_life", "+40 to maximum Life", 40), S("base_fire_damage_resistance_%", "+12% to Fire Resistance", 12), S("base_lightning_damage_resistance_%", "+11% to Lightning Resistance", 11), S("base_maximum_mana", "+90 to maximum Mana", 90) }; CHECK(BuildSearch(r, "accessory.ring", t, three).weak); r.all = true; CHECK(!BuildSearch(r, "accessory.ring", t, three).weak); r.all = false; r.stats = { S("base_projectile_speed_+%", "20% increased Projectile Speed", 20) }; CHECK(BuildSearch(r, "accessory.ring", t, o).weak); }
       // Two magic weapons: one good modifier is enough; without any it is skipped, or searched by its base when nothing is skipped
@@ -157,20 +157,20 @@ int main(int argc, char** argv) try {
     // Only among the same base, when asked to: in every search, with a price of its own
     { Item k = boots; k.base = "Spectral Kris"; k.defences = {}; Item m = k; m.rarity = Rarity::Magic; m.stats = { S("base_item_found_rarity_+%", "18% increased Rarity of Items found", 18) };
       SearchOptions x = o; const auto types = [&](const Item& i, const char* c) { const Search s = BuildSearch(i, c, t, x); std::vector<std::string> all = s.wider; all.push_back(s.body); size_t with = 0; for (const auto& one : all) if (json::parse(one)["query"].value("type", "") == i.base) ++with; return std::pair{ with, all.size() }; };
-      for (Item i : { k, m }) for (const char* c : { "weapon.dagger", "armour.boots", "accessory.ring" }) { x.exactBase = false; CHECK(types(i, c).first == 0); x.exactBase = true; const auto [with, all] = types(i, c); CHECK(with == all && all >= 2); } CHECK(x.Signature() != o.Signature()); }
+      for (Item i : { k, m }) for (const char* c : { "weapon.dagger", "armour.boots", "accessory.ring" }) { x.exactBase = false; CHECK(types(i, c).first == 0); x.exactBase = true; const auto [with, all] = types(i, c); CHECK(with == all && all >= 2); } }
     // Rune sockets: at least as many, only when asked to, and any number in the last search
     { const auto sockets = [&](const std::string& body) { const json f = json::parse(body)["query"]["filters"]; return f.contains("equipment_filters") && f["equipment_filters"]["filters"].contains("rune_sockets") ? f["equipment_filters"]["filters"]["rune_sockets"]["min"].get<int>() : 0; };
       SearchOptions x = o; Item i = boots; i.sockets = 2; CHECK(ItemKey(i) != ItemKey(boots)); CHECK(sockets(BuildSearch(i, "armour.boots", t, x).body) == 0);
-      x.runeSockets = true; CHECK(x.Signature() != o.Signature()); { const Search a = BuildSearch(i, "armour.boots", t, x); CHECK(sockets(a.body) == 2 && sockets(a.wider.back()) == 0); } CHECK(sockets(BuildSearch(boots, "armour.boots", t, x).body) == 0);
+      x.runeSockets = true; { const Search a = BuildSearch(i, "armour.boots", t, x); CHECK(sockets(a.body) == 2 && sockets(a.wider.back()) == 0); } CHECK(sockets(BuildSearch(boots, "armour.boots", t, x).body) == 0);
       Item w; w.base = "Spectral Kris"; w.rarity = Rarity::Normal; w.crafting = w.byLevel = true; w.itemLevel = 81; w.sockets = 1; { const Search a = BuildSearch(w, "weapon.dagger", t, x); CHECK(sockets(a.body) == 1 && a.wider.size() == 1 && sockets(a.wider[0]) == 0 && Has(a.wider[0], "ilvl")); }
       w.rarity = Rarity::Unique; w.crafting = w.byLevel = false; w.name = "Some Name"; CHECK(sockets(BuildSearch(w, "weapon.dagger", t, x).body) == 1); CHECK(BuildSearch(w, "weapon.dagger", t, o).wider.empty()); }
     // The item level of rares and the level requirement: only when asked to, and not in the last search
     { const auto part = [&](const std::string& body, const char* group, const char* id, const char* end) { const json f = json::parse(body)["query"]["filters"]; return f.contains(group) && f[group]["filters"].contains(id) ? f[group]["filters"][id].value(end, 0) : 0; };
       const auto level = [&](const std::string& b) { return part(b, "type_filters", "ilvl", "min"); }; const auto needs = [&](const std::string& b) { return part(b, "req_filters", "lvl", "min"); };
       Item i = boots; i.itemLevel = 78; i.requiredLevel = 65; { const Search a = BuildSearch(i, "armour.boots", t, o); CHECK(level(a.body) == 0 && needs(a.body) == 0); }
-      SearchOptions x = o; x.rareLevel = true; CHECK(x.Signature() != o.Signature()); { const Search a = BuildSearch(i, "armour.boots", t, x); CHECK(level(a.body) == 78 && needs(a.body) == 0 && level(a.wider.back()) == 0); }
+      SearchOptions x = o; x.rareLevel = true; { const Search a = BuildSearch(i, "armour.boots", t, x); CHECK(level(a.body) == 78 && needs(a.body) == 0 && level(a.wider.back()) == 0); }
       i.itemLevel = 85; CHECK(level(BuildSearch(i, "armour.boots", t, x).body) == 82);
-      x = o; x.requirement = true; CHECK(x.Signature() != o.Signature()); { const Search a = BuildSearch(i, "armour.boots", t, x); CHECK(!json::parse(a.body)["query"]["filters"]["req_filters"]["filters"]["lvl"].contains("max")); CHECK(needs(a.body) == 65 && level(a.body) == 0 && needs(a.wider.back()) == 0); }
+      x = o; x.requirement = true; { const Search a = BuildSearch(i, "armour.boots", t, x); CHECK(!json::parse(a.body)["query"]["filters"]["req_filters"]["filters"]["lvl"].contains("max")); CHECK(needs(a.body) == 65 && level(a.body) == 0 && needs(a.wider.back()) == 0); }
       i.rarity = Rarity::Magic; CHECK(needs(BuildSearch(i, "armour.boots", t, x).body) == 65); i.requiredLevel = 0; CHECK(needs(BuildSearch(i, "armour.boots", t, x).body) == 0);
       x.rareLevel = true; Item tab; tab.base = "Breach Tablet"; tab.rarity = Rarity::Rare; tab.itemLevel = 80; tab.requiredLevel = 60; tab.stats = { S("base_item_found_rarity_+%", "18% increased Rarity of Items found", 18) }; { const Search a = BuildSearch(tab, "map.tablet", t, x); CHECK(level(a.body) == 0 && needs(a.body) == 0); }
       tab.base = "Emerald"; { const Search a = BuildSearch(tab, "jewel", t, x); CHECK(level(a.body) == 80 && needs(a.body) == 60); } }
@@ -269,11 +269,16 @@ int main(int argc, char** argv) try {
       b.stats = { rarity }; CHECK(weak()); b.stats = { rarity, low }; CHECK(weak()); b.stats = { rarity, life }; CHECK(!weak()); two.skipWeak = false; CHECK(!weak()); b.stats = { rarity }; CHECK(weak());
       two.allMagic = true; CHECK(!weak()); two.allMagic = false; b.all = true; CHECK(!weak()); }
 
+    // Tablets: one modifier is enough, whatever the rarity and the numbers for gear
+    { SearchOptions strict; strict.goodRare = 6; Item b; b.base = "Breach Tablet"; b.itemLevel = 80;
+      for (const Rarity r : { Rarity::Magic, Rarity::Rare }) { b.rarity = r; b.stats = { S("base_item_found_rarity_+%", "18% increased Rarity of Items found", 18) }; CHECK(!BuildSearch(b, "map.tablet", t, strict).weak); b.stats.clear(); CHECK(BuildSearch(b, "map.tablet", t, strict).weak); }
+      b.rarity = Rarity::Unique; b.name = "X"; CHECK(!BuildSearch(b, "map.tablet", t, strict).weak); }
+
     // Rares: enough good modifiers, and not their low rolls
     { CHECK(GoodModifier("# to maximum Life", 2, 59) == 0 && GoodModifier("# to maximum Life", 2, 60) == 1 && GoodModifier("#% to Fire Resistance", 2, 24) == 0 && GoodModifier("#% to Chaos Resistance", 2, 13) == 1);
       CHECK(GoodModifier("#% to all Elemental Resistances", 2, 11) == 1 && GoodModifier("#% increased Movement Speed", 4, 10) == 2 && GoodModifier("Thorns", 0, 90) == 0 && GoodModifier("#% increased Attack Speed", 3, 5) == 1);
       CHECK(IsRune("Iron Rune") && IsRune("Farrul's Rune of the Chase") && IsRune("Rune of X") && !IsRune("Runic Alloy") && !IsRune("Runeforged Ring") && !IsRune("Idol of Rune") == false && !IsRune("Serpent Idol") && !IsRune("Soul Core of Tacati"));
-      Price p; p.state = State::Priced; p.time = 1000; p.chaos = 0.07f; CHECK(!Cache::Stale(p, 1000 + 71 * 3600, 24) && Cache::Stale(p, 1000 + 72 * 3600, 24)); p.chaos = 5; CHECK(Cache::Stale(p, 1000 + 24 * 3600, 24)); p.chaos = 0.07f; p.old = true; CHECK(Cache::Stale(p, 1001, 24)); }
+      Price p; p.state = State::Priced; p.time = 1000; for (const float c : { 0.07f, 5.0f }) { p.chaos = c; CHECK(!Cache::Stale(p, 999 + 6 * 3600, 6) && Cache::Stale(p, 1000 + 6 * 3600, 6) && !Cache::Stale(p, 1000 + 9000 * 3600, 0)); } CHECK(Settings{}.hours == 0); }
 
     // The limit over hours: slower once the share is used, never over it, and the site's own count is what counts
     { const std::string rules = "5:10:60,15:60:300,30:300:1800,600:21600:3600"; int64_t now = 9000000;
@@ -333,15 +338,11 @@ int main(int argc, char** argv) try {
     // Cache
     { Cache c; c.Put(7, { State::Priced, 12.5f, 10, 20, 8, true, false, 1000, "Ring" }); c.Put(8, { State::NoListings, 0, 0, 0, 0, false, false, 1000, "X" });
       Cache d; CHECK(d.Load(c.Save("L"), "L") && d.Size() == 2 && d.Find(7)->chaos == 12.5f); CHECK(!d.Load(c.Save("L"), "M") && d.Size() == 0); CHECK(!d.Load("{broken", "L"));
-      CHECK(!Cache::Stale(*c.Find(7), 1000 + 47 * 3600, 48)); CHECK(Cache::Stale(*c.Find(7), 1000 + 48 * 3600, 48)); CHECK(Cache::Stale(*c.Find(8), 1000 + 12 * 3600, 48));
+      CHECK(!Cache::Stale(*c.Find(7), 1000 + 47 * 3600, 48)); CHECK(Cache::Stale(*c.Find(7), 1000 + 48 * 3600, 48)); CHECK(Cache::Stale(*c.Find(8), 1000 + 48 * 3600, 48) && !Cache::Stale(*c.Find(8), 1000 + 47 * 3600, 48));
       c.Prune(1000 + 15 * 86400); CHECK(c.Size() == 0); }
 
-    // An update: every price shows and is due again, also one from before the versions were kept
-    { Cache c; Price p{ State::Priced, 5 }; p.time = 1000; c.Put(7, p); Cache d;
-      CHECK(d.Load(c.Save("L", "0.1.1"), "L", "0.1.1") && !Cache::Stale(*d.Find(7), 1001, 24)); CHECK(Cache::Stale(*d.Find(7), 1000 + 24 * 3600, 24));
-      CHECK(d.Load(c.Save("L", "0.1.1"), "L", "0.1.2") && d.Find(7)->chaos == 5 && Cache::Stale(*d.Find(7), 1001, 24));
-      CHECK(d.Load(d.Save("L", "0.1.2"), "L", "0.1.2") && Cache::Stale(*d.Find(7), 1001, 24));   // not searched yet: still due after a restart
-      CHECK(d.Load(R"({"version":1,"league":"L","items":[["7",2,5.0,5.0,5.0,3,true,false,1000,"Ring"]]})", "L", "0.1.1") && Cache::Stale(*d.Find(7), 1001, 24)); }
+    // A file from before 0.6.0, with the version in it, and one from before that
+    { Cache d; for (const char* l : { "", ",\"0.5.1|x\"" }) CHECK(d.Load(std::string(R"({"version":1,"league":"L","items":[["7",2,5.0,5.0,5.0,3,true,false,1000,"Ring")") + l + "]]}", "L") && d.Find(7)->chaos == 5 && !Cache::Stale(*d.Find(7), 1001, 6)); }
 
     // The whole service with a made-up site and clock
     const auto dir = std::filesystem::temp_directory_path() / "marketpricer_test"; std::filesystem::remove_all(dir);
@@ -373,10 +374,10 @@ int main(int argc, char** argv) try {
         run(sv, 600); CHECK(searches == 1);                     // known: never asked again
     }
     {
-        Service sv(dir, argv[3], site, clock); sv.SetRates({ rate.begin(), rate.end() });
+        Service sv(dir, argv[3], site, clock); Settings six; six.hours = 6; sv.Configure(six); sv.SetRates({ rate.begin(), rate.end() });
         run(sv, 2); CHECK(sv.Look(key, item, Place::Stash).state == State::Priced); CHECK(searches == 1);   // after a restart too
-        now += 23 * 3600; CHECK(sv.Look(key, item, Place::Stash).state == State::Priced); run(sv, 5); CHECK(searches == 1);
-        now += 2 * 3600; const Price old = sv.Look(key, item, Place::Stash); CHECK(old.state == State::Priced);   // a day: the old one shows
+        now += 5 * 3600; CHECK(sv.Look(key, item, Place::Stash).state == State::Priced); run(sv, 5); CHECK(searches == 1);
+        now += 2 * 3600; const Price old = sv.Look(key, item, Place::Stash); CHECK(old.state == State::Priced);   // over 6 hours: the old one shows
         run(sv, 30); CHECK(searches == 2);                                                                          // ... and is searched again
         fail = 429; Item r2 = ring; r2.stats[0].v0 = 81; const auto i2 = std::make_shared<Item>(r2);
         sv.Look(ItemKey(r2), i2, Place::Inventory); const int before = searches; run(sv, 100); CHECK(searches == before + 1);   // told to wait: waits
@@ -402,21 +403,30 @@ int main(int argc, char** argv) try {
         bool gone = false; for (const auto& f : std::filesystem::directory_iterator(dir)) if (f.path().filename().string().starts_with("prices_")) gone = json::parse(*ReadWhole(f.path()))["items"].empty();
         CHECK(gone); CHECK(sv.Look(key, item, Place::Stash).state == State::Waiting);
     }
-    {   // the service after an update
-        { Service sv(dir, argv[3], site, clock); sv.SetRates({ rate.begin(), rate.end() }); run(sv, 2); sv.Look(key, item, Place::Stash); run(sv, 900); CHECK(sv.Look(key, item, Place::Stash).state == State::Priced); }
-        Service sv(dir, argv[3], site, clock); Settings next; next.version = "9.9.9"; sv.Configure(next); sv.SetRates({ rate.begin(), rate.end() }); run(sv, 2);
-        const int b = searches; CHECK(sv.Look(key, item, Place::Stash).state == State::Priced); run(sv, 900); CHECK(searches == b + 1);
-        sv.Look(key, item, Place::Stash); run(sv, 900); CHECK(searches == b + 1);
-        // Another search option: the old price shows and is searched again, once. Another pause between searches: not
-        next.search.exactBase = true; sv.Configure(next); CHECK(sv.Look(key, item, Place::Stash).state == State::Priced); run(sv, 900); CHECK(searches == b + 2);
-        sv.Look(key, item, Place::Stash); run(sv, 900); CHECK(searches == b + 2);
-        next.gap = 5; next.hours = 48; sv.Configure(next); sv.Look(key, item, Place::Stash); run(sv, 900); CHECK(searches == b + 2);
-        // Changed while the program was closed
-        sv.Stop(); Service later(dir, argv[3], site, clock); next.search.runeSockets = true; later.Configure(next); later.SetRates({ rate.begin(), rate.end() }); run(later, 2);
-        CHECK(later.Look(key, item, Place::Stash).state == State::Priced); run(later, 900); CHECK(searches == b + 3); later.Look(key, item, Place::Stash); run(later, 900); CHECK(searches == b + 3);
-        // Changed while a search is on its way: that answer is not the last word
-        during = [&] { next.search.emptySlots = false; later.Configure(next); }; later.Forget(); later.Look(key, item, Place::Stash); run(later, 900); during = nullptr;
-        CHECK(later.Look(key, item, Place::Stash).state == State::Priced); const int d = searches; run(later, 900); CHECK(searches == d + 1);
+    // Kept for 6 hours, or until the player asks: also after a restart, an update and with other options
+    for (const int hours : { 6, 0 }) {
+        std::filesystem::remove_all(dir); searches = fetches = fail = 0; empty = false; now += 100000; Settings keep; keep.hours = hours; Item none = ring; none.stats[0].v0 = 77; const auto n = std::make_shared<Item>(none);
+        { Service sv(dir, argv[3], site, clock); sv.Configure(keep); sv.SetRates({ rate.begin(), rate.end() }); run(sv, 3); sv.Look(key, item, Place::Stash); run(sv, 900); CHECK(searches == 1);
+          empty = true; sv.Look(ItemKey(none), n, Place::Stash); run(sv, 900); empty = false; keep.search.exactBase = true; sv.Configure(keep); }
+        const int b = searches; now += hours ? 4 * 3600 : 90 * 86400; Service sv(dir, argv[3], site, clock); sv.Configure(keep); sv.SetRates({ rate.begin(), rate.end() }); run(sv, 5);
+        const auto look = [&] { sv.Look(key, item, Place::Stash); sv.Look(ItemKey(none), n, Place::Stash); run(sv, 900); };
+        CHECK(sv.Look(key, item, Place::Stash).state == State::Priced && sv.Look(ItemKey(none), n, Place::Stash).state == State::NoListings); run(sv, 900); look(); CHECK(searches == b);
+        CHECK(sv.First(key, item)); run(sv, 900); CHECK(searches == b + 1); look(); CHECK(searches == b + 1);
+        now += 6 * 3600; CHECK(sv.Look(key, item, Place::Stash).state == State::Priced); look(); CHECK(searches == (hours ? b + 3 : b + 1)); look(); CHECK(searches == (hours ? b + 3 : b + 1));
+    }
+    // A scan of the stash: with the background search off, every item once, also with the tab closed; again only after 6 hours
+    {
+        std::filesystem::remove_all(dir); searches = fetches = fail = 0; now += 100000; Settings off; off.enabled = false; Service sv(dir, argv[3], site, clock); sv.Configure(off); sv.SetRates({ rate.begin(), rate.end() }); run(sv, 3);
+        std::vector<std::shared_ptr<Item>> tab; for (int i = 0; i < 40; ++i) { Item one = ring; one.all = true; one.stats[0].v0 = 40 + i; tab.push_back(std::make_shared<Item>(one)); }
+        const auto scan = [&] { int n = 0; for (const auto& i : tab) n += sv.Scan(ItemKey(*i), i); return n; };
+        CHECK(sv.Known(ItemKey(*tab[0])).state == State::None); CHECK(scan() == 40 && sv.GetStatus().scanning == 40 && sv.Known(ItemKey(*tab[0])).state == State::Waiting);
+        sv.ClearQueue(); CHECK(sv.GetStatus().scanning == 40);   // a changed option does not end it
+        run(sv, 5000); CHECK(searches == 40 && sv.GetStatus().scanning == 0); for (const auto& i : tab) CHECK(sv.Known(ItemKey(*i)).state == State::Priced);
+        CHECK(scan() == 0); now += 90 * 86400; run(sv, 100); CHECK(searches == 40 && sv.Known(ItemKey(*tab[7])).state == State::Priced);
+        CHECK(scan() == 40); sv.ClearQueue(true); CHECK(sv.GetStatus().scanning == 0); run(sv, 10); sv.Stop(); now -= 90 * 86400;
+        // After a restart: the saved prices show with the search off, and a scan pressed before they are read asks for nothing again
+        { Service later(dir, argv[3], site, clock); later.Configure(off); later.SetRates({ rate.begin(), rate.end() }); later.Known(ItemKey(*tab[0])); run(later, 20); CHECK(later.Known(ItemKey(*tab[0])).state == State::Priced); }
+        Service later(dir, argv[3], site, clock); later.Configure(off); later.SetRates({ rate.begin(), rate.end() }); for (const auto& i : tab) later.Scan(ItemKey(*i), i); run(later, 5000); CHECK(searches == 40 && later.GetStatus().scanning == 0);
     }
     // "Search this first": before the ritual and everything else, the last asked for first, without the pause between
     // two items, over the background's share, also with the search by itself off
