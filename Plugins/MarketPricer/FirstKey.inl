@@ -35,7 +35,7 @@
     }
 
     // The item under the cursor; with a controller, or when the cursor is on none, the one whose tooltip shows.
-    const PluginSDK::InventoryItem* HoveredItem(ImVec2& corner) {
+    const PluginSDK::InventoryItem* HoveredItem(ImVec2 cursor, ImVec2& corner) {
         std::unordered_map<uintptr_t, std::pair<const PluginSDK::InventoryItem*, ImVec2>> open;
         const PluginSDK::InventoryItem* under = nullptr;
         const bool controller = ctx()->Gamepad.GetState().ControllerUi == 1;
@@ -45,7 +45,7 @@
                 ImVec2 min, max;
                 if (!item.Address || !ItemRect(inv, item, min, max)) continue;
                 open.try_emplace(item.Address, &item, min);
-                if (!under && m_FirstAt.x >= min.x && m_FirstAt.y >= min.y && m_FirstAt.x < max.x && m_FirstAt.y < max.y) { under = &item; corner = min; }
+                if (!under && cursor.x >= min.x && cursor.y >= min.y && cursor.x < max.x && cursor.y < max.y) { under = &item; corner = min; }
             }
         }
         if (under && !controller) return under;
@@ -62,7 +62,7 @@
     // True when the press is answered; false: look again on the next frame.
     bool FindFirst() {
         ImVec2 corner{};
-        const PluginSDK::InventoryItem* item = m_Market ? HoveredItem(corner) : nullptr;
+        const PluginSDK::InventoryItem* item = m_Market ? HoveredItem(m_FirstAt, corner) : nullptr;
         if (!item) return false;
         const std::string name = GetItemLookupName(*item);
         const ItemMemo* memo = name.empty() ? nullptr : DrawnItemPrice(*item, name);

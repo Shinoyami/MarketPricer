@@ -1,5 +1,5 @@
     // ---- The price check window (inside MarketPricerPlugin) ---------------------------------------------
-    // The shortcut opens it for the item under the cursor: its modifiers to tick and bound, and what sellers ask
+    // The shortcut opens it for the item under the cursor or selected with the controller: its modifiers to tick and bound, and what sellers ask
     // for the like. Nothing is sent to the game, not even a copy command: the item is read like the priced ones.
 
     void OpenCheck() {
@@ -34,33 +34,27 @@
         return true;
     }
 
-    // The item under the cursor, once it can be read. True when the search for it is over.
+    // The item under the cursor or selected with the controller, once it can be read. True when the search for it is over.
     bool FindCheckItem() {
-        for (const auto& inv : m_CachedInventories) {
-            if (!inv.Grid.Valid) continue;
-            for (const auto& item : inv.Items) {
-                ImVec2 min, max;
-                if (!item.Address || !ItemRect(inv, item, min, max)) continue;
-                if (m_CheckAt.x < min.x || m_CheckAt.y < min.y || m_CheckAt.x >= max.x || m_CheckAt.y >= max.y) continue;
-                const std::string name = GetItemLookupName(item);
-                const ItemMemo* memo = name.empty() ? nullptr : DrawnItemPrice(item, name);
-                if (!memo) return false;   // read on one of the next frames
-                const bool known = IsListed(item.Address, Market::Place::Stash);
-                const float chaos = known || (memo->quote.price.found && memo->rarity == 3) ? memo->quote.price.chaos : 0.0f;
-                const std::string english = memo->quote.english;
-                MarketItem read;
-                ReadMarketItem(read, item.Address, english, true, true);
-                if (read.unidentified) { CloseCheck(); m_CheckOpen = true; m_CheckMissed = I18n::Tr("check_unidentified"); return true; }
-                if (!read.item) return false;
-                CloseCheck();
-                m_CheckOpen = true;
-                m_CheckItem = read.item;
-                m_CheckListPrice = chaos;
-                m_CheckAsked = false;
-                return true;
-            }
-        }
-        return false;
+        ImVec2 corner{};
+        const PluginSDK::InventoryItem* item = HoveredItem(m_CheckAt, corner);
+        if (!item) return false;
+        const std::string name = GetItemLookupName(*item);
+        const ItemMemo* memo = name.empty() ? nullptr : DrawnItemPrice(*item, name);
+        if (!memo) return false;   // read on one of the next frames
+        const bool known = IsListed(item->Address, Market::Place::Stash);
+        const float chaos = known || (memo->quote.price.found && memo->rarity == 3) ? memo->quote.price.chaos : 0.0f;
+        const std::string english = memo->quote.english;
+        MarketItem read;
+        ReadMarketItem(read, item->Address, english, true, true);
+        if (read.unidentified) { CloseCheck(); m_CheckOpen = true; m_CheckMissed = I18n::Tr("check_unidentified"); return true; }
+        if (!read.item) return false;
+        CloseCheck();
+        m_CheckOpen = true;
+        m_CheckItem = read.item;
+        m_CheckListPrice = chaos;
+        m_CheckAsked = false;
+        return true;
     }
 
     // Before the overlay is drawn: the keys pressed since the last frame, and the item they ask for.

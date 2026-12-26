@@ -194,7 +194,7 @@ int main(int argc, char** argv) {
             if (up) { io.AddMouseButtonEvent(0, false); io.AddMouseButtonEvent(1, false); up = false; }
             else if (!what && !(script >> due >> what >> a1 && (!std::strchr("mcr", what) || script >> a2))) what = 0;
             if (what && t >= due) {
-                if (what == 'k') PostMessageW(FindWindowExW(HWND_MESSAGE, nullptr, L"STATIC", L"MarketPricerKeys"), WM_HOTKEY, std::atoi(a1.c_str()), 0);
+                if (what == 'k') for (HWND k = nullptr; (k = FindWindowExW(HWND_MESSAGE, k, L"STATIC", L"MarketPricerKeys")) != nullptr;) { DWORD owner = 0; GetWindowThreadProcessId(k, &owner); if (owner == GetCurrentProcessId()) PostMessageW(k, WM_HOTKEY, std::atoi(a1.c_str()), 0); }   // not a player's own copy
                 if (std::strchr("mcr", what)) io.AddMousePosEvent((float)std::atoi(a1.c_str()), (float)std::atoi(a2.c_str()));
                 if (what == 'c' || what == 'r') { io.AddMouseButtonEvent(what == 'r', true); up = true; }
                 if (what == 'p') name = a1;
