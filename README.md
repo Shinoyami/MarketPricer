@@ -42,7 +42,7 @@ A price belongs to the item itself, so it stays when the item moves. Prices are 
 
 Above the open tab stand its worth and the worth of all tabs. A tab counts once you have opened it, also after a restart; the number in brackets says how many do. **Count tabs again** in the Market tab starts over, for example in a new league.
 
-Items in the stash are not searched by themselves. Press **Scan all tabs** above the open stash tab, or **F6**: every item the price list does not know is searched, white and blue ones too, but no waystones. The game loads a tab only when it is opened, so press it once and open your other tabs: each joins the scan until you close the stash. In a merchant or guild tab it searches that tab. The prices are kept. Scanning again searches what is new and what is older than 6 hours. You can close the stash meanwhile; the button counts what is left. A full tab takes a while and uses up part of the 600 searches in 6 hours. The key and the button can be changed in the Market tab.
+Items in the stash are not searched by themselves. Press **Search this tab** above the open tab, or **F6**, for the open one (also a merchant or guild tab), and **Search all tabs**, or **F7**, for all of them: every item the price list does not know is searched, white and blue ones too, but no waystones. The game loads a tab only when it is opened, so after F7 open your other tabs: each joins until you close the stash. The prices are kept. Scanning again searches what is new and what is older than 6 hours. You can close the stash meanwhile; the number beside the buttons is what is left. A full tab takes a while and uses up part of the 600 searches in 6 hours. The keys and the buttons can be changed in the Market tab.
 
 **Show every price in the stash** (off at first) also shows kinds you hid and prices under your minimum; a scan searches the hidden kinds only with it on.
 
@@ -54,7 +54,7 @@ What the price list (poe.ninja) knows is never searched: currency, runes, uncut 
 
 - Fire, cold and lightning resistance as one total, the base's own included.
 - Extra fire, cold, lightning and chaos damage of a jewel ("Gain 12% of Damage as Extra Cold Damage") together, whatever the kinds: as many of them, about as high.
-- An identified unique with others of its name, by its rolls; modifiers that are the same on every copy do not count. Each roll may be a tenth of its range worse (37 for a 38 that rolls 30 to 40); with fewer than three sellers it is compared less strictly. An unidentified one, and one without rolls, has its poe.ninja price. With "+" nobody sells one with such rolls: the poe.ninja price is shown. Uniques lying on the ground always have the poe.ninja price.
+- An identified unique with others of its name, by its rolls; what its base rolled, such as the charm slots of a belt, counts too; modifiers that are the same on every copy do not, unless a corruption changed them. Each roll may be a tenth of its range worse (37 for a 38 that rolls 30 to 40); with fewer than three sellers it is compared less strictly. An unidentified one, and one without rolls, has its poe.ninja price. With "+" nobody sells one with such rolls: the poe.ninja price is shown. Uniques lying on the ground always have the poe.ninja price.
 - Weapons by damage per second: the total, and the elemental (fire, cold and lightning together) or the physical part, whichever is larger.
 - Damage added to attacks on rings, gloves and quivers: any of physical, fire, cold and lightning counts.
 - Armour, evasion and energy shield by the item's totals.

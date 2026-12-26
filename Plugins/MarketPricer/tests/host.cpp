@@ -16,6 +16,7 @@ struct Mod { const char* key; const char* text; float v0, v1; int kind = PSDK_MO
 struct Thing { uintptr_t at; int inv, x, y, w, h, stack; const char* base; const char* name; int rarity, ilvl; bool identified; std::vector<Mod> mods; std::array<int, 3> def{}; };
 static std::vector<Thing> g_items = {
     { 1020, 1, 0, 2, 1, 1, 1, "Diamond", "Heart of the Well", 3, 79, true, { { "non_skill_base_all_damage_%_to_gain_as_cold", "Gain 15% of Damage as Extra Cold Damage", 15, 0 }, { "non_skill_base_all_damage_%_to_gain_as_lightning", "Gain 14% of Damage as Extra Lightning Damage", 14, 0 } } },
+    { 1023, 1, 3, 3, 2, 1, 1, "Mail Belt", "Coward's Legacy", 3, 79, true, { { "BeltImplicitCharmSlots2", "Has 2 Charm Slots", 2, 0, PSDK_MOD_KIND_IMPLICIT }, { "BeltImplicitCharmSlots1", "Has 1 Charm Slot", 1, 0, PSDK_MOD_KIND_IMPLICIT }, { "additional_dexterity", "+21 to Dexterity", 21, 0 } } },
     { 1021, 1, 1, 2, 1, 1, 1, "Diamond", "Heart of the Well", 3, 79, false, {} },
     { 1022, 1, 2, 2, 1, 1, 1, "Diamond", "Alike Gem", 3, 79, true, { { "UniqueGlobalChaosSpellGemsLevel1", "+1 to Level of all Chaos Spell Skills", 1, 0 } } },   // no rolls
     { 1001, 1, 0, 0, 1, 1, 7, "Divine Orb", "", -1, 0, true, {} },
@@ -56,7 +57,7 @@ static std::vector<Thing> g_items = {
     { 5004, 0, 420, 600, 1, 1, 9, "Orb of Annulment", "", -1, 0, true, {} },
     { 5003, 0, 640, 520, 1, 1, 1, "Ruby Ring", "Sol Knot", 2, 80, true, { { "base_item_found_rarity_+%", "28% increased Rarity of Items found", 28, 0 }, { "base_maximum_life", "+118 to maximum Life", 118, 0 }, { "base_fire_damage_resistance_%", "+41% to Fire Resistance", 41, 0 } } },
 };
-static const std::map<std::string, float> g_price = { { "Divine Orb", 60.f }, { "Exalted Orb", 0.05f }, { "Chaos Orb", 1.f }, { "Headhunter", 9000.f }, { "Heart of the Well", 5.f }, { "Alike Gem", 6.f }, { "Orb of Annulment", 10.f } };
+static const std::map<std::string, float> g_price = { { "Divine Orb", 60.f }, { "Exalted Orb", 0.05f }, { "Chaos Orb", 1.f }, { "Headhunter", 9000.f }, { "Heart of the Well", 5.f }, { "Alike Gem", 6.f }, { "Coward's Legacy", 1.f }, { "Orb of Annulment", 10.f } };
 static const char* PathOf(const Thing& t) { return std::strstr(t.base, "Orb") ? "Metadata/Items/Currency/SomeOrb" : "Metadata/Items/Weapons/SomeItem"; }
 static const Thing* Find(uintptr_t a) { if (a > 6000) a -= 1000; for (const Thing& t : g_items) if (t.at == a) return &t; return nullptr; }
 static uintptr_t A(const void* p) { return reinterpret_cast<uintptr_t>(p); }

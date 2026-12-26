@@ -97,7 +97,12 @@ public:
         for (std::string line; std::getline(rolls, line);) {
             if (!line.empty() && line.back() == '\r') line.pop_back();
             const size_t tab = line.find('\t');
-            if (!line.empty() && line[0] != '#') m_rolls[line.substr(0, tab)] = tab == std::string::npos ? -1.0f : std::strtof(line.c_str() + tab, nullptr);
+            if (!line.empty() && line[0] != '#') {
+                Roll& r = m_rolls[line.substr(0, tab)];
+                if (tab == std::string::npos) continue;
+                const bool same = line[tab + 1] == '=';
+                (same ? r.value : r.width) = std::strtof(line.c_str() + tab + (same ? 2 : 1), nullptr);
+            }
         }
         if (const auto saved = ReadWhole(m_folder / "limits.json")) {
             const json j = json::parse(*saved, nullptr, false);
@@ -142,10 +147,11 @@ public:
         m_rates = std::move(chaosOf);
     }
     // Whether every copy of a unique has this modifier (its id in the game) alike, and how far apart its rolls are.
-    void Rolls(const std::string& mod, Stat& s) const {   // the list never changes after the start
+    // A corruption can change what is alike: then it is a roll too.
+    void Rolls(const std::string& mod, bool corrupted, Stat& s) const {   // the list never changes after the start
         const auto it = m_rolls.find(mod);
-        s.fixed = it != m_rolls.end() && it->second < 0;
-        s.width = it != m_rolls.end() ? it->second : -1.0f;
+        s.fixed = it != m_rolls.end() ? it->second.width < 0 && !(corrupted && it->second.value != 0 && std::fabs(s.v0 - it->second.value) > 0.5f) : s.implicit;   // an implicit the list has not only shows something
+        s.width = it == m_rolls.end() ? -1.0f : s.fixed ? -1.0f : (std::max)(0.0f, it->second.width);
     }
     bool KnowsBases() const { return m_bases.Size() > 0; }
     std::string Category(const std::string& base) const { return m_bases.Category(base); }   // never changes after the start
@@ -711,7 +717,8 @@ private:
     bool m_ownSend = false;
     BaseTable m_bases;
     WeaponTable m_weapons;
-    std::unordered_map<std::string, float> m_rolls;
+    struct Roll { float width = -1, value = 0; };   // -1: the same on every copy, `value` of the game's own
+    std::unordered_map<std::string, Roll> m_rolls;
     HANDLE m_stop = CreateEventW(nullptr, TRUE, FALSE, nullptr);
     std::unique_ptr<Http> m_http;
     std::thread m_thread;

@@ -50,7 +50,7 @@ inline void Tick(CheckForm& f, Pick pick, double percentBelow) {
     for (CheckRow* r : order) {
         if (r->kind == CheckRow::Property) { r->on = r->weight >= 3; continue; }
         if (pick == Pick::Exact) { r->on = r->kind != CheckRow::Total && r->kind != CheckRow::Implicit; continue; }
-        if (f.item.rarity == Rarity::Other || r->kind == CheckRow::Implicit || r->kind == CheckRow::Enchant) continue;
+        if (f.item.rarity == Rarity::Other || (r->kind == CheckRow::Implicit && f.item.rarity != Rarity::Unique) || r->kind == CheckRow::Enchant) continue;
         if (r->weight < 2 || free == 0) continue;
         r->on = true; --free;
     }
@@ -83,7 +83,7 @@ inline CheckForm MakeForm(const Item& item, const std::string& category, const S
         const auto v = unique ? RollValue(s, e->text) : StatValue(s);
         CheckRow r{ e->id, s.text.empty() ? e->text : StripMarkup(s.text), v.value_or(0), {}, {}, false, v.has_value(), StatWeight(e->text), s.enchant ? CheckRow::Enchant : s.implicit ? CheckRow::Implicit : CheckRow::Mod };
         if (IsModItem(category) && !RolledUnique(item.name)) r.weight = (std::max)(r.weight, 2);
-        if (item.rarity == Rarity::Unique) r.weight = !IsRoll(s) || !v ? 0 : RolledUnique(item.name) ? r.weight : (std::max)(r.weight, 2);
+        if (item.rarity == Rarity::Unique) r.weight = !IsRoll(s) || !v ? 0 : Has(e->text, "Charm Slot") ? 4 : RolledUnique(item.name) ? r.weight : (std::max)(r.weight, 2);
         if (unique) { r.width = s.width; r.less = LessIsMore(e->text); }
         else if (v && *v < 0) r.weight = 0;
         bool counted = false;   // part of a sum buyers ask for

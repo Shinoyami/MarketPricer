@@ -129,8 +129,8 @@ struct Item {
 // A unique whose modifiers are drawn from a large pool: its name says little about its worth.
 inline bool RolledUnique(std::string_view name) { return name == "Heart of the Well"; }
 
-// What sets this copy of a unique apart from the others of its name.
-inline bool IsRoll(const Stat& s) { return !s.implicit && !s.enchant && !s.fixed; }
+// What sets this copy of a unique apart from the others of its name: also what its base rolled, as the charm slots of a belt.
+inline bool IsRoll(const Stat& s) { return !s.enchant && !s.fixed; }
 inline bool HasRolls(const Item& item) { return std::any_of(item.stats.begin(), item.stats.end(), IsRoll); }
 
 inline uint64_t ItemKey(const Item& item) {
@@ -208,7 +208,7 @@ public:
             }
         // A few stats are hashed over keys the game does not hand out: found by their English text.
         if (s.text.empty()) return std::nullopt;
-        const std::string t = Template(s.text);
+        const std::string t = Replace(Template(s.text), "Charm Slots", "Charm Slot");
         const bool local = s.key.rfind("local_", 0) == 0;
         for (const std::string& want : { local ? t + " (Local)" : t, t })
             for (const char* group : Groups(s))
@@ -557,7 +557,7 @@ inline Search BuildSearch(const Item& item, const std::string& category, const S
         if (drawn && !IsRoll(s)) continue;
         const auto e = table.Find(s, item.base);
         if (!e) continue;
-        if (s.implicit) {   // comes with the base: buyers look at the rolls, but the site's totals count it
+        if (s.implicit && !drawn) {   // comes with the base: buyers look at the rolls, but the site's totals count it
             if (const auto v = StatValue(s); v && gear) {
                 if (const auto r = resist.find(e->text); r != resist.end()) elemental += r->second * *v;
                 else if (e->text == "# to maximum Life") life += *v;
@@ -572,6 +572,7 @@ inline Search BuildSearch(const Item& item, const std::string& category, const S
             const auto roll = RollValue(s, e->text);
             if (!roll) continue;
             if (!RolledUnique(item.name)) w = (std::max)(w, 2);
+            if (Has(e->text, "Charm Slot")) w = 4;   // never one with fewer
             if (w == 0) continue;
             const auto same = std::find_if(lines.begin(), lines.end(), [&](const Line& l) { return l.f.id == e->id; });
             if (same != lines.end()) { same->value += *roll; same->width += (std::max)(0.0f, s.width); }   // two of the same are one to the site

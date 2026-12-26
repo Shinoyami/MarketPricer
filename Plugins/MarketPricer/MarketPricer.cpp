@@ -746,7 +746,7 @@ public:
                 for (const PluginSDK::Mod& mod : list) {
                     if (mod.StatKey.empty()) continue;
                     Market::Stat stat{ mod.StatKey, ctx()->Inventory.FormatStat(mod.StatKey, mod.Value0, mod.Value1), mod.Value0, mod.Value1, implicit, enchant };
-                    if (mods.Rarity == 3) m_Market->Rolls(mod.Id, stat);
+                    if (mods.Rarity == 3) m_Market->Rolls(mod.Id, mods.IsCorrupted, stat);
                     anyText = anyText || !stat.text.empty();
                     item->stats.push_back(std::move(stat));
                 }
@@ -957,7 +957,7 @@ public:
         m_CaptureIgnoredDown.fill(false);
         // A key held at this moment (the one just bound, the menu's own) is no press of the Runeshape
         // window's hotkey: it must be released first.
-        m_RuneshapeWinHotkeyWasDown = m_ScanWasDown = m_FirstWasDown = true;
+        m_RuneshapeWinHotkeyWasDown = m_ScanWasDown = m_ScanAllWasDown = m_FirstWasDown = true;
     }
 
     // A hotkey row waits for a key. A row that is no longer drawn has given up waiting: otherwise it would
@@ -3647,7 +3647,7 @@ private:
         j["groundPricePosition"] = static_cast<int>(m_GroundPricePosition);
         j["priceDisplayStyle"] = static_cast<int>(m_PriceDisplayStyle);
         j["scanIntervalMs"] = m_PerfScanIntervalMs;
-        j["scan"] = { { "key", m_ScanKey }, { "button", m_ScanButton } };
+        j["scan"] = { { "key", m_ScanKey }, { "allKey", m_ScanAllKey }, { "button", m_ScanButton } };
         j["first"] = { { "key", m_FirstKey }, { "buttons", m_FirstPad } };
         j["check"] = { { "key", m_CheckKey }, { "mods", m_CheckMods }, { "atOnce", m_CheckAtOnce }, { "status", m_CheckStatus } };
         j["market"] = { { "enabled", m_MarketSettings.enabled }, { "league", m_MarketSettings.league }, { "places", m_MarketPlaces },
@@ -3766,6 +3766,7 @@ private:
             m_PerfScanIntervalMs = std::clamp(j["scanIntervalMs"].get<int>(), 50, 2000);
         if (const auto c = j.find("scan"); c != j.end() && c->is_object()) {
             if (const auto v = c->find("key"); v != c->end() && v->is_number_integer()) m_ScanKey = SavedHotkey(*v);
+            if (const auto v = c->find("allKey"); v != c->end() && v->is_number_integer()) m_ScanAllKey = SavedHotkey(*v);
             if (const auto v = c->find("button"); v != c->end() && v->is_boolean()) m_ScanButton = v->get<bool>();
         }
         if (const auto c = j.find("first"); c != j.end() && c->is_object()) {
@@ -4101,6 +4102,6 @@ extern "C" PLUGIN_API void DestroyPlugin(PluginSDK::Plugin* plugin) {
 POEFIXER_PLUGIN_INFO(
     "MarketPricer",
     "Market Pricer",
-    "0.6.5",
+    "0.6.6",
     "Shinoyami",
     "Shows prices on dropped items, in the inventory, the stash, the Ritual window, shops and Expedition rewards, and looks up rares on the trade site by itself.")

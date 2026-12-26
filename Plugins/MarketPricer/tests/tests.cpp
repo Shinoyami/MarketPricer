@@ -322,6 +322,13 @@ int main(int argc, char** argv) try {
             CHECK(RollValue(S("k", "4% increased Charm Charges used", 4), "#% reduced Charm Charges used") == -4 && RollValue(S("k", "30% reduced Shock Duration on you", 30), "#% increased Shock Duration on you") == -30 && RollValue(S("k", "+20 to maximum Life", 20), "# to maximum Life") == 20);
             Item d; d.base = "Time-Lost Diamond"; d.name = "Against the Darkness"; d.rarity = Rarity::Unique; d.listed = true; d.stats = { S("base_maximum_life", "+8 to maximum Life", 8), S("base_cold_damage_resistance_%", "+2% to Cold Resistance", 2) }; d.stats[0].width = 0; d.stats[1].width = 2;
             const std::string db = BuildSearch(d, "jewel", t, x).body; CHECK(db.find("explicit.stat_1316656343") != std::string::npos && db.find("explicit.stat_2884937919") != std::string::npos);
+            Item cl; cl.base = "Mail Belt"; cl.name = "Coward's Legacy"; cl.rarity = Rarity::Unique; cl.listed = cl.corrupted = true;
+            cl.stats = { S("flask_charges_used_+%", "10% reduced Flask Charges used", -10, 0, true), S("local_charm_slots", "Has 2 Charm Slots", 2, 0, true), S("base_movement_velocity_+%", "6% increased Movement Speed", 6), S("additional_strength", "-15 to Strength", -15), S("additional_dexterity", "+21 to Dexterity", 21) };
+            cl.stats[0].width = 5; cl.stats[1].width = 2; cl.stats[2].width = 5; cl.stats[3].width = 10; cl.stats[4].width = 10;
+            { const Search c = BuildSearch(cl, "accessory.belt", t, x); const json cq = json::parse(c.body)["query"]["stats"][0]["filters"]; std::printf("  coward: %s\n", cq.dump().c_str()); CHECK(cq.size() == 5 && cq.dump().find("{\"id\":\"implicit.stat_1416292992\",\"value\":{\"min\":2.0}}") != std::string::npos && cq.dump().find("implicit.stat_644456512") != std::string::npos);
+              for (const std::string& wide : c.wider) CHECK(json::parse(wide)["query"]["stats"][0]["filters"].dump().find("implicit.stat_1416292992") != std::string::npos);
+              Item three = cl; three.stats[1].v0 = 3; CHECK(ItemKey(three) != ItemKey(cl));
+              const CheckForm form = MakeForm(cl, "accessory.belt", t, nullptr, 10); int on = 0; for (const CheckRow& r : form.rows) on += r.on && r.kind == CheckRow::Implicit; CHECK(on == 2); }
             Item fl; fl.base = "Ultimate Life Flask"; fl.name = "Blood of the Warrior"; fl.rarity = Rarity::Unique; fl.listed = true; fl.stats = { S("base_maximum_life", "+30 to maximum Life", 30) }; CHECK(json::parse(BuildSearch(fl, "flask.life", t, x).body)["query"]["stats"][0]["filters"].size() == 1);
         }
         // any unique by its rolls; what all copies have alike is not asked for
@@ -413,6 +420,9 @@ int main(int argc, char** argv) try {
     const auto run = [&](Service& s, int64_t seconds) { const int64_t end = now + seconds; for (int i = 0; now < end && i < 100000; ++i) now += s.Step(); };
     const auto item = std::make_shared<Item>(ring); const uint64_t key = ItemKey(ring);
     {
+        { const auto roll = [&](const char* id, bool corrupted, float v, bool implicit = false) { Stat st; st.v0 = v; st.implicit = implicit; Service(dir, argv[3], site, clock).Rolls(id, corrupted, st); return st; };
+          CHECK(roll("UniqueMovementVelocity1", false, 11).fixed && roll("UniqueMovementVelocity1", true, 10).fixed && !roll("UniqueMovementVelocity1", true, 11).fixed && roll("UniqueMovementVelocity1", true, 11).width == 0);
+          CHECK(roll("BeltImplicitCharmSlots3", false, 2, true).width == 2 && !roll("BeltImplicitCharmSlots3", false, 2, true).fixed && roll("BeltImplicitCharmSlots1", false, 1, true).fixed && roll("NoSuchImplicit", false, 1, true).fixed && !roll("NoSuchMod", false, 1).fixed && roll("NoSuchMod", false, 1).width == -1); }
         Service sv(dir, argv[3], site, clock); sv.SetRates({ rate.begin(), rate.end() });
         run(sv, 3);
         CHECK(sv.Look(key, item, Place::Stash).state == State::Waiting);
