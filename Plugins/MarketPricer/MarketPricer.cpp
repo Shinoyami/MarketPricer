@@ -660,6 +660,7 @@ public:
         uint64_t rolls = 0;                               // its modifiers, whether it is searched or not
         std::chrono::steady_clock::time_point readAt{};   // read (again) from here on
         bool all = false;                                 // read without the rules that skip items
+        bool alike = false;                               // a unique that is the same as every other of its name
         bool unidentified = false;                        // looked at often: searched as soon as it is identified
     };
 
@@ -669,7 +670,7 @@ public:
         const MarketItem before = m;
         m.item.reset();
         m.key = 0;
-        m.unidentified = false;
+        m.unidentified = m.alike = false;
         m.all = all;
         m.readAt = m_FrameNow + std::chrono::seconds(20);   // a crafted item gets another price
         const PluginSDK::ItemMods mods = ctx()->Inventory.ReadItemMods(address);
@@ -738,13 +739,14 @@ public:
             if (!all && (!m_MarketOther || category.starts_with("flask"))) return;
             item->rarity = Market::Rarity::Other;
         }
-        const bool rolled = item->rarity == Market::Rarity::Rare || item->rarity == Market::Rarity::Magic;
+        const bool rolled = item->rarity == Market::Rarity::Rare || item->rarity == Market::Rarity::Magic || item->rarity == Market::Rarity::Unique;
         if (rolled || (full && gear)) {
             bool anyText = false;
             const auto add = [&](const std::vector<PluginSDK::Mod>& list, bool implicit, bool enchant = false) {
                 for (const PluginSDK::Mod& mod : list) {
                     if (mod.StatKey.empty()) continue;
                     Market::Stat stat{ mod.StatKey, ctx()->Inventory.FormatStat(mod.StatKey, mod.Value0, mod.Value1), mod.Value0, mod.Value1, implicit, enchant };
+                    stat.fixed = mods.Rarity == 3 && m_Market->Fixed(mod.Id);
                     anyText = anyText || !stat.text.empty();
                     item->stats.push_back(std::move(stat));
                 }
@@ -763,7 +765,12 @@ public:
                     item->defences = { own.Armour, own.Evasion, own.EnergyShield };
             // No text at all: the program is still loading its stat texts. A search without the rolls would price
             // another item.
-            if (!anyText && rolled) { m.readAt = m_FrameNow + std::chrono::seconds(2); return; }
+            if (!anyText && rolled && !(item->rarity == Market::Rarity::Unique && !Market::HasRolls(*item))) { m.readAt = m_FrameNow + std::chrono::seconds(2); return; }
+        }
+        if (item->rarity == Market::Rarity::Unique) {
+            const auto memo = m_ItemMemo.find(address);
+            item->listed = memo != m_ItemMemo.end() && memo->second.quote.price.found;
+            m.alike = !Market::HasRolls(*item);
         }
         m.key = Market::ItemKey(*item);
         m.item = std::move(item);
@@ -802,6 +809,30 @@ public:
             });
         }
         return m_TabsWorth;
+    }
+
+    // Whether the price list knows what the item is worth (it must be in the memo). It has one price for all copies of a
+    // unique: the market tells what the rolls of an identified one are worth.
+    bool IsListed(uintptr_t address, Market::Place place) {
+        const auto it = m_ItemMemo.find(address);
+        ItemMemo& memo = address && it != m_ItemMemo.end() ? it->second : m_NoAddressMemo;
+        const PluginSDK::PriceResult& price = memo.quote.price;
+        if (!price.found || (address && IsUniqueCategory(price.category) && memo.rarity != 3)) return false;
+        if (!address || memo.rarity != 3 || !m_Market || (place != Market::Place::Stash && (!MarketAt(place) || !m_MarketUniques))) return true;
+        if (memo.market.unidentified && m_FrameNow >= memo.market.readAt && m_Frame.marketReads < 4) {
+            ReadMarketItem(memo.market, address, memo.quote.english, memo.market.all);
+            if (memo.market.unidentified) memo.market.readAt = m_FrameNow + std::chrono::seconds(1);
+        }
+        return memo.market.unidentified || memo.market.alike;
+    }
+
+    // A unique the market has no price for (yet) shows the one of its name; "+" when nobody sells one with such rolls.
+    static void ByName(Market::Price& market, const PluginSDK::PriceResult& list) {
+        if (!list.found || market.state == Market::State::Priced) return;
+        market.chaos = list.chaos;
+        if (market.state == Market::State::Waiting) return;
+        market.atLeast = market.state == Market::State::NoListings;
+        market.state = Market::State::Priced;
     }
 
     // The market's price of a drawn item. At most a few items a frame are read from the game.
@@ -2082,7 +2113,7 @@ private:
 
             // Unique-category guard (see ResolveGroundItem): the rarity is read once, when the item is
             // priced.
-            const bool known = price.found && !(IsUniqueCategory(price.category) && item.Address && memo->rarity != 3);
+            const bool known = IsListed(item.Address, place);
             if (known && !m_Scan.empty()) m_Scan.erase(item.Address);
             const int multiplier = (item.StackCount > 1) ? item.StackCount : 1;
             const bool first = !m_First.empty() && m_First.count(item.Address) != 0;   // asked for by the player
@@ -2095,12 +2126,13 @@ private:
                 const auto found = m_ItemMemo.find(item.Address);
                 if (found == m_ItemMemo.end()) continue;
                 market = MarketPrice(found->second.market, item.Address, quote.english, place);
+                if (memo->rarity == 3) ByName(market, price);
                 if (market.state == Market::State::None || market.state == Market::State::Weak) continue;
                 chaos = market.chaos * multiplier;
                 displayValue = ChaosToDisplay(chaos, m_CachedDivineInChaos, m_CachedExaltedInChaos);
             }
             const bool priced = known || market.state == Market::State::Priced;
-            if (priced) { total += chaos; ++pricedItems; }
+            if (priced || chaos > 0) { total += chaos; ++pricedItems; }
             if (!shown) continue;   // its worth still counts in the total
             if (priced ? !first && !Everything(place) && !ShouldShowPrice(quote.IdentityName(displayName), displayValue) : !m_MarketMarks && !first) continue;
 
@@ -2705,12 +2737,12 @@ private:
             memo.iconRetryAt = m_FrameNow + kIconRetryInterval;
         }
         bool read = memo.identityKnown;
-        if (withRarity && memo.quote.price.found && IsUniqueCategory(memo.quote.price.category)) {
+        if (withRarity && memo.quote.price.found) {
             if (memo.rarity <= 0) {
                 ++m_Frame.rarityReads;
                 memo.rarity = ctx()->Inventory.ReadItemRarity(address);
             }
-            if (memo.rarity <= 0) read = false;
+            if (memo.rarity <= 0 && IsUniqueCategory(memo.quote.price.category)) read = false;
         }
         if (read) memo.retry.Settle();
         else memo.retry.Failed(m_FrameNow);
@@ -4069,6 +4101,6 @@ extern "C" PLUGIN_API void DestroyPlugin(PluginSDK::Plugin* plugin) {
 POEFIXER_PLUGIN_INFO(
     "MarketPricer",
     "Market Pricer",
-    "0.6.2",
+    "0.6.3",
     "Shinoyami",
     "Shows prices on dropped items, in the inventory, the stash, the Ritual window, shops and Expedition rewards, and looks up rares on the trade site by itself.")

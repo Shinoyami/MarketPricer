@@ -93,6 +93,11 @@ public:
         m_bases.Load(in);
         std::ifstream weapons(bases.parent_path() / "weapons.txt");
         m_weapons.Load(weapons);
+        std::ifstream fixed(bases.parent_path() / "fixed.txt");
+        for (std::string line; std::getline(fixed, line);) {
+            if (!line.empty() && line.back() == '\r') line.pop_back();
+            if (!line.empty() && line[0] != '#') m_fixed.insert(line);
+        }
         if (const auto saved = ReadWhole(m_folder / "limits.json")) {
             const json j = json::parse(*saved, nullptr, false);
             if (j.is_object()) {
@@ -135,6 +140,8 @@ public:
         std::lock_guard lock(m_mutex);
         m_rates = std::move(chaosOf);
     }
+    // A modifier (its id in the game) that every copy of its unique has alike.
+    bool Fixed(const std::string& mod) const { return m_fixed.contains(mod); }   // never changes after the start
     bool KnowsBases() const { return m_bases.Size() > 0; }
     std::string Category(const std::string& base) const { return m_bases.Category(base); }   // never changes after the start
 
@@ -697,6 +704,7 @@ private:
     bool m_ownSend = false;
     BaseTable m_bases;
     WeaponTable m_weapons;
+    std::unordered_set<std::string> m_fixed;
     HANDLE m_stop = CreateEventW(nullptr, TRUE, FALSE, nullptr);
     std::unique_ptr<Http> m_http;
     std::thread m_thread;

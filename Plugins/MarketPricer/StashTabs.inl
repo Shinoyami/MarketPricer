@@ -48,7 +48,7 @@
         const ItemMemo* memo = DrawnItemPrice(item, name);
         if (!memo) return false;
         const PluginSDK::PriceResult& price = memo->quote.price;
-        const bool known = price.found && !(IsUniqueCategory(price.category) && item.Address && memo->rarity != 3);
+        const bool known = IsListed(item.Address, Market::Place::Stash);
         Market::Kept keep;
         keep.place = StableHash(std::to_string(item.SlotX) + ',' + std::to_string(item.SlotY) + '\n' + name);
         keep.rolls = memo->market.rolls;
@@ -59,11 +59,12 @@
         if (known || found == m_ItemMemo.end() || !(Everything(Market::Place::Stash) || ShowsKind(KindOfItem(item.Path, price.category)))) m_Scan.erase(item.Address);   // not searched
         else {
             MarketItem& read = found->second.market;
-            const Market::Price market = MarketPrice(read, item.Address, memo->quote.english, Market::Place::Stash);
+            Market::Price market = MarketPrice(read, item.Address, memo->quote.english, Market::Place::Stash);
             if (read.readAt == std::chrono::steady_clock::time_point{}) return false;
             keep.rolls = read.rolls;
             if (read.item) keep.key = read.key;
-            if (market.state == Market::State::Priced) keep.chaos = market.chaos;
+            if (memo->rarity == 3) ByName(market, price);
+            if (market.state == Market::State::Priced || market.chaos > 0) keep.chaos = market.chaos;
         }
         m_TabKept.push_back(keep);
         return true;

@@ -13,8 +13,8 @@ A PoE Fixer plugin for Path of Exile 2. It shows prices on dropped items, in the
 
 | Shown | Meaning |
 | --- | --- |
-| `1.2 D` | The price PoE Fixer knows (currency, most uniques) |
-| `~1.2 D` | An estimate from what sellers ask for similar items |
+| `1.2 D` | The price PoE Fixer knows (currency, unidentified uniques and those without rolls) |
+| `~1.2 D` | An estimate from what sellers ask for similar items; of a unique not searched yet, the poe.ninja price of its name |
 | `~1.2 D+` | Your item is better than the ones it was compared with |
 | `...` | Waiting for its search |
 | `?` | Nobody sells one like it |
@@ -48,11 +48,13 @@ Items in the stash are not searched by themselves. Press **Scan all tabs** above
 
 ## What is searched
 
-What the price list (poe.ninja) knows is never searched: currency, runes, uncut gems, essences, most uniques and more. Searched by itself, outside the stash, is the rest of: rare gear with good modifiers, blue gear with two of them, jewels, tablets, idols and uniques without a listed price. White gear, blue gear without two good modifiers, white and blue jewels, waystones, relics, and runes and uncut gems without a listed price are off; each has its own option in the Market tab. The key to search an item first works on all of them.
+What the price list (poe.ninja) knows is never searched: currency, runes, uncut gems, essences and more. Searched by itself, outside the stash, is the rest of: rare gear with good modifiers, blue gear with two of them, jewels, tablets, idols and identified uniques. White gear, blue gear without two good modifiers, white and blue jewels, waystones, relics, and runes and uncut gems without a listed price are off; each has its own option in the Market tab. The key to search an item first works on all of them.
 
 ## How rares are compared
 
 - Fire, cold and lightning resistance as one total, the base's own included.
+- Extra fire, cold, lightning and chaos damage of a jewel ("Gain 12% of Damage as Extra Cold Damage") as one total.
+- An identified unique with others of its name, by its rolls; modifiers that are the same on every copy do not count. An unidentified one, and one without rolls, has its poe.ninja price. With "+" nobody sells one with such rolls: the poe.ninja price is shown. Uniques lying on the ground always have the poe.ninja price.
 - Weapons by damage per second: the total, and the elemental (fire, cold and lightning together) or the physical part, whichever is larger.
 - Damage added to attacks on rings, gloves and quivers: any of physical, fire, cold and lightning counts.
 - Armour, evasion and energy shield by the item's totals.

@@ -45,8 +45,8 @@
                 const std::string name = GetItemLookupName(item);
                 const ItemMemo* memo = name.empty() ? nullptr : DrawnItemPrice(item, name);
                 if (!memo) return false;   // read on one of the next frames
-                const bool known = memo->quote.price.found && !(IsUniqueCategory(memo->quote.price.category) && memo->rarity != 3);
-                const float chaos = known ? memo->quote.price.chaos : 0.0f;
+                const bool known = IsListed(item.Address, Market::Place::Stash);
+                const float chaos = known || (memo->quote.price.found && memo->rarity == 3) ? memo->quote.price.chaos : 0.0f;
                 const std::string english = memo->quote.english;
                 MarketItem read;
                 ReadMarketItem(read, item.Address, english, true, true);

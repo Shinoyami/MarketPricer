@@ -103,6 +103,7 @@ struct Stat {
     std::string text;           // English text with the rolled values, "" when the host has none
     float v0 = 0, v1 = 0;
     bool implicit = false, enchant = false;
+    bool fixed = false;         // of a unique: the same on every copy
 };
 
 struct Item {
@@ -116,6 +117,7 @@ struct Item {
     bool byLevel = false;       // the item level is part of its worth: normal and magic gear and jewels
     bool crafting = false;      // a normal or magic base, priced as something to craft on
     bool all = false;           // searched whatever it is: no rule skips it
+    bool listed = false;        // the price list has a price for its name
     int  prefixes = -1, suffixes = -1;   // how many it has; -1 = not known
     int  sockets = 0;           // rune sockets, 0 also when not known
     std::array<int, 3> defences{};   // the base's own armour, evasion and energy shield
@@ -123,9 +125,17 @@ struct Item {
 
 // Two items with the same key are worth the same: the key holds what the item is, never where it lies. An item
 // keeps its price when it moves to the stash, and a changed item gets a new one.
+// A unique whose modifiers are drawn from a large pool: its name says little about its worth.
+inline bool RolledUnique(std::string_view name) { return name == "Heart of the Well"; }
+
+// What sets this copy of a unique apart from the others of its name.
+inline bool IsRoll(const Stat& s) { return !s.implicit && !s.enchant && !s.fixed; }
+inline bool HasRolls(const Item& item) { return std::any_of(item.stats.begin(), item.stats.end(), IsRoll); }
+
 inline uint64_t ItemKey(const Item& item) {
     std::vector<std::string> parts;
     for (const Stat& s : item.stats) {
+        if (item.rarity == Rarity::Unique && !IsRoll(s)) continue;
         char v[64];
         std::snprintf(v, sizeof(v), "|%.4g|%.4g|%d", s.v0, s.v1, s.implicit ? 1 : 0);
         parts.push_back(s.key + v);
@@ -135,7 +145,7 @@ inline uint64_t ItemKey(const Item& item) {
                       (item.corrupted ? "c" : "") + (item.mirrored ? "m" : "");
     if (item.byLevel || item.rarity == Rarity::Rare) all += "\nilvl" + std::to_string((std::min)(item.itemLevel, 82));
     if (item.sockets > 0) all += "\nsockets" + std::to_string(item.sockets);
-    if (item.rarity != Rarity::Unique) for (const std::string& p : parts) all += '\n' + p;
+    for (const std::string& p : parts) all += '\n' + p;
     uint64_t h = 1469598103934665603ull;
     for (const unsigned char c : all) { h ^= c; h *= 1099511628211ull; }
     return h ? h : 1;
@@ -286,6 +296,10 @@ inline bool IsModItem(std::string_view category) {
     return category == "jewel" || category == "map.tablet" || category == "sanctum.relic";
 }
 
+// "Gain 12% of Damage as Extra Cold Damage": buyers of a jewel add these up, whatever the kind.
+inline constexpr const char* kExtraDamage[] = { "Gain #% of Damage as Extra Fire Damage", "Gain #% of Damage as Extra Cold Damage", "Gain #% of Damage as Extra Lightning Damage", "Gain #% of Damage as Extra Chaos Damage" };
+inline bool IsExtraDamage(std::string_view t) { return std::find(std::begin(kExtraDamage), std::end(kExtraDamage), t) != std::end(kExtraDamage); }
+
 // ---- What a modifier is worth in a search -----------------------------------------------------------
 // 4 is what an item is bought for (a listing without it is another item), 3 sets the price, 2 adds to it, 1 says
 // little, 0 is not worth asking for. By the site's text.
@@ -364,7 +378,24 @@ struct Extra {
     std::vector<std::string> added;
     double least = 0, most = 0;
     int lines = 0;
+    // These stats added up give at least `total`.
+    std::vector<std::string> sum;
+    double total = 0;
 };
+
+// A group of the site's "Weighted Sum".
+inline json SumGroup(const std::vector<std::string>& ids, std::optional<double> min, std::optional<double> max = {}) {
+    json list = json::array(), value = json::object();
+    for (const std::string& id : ids) list.push_back({ { "id", id }, { "value", { { "weight", 1 } } } });
+    if (min) value["min"] = *min;
+    if (max) value["max"] = *max;
+    return json{ { "type", "weight" }, { "filters", list }, { "value", value } };
+}
+inline std::vector<std::string> ExtraDamageIds(const StatTable& table) {
+    std::vector<std::string> out;
+    for (const char* text : kExtraDamage) if (std::string id = table.IdOf("explicit", text); !id.empty()) out.push_back(std::move(id));
+    return out;
+}
 
 inline std::string ComposeQuery(const Item& item, const std::string& category, const std::vector<Filter>& filters, int missing,
                                 const SearchOptions& o, const Extra& extra = {}) {
@@ -429,6 +460,7 @@ inline std::string ComposeQuery(const Item& item, const std::string& category, c
     };
     if (extra.lines > 0) anyOf(extra.most, 1);
     if (extra.lines > 1) anyOf(extra.least, extra.lines);
+    if (!extra.sum.empty()) q["stats"].push_back(SumGroup(extra.sum, extra.total));
     return json{ { "query", q }, { "sort", { { "price", "asc" } } } }.dump(-1, ' ', false, json::error_handler_t::replace);
 }
 
@@ -447,7 +479,8 @@ inline Search BuildSearch(const Item& item, const std::string& category, const S
                           const Weapon* base = nullptr) {
     Search out;
     const bool gear = IsGear(category), mods = IsModItem(category);
-    if (item.rarity == Rarity::Unique || item.crafting || (!gear && !mods)) {
+    const bool drawn = item.rarity == Rarity::Unique && HasRolls(item);
+    if ((item.rarity == Rarity::Unique && !drawn) || item.crafting || (!gear && !mods)) {
         out.body = ComposeQuery(item, category, {}, 0, o);
         if (o.runeSockets && gear && item.sockets > 0) {   // when nobody sells one with as many: any number, the rest as asked
             SearchOptions any = o;
@@ -463,6 +496,7 @@ inline Search BuildSearch(const Item& item, const std::string& category, const S
     std::vector<Line> lines;
     double elemental = 0, life = 0;
     int elementalLines = 0;
+    double extraDamage = 0;   // of a jewel
     bool hasLife = false;
     int score = 0, good = 0, goodLines = 0;
     // Armour pieces are bought for what they add up to: 80% more of a weak base is still little.
@@ -475,6 +509,7 @@ inline Search BuildSearch(const Item& item, const std::string& category, const S
     bool damage = false;
     std::vector<double> toAttacks;   // damage added to attacks by a ring, gloves, a quiver
     for (const Stat& s : item.stats) {
+        if (drawn && !IsRoll(s)) continue;
         const auto e = table.Find(s);
         if (!e) continue;
         if (s.implicit) {   // comes with the base: buyers look at the rolls, but the site's totals count it
@@ -486,8 +521,18 @@ inline Search BuildSearch(const Item& item, const std::string& category, const S
         }
         const std::optional<double> v = StatValue(s);
         int w = StatWeight(e->text);
-        if (mods) w = (std::max)(w, 2);
+        if (mods && !drawn) w = (std::max)(w, 2);
+        if (category == "jewel" && v && *v > 0 && IsExtraDamage(e->text)) { extraDamage += *v; continue; }
         if (v && *v < 0) w = 0;      // a drawback is nothing to ask for
+        if (drawn) {   // compared with the others of its name, line by line; of a large pool only what buyers look for
+            if (!v || w < 0 || *v < 0) continue;
+            if (!RolledUnique(item.name)) w = (std::max)(w, 2);
+            if (w == 0) continue;
+            const auto same = std::find_if(lines.begin(), lines.end(), [&](const Line& l) { return l.f.id == e->id; });
+            if (same != lines.end()) same->value += *v;   // two of the same are one to the site
+            else lines.push_back({ { e->id, 0, true, w }, *v });
+            continue;
+        }
         if (w >= 2) score += w;
         if (const int g = GoodModifier(e->text, w, v)) { good += g; ++goodLines; }
         if (s.key.starts_with("local_")) {
@@ -523,11 +568,16 @@ inline Search BuildSearch(const Item& item, const std::string& category, const S
     if (elementalLines) lines.push_back({ { "pseudo.pseudo_total_elemental_resistance", 0, true, 2 }, elemental });
     if (hasLife) lines.push_back({ { "pseudo.pseudo_total_life", 0, true, 2 }, life });
 
-    const bool bulk = body || damage || faster > 0 || !toAttacks.empty();   // asked for by its totals
+    if (drawn && lines.empty() && extraDamage == 0) {   // nothing the site can be asked for: its name
+        if (item.listed) out.weak = true;
+        else out.body = ComposeQuery(item, category, {}, 0, o);
+        return out;
+    }
+    const bool bulk = body || damage || faster > 0 || !toAttacks.empty() || extraDamage > 0;   // asked for by its totals
     if (gear && item.rarity == Rarity::Magic && !item.all && !o.allMagic && goodLines < 2) { out.weak = true; return out; }
-    if (gear && o.skipWeak && !item.all && (item.rarity == Rarity::Rare ? good < o.goodRare : score < 2)) { out.weak = true; return out; }
+    if (gear && !drawn && o.skipWeak && !item.all && (item.rarity == Rarity::Rare ? good < o.goodRare : score < 2)) { out.weak = true; return out; }
     // A magic item with no modifier to ask for is worth its base.
-    if (((gear && item.rarity == Rarity::Magic) || item.all) && lines.empty() && !bulk) {
+    if (((gear && item.rarity == Rarity::Magic) || (item.all && !drawn)) && lines.empty() && !bulk) {
         Extra same;
         same.sameBase = true;
         out.body = ComposeQuery(item, category, {}, 0, o, same);
@@ -537,7 +587,7 @@ inline Search BuildSearch(const Item& item, const std::string& category, const S
     }
     if (lines.empty() && !bulk) { out.weak = true; return out; }
     // The lines that say little only when nothing better is there.
-    if (std::any_of(lines.begin(), lines.end(), [](const Line& l) { return l.f.weight >= 2; }))
+    if (extraDamage > 0 || std::any_of(lines.begin(), lines.end(), [](const Line& l) { return l.f.weight >= 2; }))
         std::erase_if(lines, [](const Line& l) { return l.f.weight < 2; });
     std::stable_sort(lines.begin(), lines.end(), [](const Line& a, const Line& b) { return a.f.weight > b.f.weight; });
     // A free prefix or suffix can be crafted on, which buyers pay for; a corrupted or mirrored item can not be changed.
@@ -581,6 +631,7 @@ inline Search BuildSearch(const Item& item, const std::string& category, const S
             extra.least = Below(*std::min_element(toAttacks.begin(), toAttacks.end()), percent);
         }
         for (size_t i = 0; i < 3; ++i) extra.defences[i] = static_cast<int>(total[i] * (100 - percent) / 100);
+        if (extraDamage > 0) { extra.sum = ExtraDamageIds(table); extra.total = Below(extraDamage, percent); }
         std::vector<Filter> filters;
         for (const Line& l : lines) {
             Filter f = l.f;
@@ -594,6 +645,7 @@ inline Search BuildSearch(const Item& item, const std::string& category, const S
     out.wider.push_back(compose((std::max)(20.0, o.percentBelow + 10), lesser > 1 ? 1 : 0, physical, lesser > 2 || physical));   // the last search asks for no free slots, any item level, requirement and number of sockets
     if (lesser > 2) out.wider.push_back(compose((std::max)(30.0, o.percentBelow + 20), lesser / 2, false, false));
     else if (physical) out.wider.push_back(compose((std::max)(20.0, o.percentBelow + 10), lesser > 1 ? 1 : 0, false, false));
+    if (extraDamage > 0 && lesser > 0) out.wider.push_back(compose((std::max)(20.0, o.percentBelow + 10), lesser, false, false));   // the damage alone
     // Nobody sells one like it: by itself only the widest search is worth a second try. The player's own go step by step.
     if (gear && item.rarity == Rarity::Rare && !item.all && out.wider.size() > 1) out.wider = { out.wider.back() };
     return out;

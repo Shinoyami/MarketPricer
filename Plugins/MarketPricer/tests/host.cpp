@@ -15,6 +15,9 @@
 struct Mod { const char* key; const char* text; float v0, v1; int kind = PSDK_MOD_KIND_EXPLICIT; };
 struct Thing { uintptr_t at; int inv, x, y, w, h, stack; const char* base; const char* name; int rarity, ilvl; bool identified; std::vector<Mod> mods; std::array<int, 3> def{}; };
 static std::vector<Thing> g_items = {
+    { 1020, 1, 0, 2, 1, 1, 1, "Diamond", "Heart of the Well", 3, 79, true, { { "non_skill_base_all_damage_%_to_gain_as_cold", "Gain 15% of Damage as Extra Cold Damage", 15, 0 }, { "non_skill_base_all_damage_%_to_gain_as_lightning", "Gain 14% of Damage as Extra Lightning Damage", 14, 0 } } },
+    { 1021, 1, 1, 2, 1, 1, 1, "Diamond", "Heart of the Well", 3, 79, false, {} },
+    { 1022, 1, 2, 2, 1, 1, 1, "Diamond", "Alike Gem", 3, 79, true, { { "UniqueGlobalChaosSpellGemsLevel1", "+1 to Level of all Chaos Spell Skills", 1, 0 } } },   // no rolls
     { 1001, 1, 0, 0, 1, 1, 7, "Divine Orb", "", -1, 0, true, {} },
     { 1002, 1, 1, 0, 1, 1, 20, "Exalted Orb", "", -1, 0, true, {} },
     { 1003, 1, 2, 0, 1, 1, 1, "Sapphire Ring", "Doom Loop", 2, 80, true, { { "base_maximum_life", "+110 to maximum Life", 110, 0 }, { "base_item_found_rarity_+%", "25% increased Rarity of Items found", 25, 0 }, { "base_fire_damage_resistance_%", "+40% to Fire Resistance", 40, 0 }, { "base_lightning_damage_resistance_%", "+38% to Lightning Resistance", 38, 0 } } },
@@ -22,7 +25,7 @@ static std::vector<Thing> g_items = {
     { 1005, 1, 5, 0, 1, 1, 1, "Emerald Ring", "Weak Coil", 2, 20, true, { { "base_maximum_mana", "+20 to maximum Mana", 20, 0 } } },
     { 1006, 1, 6, 0, 2, 1, 1, "Heavy Belt", "", 2, 80, false, {} },
     { 1007, 1, 8, 0, 1, 1, 1, "Fireball", "", -1, 0, true, {} },
-    { 2001, 40, 0, 0, 2, 1, 1, "Heavy Belt", "Headhunter", 3, 80, true, {} },
+    { 2001, 40, 0, 0, 2, 1, 1, "Heavy Belt", "Headhunter", 3, 80, true, { { "base_maximum_life", "+60 to maximum Life", 60, 0 }, { "additional_strength", "+50 to Strength", 50, 0 } } },
     { 2002, 40, 2, 0, 1, 1, 3, "Chaos Orb", "", -1, 0, true, {} },
     { 3001, PSDK_INVENTORY_ID_RITUAL_SHOP, 0, 0, 1, 1, 1, "Amethyst Ring", "Grim Eye", 2, 80, true, { { "base_item_found_rarity_+%", "17% increased Rarity of Items found", 17, 0 }, { "base_chaos_damage_resistance_%", "+22% to Chaos Resistance", 22, 0 }, { "base_maximum_life", "+85 to maximum Life", 85, 0 } } },
     { 3002, PSDK_INVENTORY_ID_RITUAL_SHOP, 1, 0, 1, 1, 5, "Exalted Orb", "", -1, 0, true, {} },
@@ -53,7 +56,7 @@ static std::vector<Thing> g_items = {
     { 5004, 0, 420, 600, 1, 1, 9, "Orb of Annulment", "", -1, 0, true, {} },
     { 5003, 0, 640, 520, 1, 1, 1, "Ruby Ring", "Sol Knot", 2, 80, true, { { "base_item_found_rarity_+%", "28% increased Rarity of Items found", 28, 0 }, { "base_maximum_life", "+118 to maximum Life", 118, 0 }, { "base_fire_damage_resistance_%", "+41% to Fire Resistance", 41, 0 } } },
 };
-static const std::map<std::string, float> g_price = { { "Divine Orb", 60.f }, { "Exalted Orb", 0.05f }, { "Chaos Orb", 1.f }, { "Headhunter", 9000.f }, { "Orb of Annulment", 10.f } };
+static const std::map<std::string, float> g_price = { { "Divine Orb", 60.f }, { "Exalted Orb", 0.05f }, { "Chaos Orb", 1.f }, { "Headhunter", 9000.f }, { "Heart of the Well", 5.f }, { "Alike Gem", 6.f }, { "Orb of Annulment", 10.f } };
 static const char* PathOf(const Thing& t) { return std::strstr(t.base, "Orb") ? "Metadata/Items/Currency/SomeOrb" : "Metadata/Items/Weapons/SomeItem"; }
 static const Thing* Find(uintptr_t a) { if (a > 6000) a -= 1000; for (const Thing& t : g_items) if (t.at == a) return &t; return nullptr; }
 static uintptr_t A(const void* p) { return reinterpret_cast<uintptr_t>(p); }
@@ -62,7 +65,7 @@ static int32_t PriceOf(const char* name, PriceResultAbi* out) {
     const auto it = g_price.find(name);
     if (it == g_price.end()) return 0;
     *out = {}; out->found = 1; out->chaos = it->second; out->divine = it->second / 60; out->exalt = it->second / 0.05f;
-    strcpy_s(out->category, std::string(name) == "Headhunter" ? "UniqueAccessories" : "Currency");
+    strcpy_s(out->category, std::string(name) == "Headhunter" ? "accessory" : std::string(name) == "Heart of the Well" || std::string(name) == "Alike Gem" ? "jewel" : "Currency");
     return 1;
 }
 static const bool g_tabs = std::getenv("HOST_TABS") != nullptr;   // the stash also has lists of its own: 174 is the open tab, 170 to 172 are closed, a negative one is for sale
@@ -106,7 +109,7 @@ static HostAbi Host() {
     h.inventory.read_item_unique_name = [](uintptr_t a, char* b, size_t n) { const Thing* t = Find(a); return t ? Give(t->name, b, n) : size_t{ 0 }; };
     h.inventory.read_item_path = [](uintptr_t a, char* b, size_t n) { const Thing* t = Find(a); return t ? Give(PathOf(*t), b, n) : size_t{ 0 }; };
     h.inventory.read_item_mods_summary = [](uintptr_t a, ItemModsSummaryAbi* o) { const Thing* t = Find(a); if (!t || t->rarity < 0) return 0; *o = {}; o->valid = 1; o->rarity = t->rarity; o->item_level = t->ilvl; o->is_identified = t->identified; return 1; };
-    h.inventory.enumerate_item_mods_by_entity = [](uintptr_t a, PsdkModVisitorFn cb, void* ud) { if (const Thing* t = Find(a)) for (const Mod& m : t->mods) { ModAbi o{}; o.generation_type = 1; o.value0 = m.v0; o.value1 = m.v1; o.name_addr = o.stat_key_addr = A(m.key); o.affix_name_addr = o.id_addr = A(""); if (!cb(&o, static_cast<PsdkModKind>(m.kind), ud)) return; } };
+    h.inventory.enumerate_item_mods_by_entity = [](uintptr_t a, PsdkModVisitorFn cb, void* ud) { if (const Thing* t = Find(a)) for (const Mod& m : t->mods) { ModAbi o{}; o.generation_type = 1; o.value0 = m.v0; o.value1 = m.v1; o.name_addr = o.stat_key_addr = A(m.key); o.affix_name_addr = A(""); o.id_addr = A(m.key); if (!cb(&o, static_cast<PsdkModKind>(m.kind), ud)) return; } };
     h.read_item_base_stats = [](uintptr_t a, int32_t* o) { const Thing* t = Find(a); if (!t || !(t->def[0] + t->def[1] + t->def[2])) return 0; o[0] = t->def[0]; o[1] = t->def[1]; o[2] = t->def[2]; o[3] = 0; return 1; };
     h.format_stat_description = [](const char* key, float v0, float, char* o, int32_t n) { for (const Thing& t : g_items) for (const Mod& m : t.mods) if (!std::strcmp(m.key, key) && m.v0 == v0) { strcpy_s(o, n, m.text); return static_cast<int32_t>(std::strlen(m.text)); } return 0; };
     // The game's interface as far as Market::Hover reads it, with a controller once an item is selected.

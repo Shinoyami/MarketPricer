@@ -69,7 +69,7 @@
         const auto found = memo ? m_ItemMemo.find(item->Address) : m_ItemMemo.end();
         if (found == m_ItemMemo.end()) return false;
         const ItemQuote& quote = found->second.quote;
-        if (quote.price.found && !(IsUniqueCategory(quote.price.category) && found->second.rarity != 3)) { Tell(I18n::Tr("first_listed"), corner); return true; }
+        if (IsListed(item->Address, Market::Place::Stash)) { Tell(I18n::Tr("first_listed"), corner); return true; }
         MarketItem& read = found->second.market;
         ReadMarketItem(read, item->Address, quote.english, true);
         if (read.unidentified) { Tell(I18n::Tr("check_unidentified"), corner); return true; }

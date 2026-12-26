@@ -13,6 +13,7 @@ struct CheckRow {
     bool on = false, valued = false;
     int weight = 0;
     enum Kind { Property, Total, Mod, Implicit, Enchant } kind = Mod;
+    std::vector<std::string> sum = {};   // not one stat of the site but these added up
 };
 
 struct CheckForm {
@@ -45,7 +46,7 @@ inline void Tick(CheckForm& f, Pick pick, double percentBelow) {
     for (CheckRow* r : order) {
         if (r->kind == CheckRow::Property) { r->on = r->weight >= 3; continue; }
         if (pick == Pick::Exact) { r->on = r->kind != CheckRow::Total && r->kind != CheckRow::Implicit; continue; }
-        if (f.item.rarity == Rarity::Unique || f.item.rarity == Rarity::Other || r->kind == CheckRow::Implicit || r->kind == CheckRow::Enchant) continue;
+        if (f.item.rarity == Rarity::Other || r->kind == CheckRow::Implicit || r->kind == CheckRow::Enchant) continue;
         if (r->weight < 2 || free == 0) continue;
         r->on = true; --free;
     }
@@ -64,17 +65,19 @@ inline CheckForm MakeForm(const Item& item, const std::string& category, const S
         if (value > 0) f.rows.push_back({ id, text, value, {}, {}, false, true, weight, CheckRow::Property });
     };
     std::array<double, 3> flat{}, increased{};
-    double addedPhysical = 0, morePhysical = 0, addedElemental = 0, faster = 0, elemental = 0, life = 0;
+    double addedPhysical = 0, morePhysical = 0, addedElemental = 0, faster = 0, elemental = 0, life = 0, extraDamage = 0;
     int resistances = 0;
     const bool weapon = category.starts_with("weapon") && base, body = category.starts_with("armour") && item.defences[0] + item.defences[1] + item.defences[2] > 0;
     static const std::map<std::string, int> resist = { { "#% to Fire Resistance", 1 }, { "#% to Cold Resistance", 1 }, { "#% to Lightning Resistance", 1 }, { "#% to all Elemental Resistances", 3 } };
     std::vector<CheckRow> mods;
+    const bool unique = item.rarity == Rarity::Unique;   // compared with the others of its name line by line
     for (const Stat& s : item.stats) {
         const auto e = table.Find(s);
         if (!e) continue;   // the site can not be asked for it
         const auto v = StatValue(s);
         CheckRow r{ e->id, s.text.empty() ? e->text : StripMarkup(s.text), v.value_or(0), {}, {}, false, v.has_value(), StatWeight(e->text), s.enchant ? CheckRow::Enchant : s.implicit ? CheckRow::Implicit : CheckRow::Mod };
-        if (IsModItem(category)) r.weight = (std::max)(r.weight, 2);
+        if (IsModItem(category) && !RolledUnique(item.name)) r.weight = (std::max)(r.weight, 2);
+        if (item.rarity == Rarity::Unique) r.weight = !IsRoll(s) || !v ? 0 : RolledUnique(item.name) ? r.weight : (std::max)(r.weight, 2);
         if (v && *v < 0) r.weight = 0;
         bool counted = false;   // part of a sum buyers ask for
         if (v && !s.implicit && !s.enchant && s.key.starts_with("local_")) {
@@ -90,10 +93,12 @@ inline CheckForm MakeForm(const Item& item, const std::string& category, const S
                 for (size_t i = 0; i < 3 && (percent || e->text.starts_with("# to ")); ++i) if (Has(e->text, kinds[i])) { (percent ? increased : flat)[i] += *v; counted = true; }
             }
         }
-        if (v && gear) {
+        if (unique) counted = false;
+        if (v && gear && !unique) {
             if (const auto one = resist.find(e->text); one != resist.end()) { elemental += one->second * *v; if (!s.implicit) { ++resistances; counted = true; } }
             else if (e->text == "# to maximum Life") { life += *v; if (!s.implicit) counted = true; }
         }
+        if (v && *v > 0 && category == "jewel" && r.kind == CheckRow::Mod && IsExtraDamage(e->text)) { extraDamage += *v; counted = true; }
         if (counted) r.weight = 0;
         // Two modifiers of the same stat are one to the site.
         const auto same = std::find_if(mods.begin(), mods.end(), [&](const CheckRow& m) { return m.id == r.id; });
@@ -127,6 +132,7 @@ inline CheckForm MakeForm(const Item& item, const std::string& category, const S
     if (gear || category == "jewel") property("lvl", "Required level", item.requiredLevel, 0);
     if (resistances) f.rows.push_back({ "pseudo.pseudo_total_elemental_resistance", "Total elemental resistance", elemental, {}, {}, false, true, 2, CheckRow::Total });
     if (life > 0) f.rows.push_back({ "pseudo.pseudo_total_life", "Total maximum life", life, {}, {}, false, true, 2, CheckRow::Total });
+    if (extraDamage > 0) f.rows.push_back({ "sum", "Total extra fire, cold, lightning and chaos damage", extraDamage, {}, {}, false, true, 3, CheckRow::Total, ExtraDamageIds(table) });
     f.rows.insert(f.rows.end(), mods.begin(), mods.end());
     Tick(f, Pick::Suggested, percentBelow);
     return f;
@@ -144,7 +150,7 @@ inline std::string ComposeCheck(const CheckForm& f, const std::string& status) {
     if (f.noCorrupted) filters["misc_filters"]["filters"]["corrupted"]["option"] = "false";
     if (item.mirrored) filters["misc_filters"]["filters"]["mirrored"]["option"] = "true";
     filters["trade_filters"]["filters"]["collapse"]["option"] = "true";
-    json list = json::array();
+    json list = json::array(), sums = json::array();
     for (const CheckRow& r : f.rows) {
         if (!r.on) continue;
         json value = json::object();
@@ -154,6 +160,8 @@ inline std::string ComposeCheck(const CheckForm& f, const std::string& status) {
             if (value.empty()) continue;
             const char* group = r.id == "ilvl" ? "type_filters" : r.id == "lvl" ? "req_filters" : "equipment_filters";
             filters[group]["filters"][r.id] = value;
+        } else if (!r.sum.empty()) {
+            sums.push_back(SumGroup(r.sum, r.min ? r.min : r.max ? std::optional<double>() : 1.0, r.max));
         } else {
             json e{ { "id", r.id } };
             if (!value.empty()) e["value"] = value;
@@ -164,6 +172,7 @@ inline std::string ComposeCheck(const CheckForm& f, const std::string& status) {
     const int need = static_cast<int>(list.size()) - f.missing;
     if (f.missing > 0 && need > 0) q["stats"] = json::array({ json{ { "type", "count" }, { "filters", list }, { "value", { { "min", need } } } } });
     else q["stats"] = json::array({ json{ { "type", "and" }, { "filters", f.missing > 0 ? json::array() : list } } });
+    for (json& g : sums) q["stats"].push_back(std::move(g));
     return json{ { "query", q }, { "sort", { { "price", "asc" } } } }.dump(-1, ' ', false, json::error_handler_t::replace);
 }
 
