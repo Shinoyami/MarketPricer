@@ -567,6 +567,20 @@ int main(int argc, char** argv) try {
         { Service later(dir, argv[3], site, clock); later.Configure(off); later.SetRates({ rate.begin(), rate.end() }); later.Known(ItemKey(*tab[0])); run(later, 20); CHECK(later.Known(ItemKey(*tab[0])).state == State::Priced); }
         Service later(dir, argv[3], site, clock); later.Configure(off); later.SetRates({ rate.begin(), rate.end() }); for (const auto& i : tab) later.Scan(ItemKey(*i), i); run(later, 5000); CHECK(searches == 40 && later.GetStatus().scanning == 0);
     }
+    // What the player asked for runs on by itself: three seconds after an item is done, a wider search of the same item at once.
+    {
+        std::filesystem::remove_all(dir); searches = fetches = fail = 0; empty = false; now += 100000; Settings off; off.enabled = false; Service sv(dir, argv[3], site, clock); sv.Configure(off); sv.SetRates({ rate.begin(), rate.end() }); run(sv, 3);
+        when.clear(); for (int i = 0; i < 5; ++i) { Item x = ring; x.all = true; x.stats[0].v0 = 600.f + i; sv.Scan(ItemKey(x), std::make_shared<Item>(x)); } run(sv, 100);
+        CHECK(when.size() == 5); for (size_t i = 1; i < when.size(); ++i) CHECK(when[i] - when[i - 1] >= 3 && when[i] - when[i - 1] <= 5);
+        // Refused again and again: given up with the reason, and the next one is still searched
+        fail = 400; Item bad = ring; bad.stats[0].v0 = 700; const uint64_t k = ItemKey(bad); sv.First(k, std::make_shared<Item>(bad)); run(sv, 900); CHECK(!sv.IsFirst(k) && !sv.Failure(k).empty() && !sv.TakeLog().empty() && sv.TakeLog().empty());
+        fail = 0; run(sv, 400); sv.First(k, std::make_shared<Item>(bad)); CHECK(sv.Failure(k).empty()); run(sv, 60); CHECK(sv.Known(k).state == State::Priced);
+    }
+    {   // lines that only some copies have
+        DrawnTable d; std::istringstream lines("Voices\tAdds 3 Jewel Socket Passive Skills\nCursecarver\tFirst\\nSecond\n"); d.Load(lines); Item v; v.rarity = Rarity::Unique; v.name = "Voices"; Stat s; s.fixed = true; s.text = "Adds 3 Jewel Socket Passive Skills"; v.stats = { s }; s.text = "Something fixed"; v.stats.push_back(s);
+        d.Mark(v); CHECK(v.stats[0].drawn && !v.stats[1].drawn); v.name = "Another"; v.stats[0].drawn = false; v.stats[0].fixed = true; d.Mark(v); CHECK(!v.stats[0].drawn);
+        Item a, b; a.rarity = b.rarity = Rarity::Unique; a.name = b.name = "From Nothing"; s = {}; s.v0 = 16777300; a.stats = { s }; s.v0 = 16777302; b.stats = { s }; CHECK(ItemKey(a) != ItemKey(b));
+    }
     // "Search this first": before the ritual and everything else, the last asked for first, without the pause between
     // two items, over the background's share, also with the search by itself off
     {

@@ -17,7 +17,9 @@
     // The item asked for is searched: says so when nobody sells one with its free prefixes and suffixes.
     void TellFirst() {
         if (!m_FirstAsked || !m_Market || m_Market->IsFirst(m_FirstAsked)) return;
-        if (m_Market->Known(std::exchange(m_FirstAsked, 0)).noFree) Tell(I18n::Tr("check_no_free"), m_FirstAskedAt);
+        const uint64_t key = std::exchange(m_FirstAsked, 0);
+        if (const std::string why = m_Market->Failure(key); !why.empty()) Tell(why, m_FirstAskedAt);
+        else if (m_Market->Known(key).noFree) Tell(I18n::Tr("check_no_free"), m_FirstAskedAt);
     }
 
     void RunFirstKey() {
@@ -31,6 +33,8 @@
             m_FirstWasDown = down;
         }
         TellFirst();
+        if (m_Market) for (const std::string& line : m_Market->TakeLog()) ctx()->Log.Warn(("[MarketPricer] Trade site: " + line).c_str());
+        RunFirstButton();
         if (m_FirstLookUntil == std::chrono::steady_clock::time_point{}) return;
         if (FindFirst()) m_FirstLookUntil = {};
         else if (m_FrameNow > m_FirstLookUntil) {
@@ -40,6 +44,21 @@
             LogMiss("Search first");
             Tell(I18n::Tr("first_no_item"), cursor ? m_FirstAt : ImVec2(screen.x * 0.4f, screen.y * 0.2f));
         }
+    }
+
+    // After a click on the button: the item the cursor rests on next.
+    void RunFirstButton() {
+        if (m_FrameNow > m_FirstClickedUntil) { m_FirstRestsOn = 0; return; }
+        ImVec2 corner{};
+        const ImVec2 cursor = ImGui::GetIO().MousePos;
+        const PluginSDK::InventoryItem* item = HoveredItem(cursor, corner);
+        const uintptr_t at = item ? item->Address : 0;
+        if (at != std::exchange(m_FirstRestsOn, at)) m_FirstRestsSince = m_FrameNow;
+        if (!at) { Tell(I18n::Tr("first_hover"), m_FirstButtonAt); return; }
+        if (m_FrameNow - m_FirstRestsSince < std::chrono::milliseconds(500)) return;
+        m_FirstClickedUntil = {};
+        m_FirstAt = cursor;
+        m_FirstLookUntil = m_FrameNow + std::chrono::milliseconds(900);
     }
 
     // For the program's log: why a key found no item.
@@ -86,9 +105,9 @@
         const auto found = memo ? m_ItemMemo.find(item->Address) : m_ItemMemo.end();
         if (found == m_ItemMemo.end()) return false;
         const ItemQuote& quote = found->second.quote;
-        if (IsListed(item->Address, Market::Place::Stash)) { Tell(I18n::Tr("first_listed"), corner); return true; }
+        if (IsListed(item->Address)) { Tell(I18n::Tr("first_listed"), corner); return true; }
         MarketItem& read = found->second.market;
-        ReadMarketItem(read, item->Address, quote.english, true);
+        ReadMarketItem(read, item->Address, quote.english);
         if (read.unidentified) { Tell(I18n::Tr("check_unidentified"), corner); return true; }
         if (!read.item) return false;
         m_First.insert(item->Address);
@@ -144,6 +163,9 @@
     ImVec2 m_FirstAt{}, m_FirstTextAt{};
     std::string m_FirstText, m_FirstFound;   // told beside the item; how it was found, for the Debug tab
     std::chrono::steady_clock::time_point m_FirstLookUntil{}, m_FirstTextUntil{};
+    std::chrono::steady_clock::time_point m_FirstClickedUntil{}, m_FirstRestsSince{};
+    uintptr_t m_FirstRestsOn = 0;
+    ImVec2 m_FirstButtonAt{};
     uint64_t m_FirstAsked = 0;   // still to be told about
     ImVec2 m_FirstAskedAt{};
     std::unordered_set<uintptr_t> m_First;   // asked for by the player: searched and shown whatever the options say

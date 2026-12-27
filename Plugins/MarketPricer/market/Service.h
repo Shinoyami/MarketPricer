@@ -27,7 +27,7 @@ enum class Place : int { Ritual = 0, Shop = 1, Expedition = 2, Inventory = 3, Gr
 struct Settings {
     std::string league;          // "" = the current softcore league
     int  hours = 0;              // a price is searched again after this; 0 = only when asked
-    int  gap = 2;                // seconds between two items at least
+    int  gap = 3;                // seconds from the end of one item to the start of the next, at least
     int  share = 80;             // percent of the site's limits this plugin may use
     bool enabled = true;
     SearchOptions search;
@@ -107,6 +107,8 @@ public:
         }
         std::ifstream lines(bases.parent_path() / "lines.txt");
         m_lines.Load(lines);
+        std::ifstream drawn(bases.parent_path() / "drawn.txt");
+        m_drawn.Load(drawn);
         if (const auto saved = ReadWhole(m_folder / "limits.json")) {
             const json j = json::parse(*saved, nullptr, false);
             if (j.is_object()) {
@@ -157,7 +159,13 @@ public:
         const auto it = m_rolls.find(mod);
         s.fixed = it != m_rolls.end() ? it->second.width < 0 && !(it->second.value == 0 && Varies(s.key)) && !(corrupted && it->second.value != 0 && std::fabs(s.v0 - it->second.value) > 0.5f) : s.implicit;   // an implicit the list has not only shows something
         s.width = it == m_rolls.end() ? -1.0f : s.fixed ? -1.0f : (std::max)(0.0f, it->second.width);
+        if (Cultivated(mod)) Cultivate(s);
     }
+    // What a Vaal Cultivation Orb put there: no other copy needs to have it.
+    static bool Cultivated(std::string_view mod) { return mod.starts_with("UniqueMutatedVaal"); }
+    static void Cultivate(Stat& s) { if (s.fixed) { s.fixed = false; s.drawn = true; s.width = 0; } }
+    // The lines this copy of a unique has and another may lack.
+    void MarkDrawn(Item& item) const { m_drawn.Mark(item); }   // the list never changes after the start
     // A modifier with more than its first line, or null.
     const std::vector<LineTable::Line>* Lines(const std::string& mod) const { return m_lines.Find(mod); }   // never changes after the start
     bool KnowsBases() const { return m_bases.Size() > 0; }
@@ -194,6 +202,7 @@ public:
             std::lock_guard lock(m_mutex);
             if (const Price* known = m_cache.Find(key); known && now - known->time < 60) return false;
             m_weak.erase(key);
+            m_failures.erase(key);
             const auto [it, fresh] = m_queue.try_emplace(key, Job{ item });
             if (fresh) it->second.since = now;
             it->second.item = item;
@@ -229,6 +238,10 @@ public:
         if (const Price* known = m_cache.Find(key)) return *known;
         return m_queue.count(key) ? Price{ State::Waiting } : Price{};
     }
+    // Why there is no price, when the site refused every search for it; "" otherwise.
+    std::string Failure(uint64_t key) const { std::lock_guard lock(m_mutex); const auto it = m_failures.find(key); return it == m_failures.end() ? std::string() : it->second; }
+    // What the site refused since the last call, for the log.
+    std::vector<std::string> TakeLog() { std::lock_guard lock(m_mutex); return std::exchange(m_log, {}); }
     bool IsFirst(uint64_t key) const { std::lock_guard lock(m_mutex); const auto it = m_queue.find(key); return it != m_queue.end() && it->second.first; }
     // The form of the price check window; nothing before the site's tables are there, which this asks for.
     std::optional<CheckForm> Form(const Item& item, double percentBelow) {
@@ -372,9 +385,15 @@ public:
             std::lock_guard lock(m_mutex);
             m_current.clear();
         }
-        m_last = Now();
+        bool done;   // a wider search for the same item needs no pause, only what the site allows
+        {
+            std::lock_guard lock(m_mutex);
+            const auto it = m_queue.find(key);
+            done = it == m_queue.end() || it->second.stage == job.stage || it->second.failures != job.failures;
+        }
+        if (done) m_last = Now();
         SaveAll(false);
-        return Next(m_last, 0);
+        return Next(Now(), 0);
     }
 
     static std::string Label(const Item& i) { return i.name.empty() || i.name == i.base ? i.base : i.name + ", " + i.base; }
@@ -552,7 +571,7 @@ private:
         }
         const json j = a.ok && a.status == 200 ? json::parse(a.body, nullptr, false) : json();
         if (!j.is_object() || !j.contains("result") || !j["result"].is_array() || !j.contains("id") || !j["id"].is_string())
-            return Failed(key, a);
+            return Failed(key, a, canRelax);
         std::string ids;
         int n = 0;
         for (const json& id : j["result"]) {
@@ -570,7 +589,7 @@ private:
         const Answer f = m_send("/api/trade2/fetch/" + ids + "?query=" + UrlEncode(j["id"].get<std::string>()) + "&realm=poe2", "");
         Limits(m_fetchLimit, f);
         const json r = f.ok && f.status == 200 ? json::parse(f.body, nullptr, false) : json();
-        if (!r.is_object() || !r.contains("result") || !r["result"].is_array()) return Failed(key, f);
+        if (!r.is_object() || !r.contains("result") || !r["result"].is_array()) return Failed(key, f, false);
         std::vector<Listing> listings;
         for (const json& e : r["result"]) {
             if (!e.is_object() || !e.contains("listing") || !e["listing"].is_object()) continue;
@@ -671,13 +690,19 @@ private:
         std::lock_guard lock(m_mutex);
         if (const auto it = m_queue.find(key); it != m_queue.end()) ++it->second.stage;
     }
-    void Failed(uint64_t key, const Answer& a) {
+    void Failed(uint64_t key, const Answer& a, bool canRelax) {
         if (m_quit) return;
         if (a.status != 429) m_pauseUntil = Now() + Backoff(m_errors++, a);
         Problem(a.status == 429 ? "The trade site asks to wait" : "The trade site did not answer", a);
         std::lock_guard lock(m_mutex);
         const auto it = m_queue.find(key);
-        if (it != m_queue.end() && a.status != 429 && ++it->second.failures >= 5) m_queue.erase(it);
+        if (it == m_queue.end() || a.status == 429) return;
+        m_log.push_back(Label(*it->second.item) + ": " + (a.ok ? std::to_string(a.status) + " " + a.body.substr(0, 300) : "no answer"));
+        // A search the site can not do now, it may never: the next try asks for less.
+        if (++it->second.failures < 5) { if (canRelax && a.ok) ++it->second.stage; return; }
+        m_failures[key] = m_problem;
+        m_queue.erase(it);
+        ++m_revision;
     }
     static int64_t Backoff(int tries, const Answer& a) {
         const int64_t after = std::strtoll(a.Header("retry-after").c_str(), nullptr, 10);
@@ -741,6 +766,7 @@ private:
     struct Roll { float width = -1, value = 0; };   // -1: the same on every copy, `value` of the game's own
     std::unordered_map<std::string, Roll> m_rolls;
     LineTable m_lines;
+    DrawnTable m_drawn;
     HANDLE m_stop = CreateEventW(nullptr, TRUE, FALSE, nullptr);
     std::unique_ptr<Http> m_http;
     std::thread m_thread;
@@ -751,6 +777,8 @@ private:
     Settings m_settings;
     std::map<std::string, double> m_rates;
     std::unordered_map<uint64_t, Job> m_queue;
+    std::unordered_map<uint64_t, std::string> m_failures;   // given up: why
+    std::vector<std::string> m_log;
     std::unordered_map<uint64_t, bool> m_weak;   // true: even without the rules nothing to search for. Never saved: judged by the current rules only
     Cache m_cache;
     StatTable m_table;

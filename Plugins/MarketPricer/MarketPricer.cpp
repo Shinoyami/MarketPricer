@@ -512,16 +512,12 @@ public:
         if (inventoryId == kNpcShopInventoryId || inventoryId == kItemContainerInventoryId) return Market::Place::Shop;
         return inventoryId == 1 ? Market::Place::Inventory : Market::Place::Stash;
     }
-    bool MarketAt(Market::Place place) const {
-        return m_Market && m_MarketSettings.enabled && m_MarketPlaces[static_cast<size_t>(place)];
-    }
-
     // Every known price in the stash and the merchant tabs is shown, whatever the other options say.
     bool Everything(Market::Place place) const { return m_StashAll && place == Market::Place::Stash; }
 
     void DrawTabMarket() {
         ImGui::Spacing();
-        bool changed = ImGui::Checkbox(I18n::TrId("market_enabled"), &m_MarketSettings.enabled);
+        bool changed = false;
         ImGui::TextWrapped("%s", I18n::Tr("market_about"));
         ImGui::Spacing();
 
@@ -553,38 +549,6 @@ public:
         DrawCheckSettings();
         DrawFirstSettings();
         DrawScanSettings(changed);
-        ImGui::Spacing();
-        ImGui::TextUnformatted(I18n::Tr("market_where"));
-        static constexpr const char* places[] = { "market_ritual", "market_shop", "market_expedition", "market_inventory", "market_ground" };   // the stash only when asked: DrawScanSettings
-        for (size_t i = 0; i < std::size(places); ++i) {
-            if (i % 3) ImGui::SameLine(static_cast<float>(i % 3) * ImGui::GetFontSize() * 11.0f);
-            changed |= ImGui::Checkbox(I18n::TrId(places[i]), &m_MarketPlaces[i]);
-        }
-
-        ImGui::Spacing();
-        ImGui::TextUnformatted(I18n::Tr("market_what"));
-        changed |= ImGui::Checkbox(I18n::TrId("market_rares"), &m_MarketRares);
-        changed |= ImGui::Checkbox(I18n::TrId("market_skip_weak"), &m_MarketSettings.search.skipWeak);
-        NinjaPricerText::Tooltip(I18n::Tr("market_skip_weak_tip"));
-        if (m_MarketSettings.search.skipWeak) {
-            ImGui::Indent();
-            ImGui::SetNextItemWidth(ImGui::GetFontSize() * 8.0f);
-            ImGui::SliderInt(I18n::TrId("market_good_rare"), &m_MarketSettings.search.goodRare, 1, 6, "%d", ImGuiSliderFlags_AlwaysClamp);
-            changed |= ImGui::IsItemDeactivatedAfterEdit();
-            NinjaPricerText::Tooltip(I18n::Tr("market_good_rare_tip"));
-            ImGui::Unindent();
-        }
-        changed |= ImGui::Checkbox(I18n::TrId("market_jewels"), &m_MarketJewels);
-        changed |= ImGui::Checkbox(I18n::TrId("market_uniques"), &m_MarketUniques);
-        changed |= ImGui::Checkbox(I18n::TrId("market_other"), &m_MarketOther);
-        changed |= ImGui::Checkbox(I18n::TrId("market_good_magic"), &m_MarketGoodMagic);
-        changed |= ImGui::Checkbox(I18n::TrId("market_magic"), &m_MarketSettings.search.allMagic);
-        changed |= ImGui::Checkbox(I18n::TrId("market_bases"), &m_MarketBases);
-        changed |= ImGui::Checkbox(I18n::TrId("market_waystones"), &m_MarketWaystones);
-        changed |= ImGui::Checkbox(I18n::TrId("market_relics"), &m_MarketRelics);
-        changed |= ImGui::Checkbox(I18n::TrId("market_uncut"), &m_MarketUncut);
-        changed |= ImGui::Checkbox(I18n::TrId("market_runes"), &m_MarketRunes);
-
         changed |= ImGui::Checkbox(I18n::TrId("market_exact_base"), &m_MarketSettings.search.exactBase);
         NinjaPricerText::Tooltip(I18n::Tr("market_exact_base_tip"));
         changed |= ImGui::Checkbox(I18n::TrId("market_empty"), &m_MarketSettings.search.emptySlots);
@@ -607,10 +571,7 @@ public:
         if (ImGui::SliderInt(I18n::TrId("market_percent"), &percent, 0, 30, "%d%%", ImGuiSliderFlags_AlwaysClamp)) m_MarketSettings.search.percentBelow = percent;
         changed |= ImGui::IsItemDeactivatedAfterEdit();   // every price is searched again: not for each step on the way
         ImGui::SetNextItemWidth(width);
-        changed |= ImGui::SliderInt(I18n::TrId("market_hours"), &m_MarketSettings.hours, 0, 168, m_MarketSettings.hours > 0 ? "%d h" : I18n::Tr("market_never"), ImGuiSliderFlags_AlwaysClamp);
-        NinjaPricerText::Tooltip(I18n::Tr("market_hours_tip"));
-        ImGui::SetNextItemWidth(width);
-        changed |= ImGui::SliderInt(I18n::TrId("market_gap"), &m_MarketSettings.gap, 2, 30, "%d s", ImGuiSliderFlags_AlwaysClamp);
+        changed |= ImGui::SliderInt(I18n::TrId("market_gap"), &m_MarketSettings.gap, 3, 30, "%d s", ImGuiSliderFlags_AlwaysClamp);
         ImGui::SetNextItemWidth(width);
         changed |= ImGui::SliderInt(I18n::TrId("market_share"), &m_MarketSettings.share, 20, 90, "%d%%", ImGuiSliderFlags_AlwaysClamp);
         NinjaPricerText::Tooltip(I18n::Tr("market_share_tip"));
@@ -623,7 +584,7 @@ public:
         if (ImGui::Button(I18n::TrId("market_tabs_again"))) m_Tabs.Clear();
         NinjaPricerText::Tooltip(I18n::Tr("market_tabs_again_tip"));
         ImGui::Spacing();
-        if (ImGui::Button(I18n::TrId("market_stop")) && m_Market) { m_Scan.clear(); m_Market->ClearQueue(true); }
+        if (ImGui::Button(I18n::TrId("market_stop")) && m_Market) { m_Scan.clear(); m_ScanAll = m_ScanFollow = false; m_Market->ClearQueue(true); }
         ImGui::SameLine();
         if (ImGui::Button(I18n::TrId("market_forget")) && m_Market) m_Market->Forget();
         ImGui::Spacing();
@@ -660,19 +621,19 @@ public:
         uint64_t key = 0;
         uint64_t rolls = 0;                               // its modifiers, whether it is searched or not
         std::chrono::steady_clock::time_point readAt{};   // read (again) from here on
-        bool all = false;                                 // read without the rules that skip items
+        bool read = false;                                // looked at once
         bool alike = false;                               // a unique that is the same as every other of its name
         bool unidentified = false;                        // looked at often: searched as soon as it is identified
     };
 
     // `english`: the name the program knows the item by, "" when it has none. `full`: with every modifier, also of what is priced by its name.
-    void ReadMarketItem(MarketItem& m, uintptr_t address, const std::string& english, bool all, bool full = false, bool asked = true) {
+    void ReadMarketItem(MarketItem& m, uintptr_t address, const std::string& english, bool full = false) {
         ++m_Frame.marketReads;
         const MarketItem before = m;
         m.item.reset();
         m.key = 0;
         m.unidentified = m.alike = false;
-        m.all = all;
+        m.read = true;
         m.readAt = m_FrameNow + std::chrono::seconds(20);   // a crafted item gets another price
         const PluginSDK::ItemMods mods = ctx()->Inventory.ReadItemMods(address);
         auto item = std::make_shared<Market::Item>();
@@ -680,7 +641,7 @@ public:
         const bool gear = mods.Valid;   // currency carries no modifiers
         if (base.empty()) {   // not to be read right now: what is known of it stays
             m = before;
-            m.all = all;
+            m.read = true;
             m.readAt = m_FrameNow + std::chrono::seconds(2);
             return;
         }
@@ -690,19 +651,10 @@ public:
             for (const PluginSDK::Mod& mod : mods.ExplicitMods) text += mod.StatKey + '|' + std::to_string(mod.Value0) + '|' + std::to_string(mod.Value1) + '\n';
             if (!text.empty()) m.rolls = StableHash(text);
         }
-        item->all = all;
+        item->all = true;
         item->base = english.empty() || (gear && mods.Rarity == 3) ? base : english;
         const std::string category = m_Market->Category(item->base);
         const bool wearable = Market::IsGear(category), modItem = Market::IsModItem(category);
-        // Not for "everything in the stash" either, only when the player asks for this one.
-        if (!(all && asked)) {
-            if (category.starts_with("map.waystone") && !m_MarketWaystones) return;
-            if (category == "sanctum.relic" && !m_MarketRelics) return;
-            if (!wearable && !modItem && ((item->base.starts_with("Uncut ") && !m_MarketUncut) || (Market::IsRune(item->base) && !m_MarketRunes))) return;
-            if (wearable && (mods.Rarity == 2 || (mods.Rarity == 1 && !m_MarketSettings.search.allMagic))) item->all = false;   // the rule of good modifiers
-            const bool goodMagic = wearable && mods.Rarity == 1 && m_MarketGoodMagic;
-            if (gear && mods.Rarity < 2 && !goodMagic && (wearable || (modItem && category != "map.tablet")) && !(mods.Rarity == 1 ? m_MarketSettings.search.allMagic : m_MarketBases)) return;
-        }
         if (gear && mods.Rarity > 0 && !mods.IsIdentified) {   // nothing to search for yet
             m.unidentified = true;
             return;
@@ -718,27 +670,22 @@ public:
             item->sockets = count ? *count : before.item && before.item->base == item->base ? before.item->sockets : 0;
         }
         if (gear && mods.Rarity == 3) {
-            if (!m_MarketUniques && !all) return;
             item->rarity = Market::Rarity::Unique;
             item->name = english.empty() ? ctx()->Inventory.ReadItemUniqueName(address) : english;
             if (item->name.empty() || item->name == item->base) return;
         } else if (modItem || wearable) {
             if (mods.Rarity == 2) {
-                if (!all && (wearable ? !m_MarketRares : !m_MarketJewels)) return;
                 item->rarity = Market::Rarity::Rare;
-            } else if (mods.Rarity == 1 && (modItem || m_MarketGoodMagic || m_MarketSettings.search.allMagic || all)) {
-                if (modItem && !m_MarketJewels && !all) return;
+            } else if (mods.Rarity == 1) {
                 item->rarity = Market::Rarity::Magic;
                 item->byLevel = wearable || category == "jewel";
             } else {
                 // A base to craft on: worth something only with the best modifiers open to it.
-                if (!all && (!m_MarketBases || (!wearable && category != "jewel") || mods.Rarity != 0 || mods.ItemLevel < 80 || mods.IsCorrupted || mods.IsMirrored)) return;
                 item->rarity = Market::Rarity::Normal;
                 item->crafting = true;
                 item->byLevel = wearable || category == "jewel";
             }
         } else {
-            if (!all && (!m_MarketOther || category.starts_with("flask"))) return;
             item->rarity = Market::Rarity::Other;
         }
         const bool rolled = item->rarity == Market::Rarity::Rare || item->rarity == Market::Rarity::Magic || item->rarity == Market::Rarity::Unique;
@@ -757,7 +704,7 @@ public:
                 for (const PluginSDK::Mod& mod : list) {
                     if (mod.StatKey.empty()) continue;
                     if (const auto* lines = m_Market->Lines(mod.Id)) {   // several lines: every one of them
-                        for (Market::Stat& s : Market::LineTable::Expand(*lines, values(mod, static_cast<size_t>(Market::LineTable::Needs(*lines))), implicit, enchant)) item->stats.push_back(std::move(s));
+                        for (Market::Stat& s : Market::LineTable::Expand(*lines, values(mod, static_cast<size_t>(Market::LineTable::Needs(*lines))), implicit, enchant)) { if (Market::Service::Cultivated(mod.Id)) Market::Service::Cultivate(s); item->stats.push_back(std::move(s)); }
                         anyText = true;
                         continue;
                     }
@@ -793,6 +740,7 @@ public:
         }
         if (item->rarity == Market::Rarity::Unique) {
             const auto memo = m_ItemMemo.find(address);
+            m_Market->MarkDrawn(*item);
             item->listed = memo != m_ItemMemo.end() && memo->second.quote.price.found;
             m.alike = !Market::HasRolls(*item);
         }
@@ -828,7 +776,7 @@ public:
         if (m_FrameNow - m_TabsWorthAt > std::chrono::seconds(1)) {
             m_TabsWorthAt = m_FrameNow;
             m_TabsWorth = m_Tabs.Worth([this](uint64_t key) {
-                const Market::Price p = m_Market ? m_Market->Look(key, nullptr, Market::Place::Stash) : Market::Price{};
+                const Market::Price p = m_Market ? m_Market->Known(key) : Market::Price{};
                 return p.state == Market::State::Priced ? p.chaos : 0.0f;
             });
         }
@@ -837,14 +785,14 @@ public:
 
     // Whether the price list knows what the item is worth (it must be in the memo). It has one price for all copies of a
     // unique: the market tells what the rolls of an identified one are worth.
-    bool IsListed(uintptr_t address, Market::Place place) {
+    bool IsListed(uintptr_t address) {
         const auto it = m_ItemMemo.find(address);
         ItemMemo& memo = address && it != m_ItemMemo.end() ? it->second : m_NoAddressMemo;
         const PluginSDK::PriceResult& price = memo.quote.price;
         if (!price.found || (address && IsUniqueCategory(price.category) && memo.rarity != 3)) return false;
-        if (!address || memo.rarity != 3 || !m_Market || (place != Market::Place::Stash && (!MarketAt(place) || !m_MarketUniques))) return true;
+        if (!address || memo.rarity != 3 || !m_Market) return true;
         if (memo.market.unidentified && m_FrameNow >= memo.market.readAt && m_Frame.marketReads < 4) {
-            ReadMarketItem(memo.market, address, memo.quote.english, memo.market.all);
+            ReadMarketItem(memo.market, address, memo.quote.english);
             if (memo.market.unidentified) memo.market.readAt = m_FrameNow + std::chrono::seconds(1);
         }
         return memo.market.unidentified || memo.market.alike;
@@ -857,19 +805,6 @@ public:
         if (market.state == Market::State::Waiting) return;
         market.atLeast = market.state == Market::State::NoListings;
         market.state = Market::State::Priced;
-    }
-
-    // The market's price of a drawn item. At most a few items a frame are read from the game.
-    Market::Price MarketPrice(MarketItem& m, uintptr_t address, const std::string& english, Market::Place place) {
-        const bool first = m_Market && m_First.count(address) != 0;
-        if (address && m_Market && !first && place == Market::Place::Stash) return StashPrice(m, address, english);
-        if (!address || (!MarketAt(place) && !first)) return {};
-        const bool all = first;
-        if ((m_FrameNow >= m.readAt || m.all != all) && m_Frame.marketReads < 4) {
-            ReadMarketItem(m, address, english, all, false, first);
-            if (m.unidentified) m.readAt = m_FrameNow + std::chrono::milliseconds(500);
-        }
-        return m.item ? m_Market->Look(m.key, m.item, place) : Market::Price{};
     }
 
     struct PriceWrap { std::string before, after; };
@@ -1292,6 +1227,9 @@ public:
             m_PriceCache.clear();
             m_ItemMemo.clear();      // prices and rarities: the items of another area
             m_First.clear();
+            m_Scan.clear();          // what was queued goes on; what was not read yet is of the old area
+            m_TabPass.clear();
+            m_ScanAll = m_ScanFollow = false;
             m_GroundTags.clear();
             m_GroundResolveCache.clear();
             m_GroundScan.Reset();
@@ -2005,9 +1943,9 @@ private:
         r.priceable = price.found && (r.stackRead || r.stackMissing) && (!unique || r.rarity == 3);
         if (!r.priceable) {
             const bool never = memo.identityKnown && (!price.found || (unique && r.rarity >= 0 && r.rarity != 3));
-            if (never && MarketAt(Market::Place::Ground))
+            if (never && m_Market)
                 if (const auto inner = ctx()->Entities.GetWorldItemInner(address)) {
-                    ReadMarketItem(r.market, inner->Address, memo.quote.english, false);
+                    ReadMarketItem(r.market, inner->Address, memo.quote.english);
                     r.marketStack = r.market.item ? (std::max)(1, ctx()->Inventory.ReadItemStackCount(inner->Address)) : 1;
                     if (!r.market.item && r.market.readAt <= now + std::chrono::seconds(2) && r.readFailures++ < kGroundReadRetries)
                         r.readRetryAt = now + std::chrono::seconds(2);   // could not be read whole
@@ -2061,8 +1999,8 @@ private:
             const GroundResolve& gr = entry.second;
             if (gr.epoch != m_GroundScanEpoch) continue;
             if (!gr.priceable) {
-                if (!gr.market.item || !MarketAt(Market::Place::Ground)) continue;
-                const Market::Price p = m_Market->Look(gr.market.key, gr.market.item, Market::Place::Ground);
+                if (!gr.market.item || !m_Market) continue;
+                const Market::Price p = m_Market->Known(gr.market.key);
                 if (p.state != Market::State::Priced) continue;
                 const float chaos = p.chaos * gr.marketStack;
                 const float value = ChaosToDisplay(chaos, m_CachedDivineInChaos, m_CachedExaltedInChaos);
@@ -2152,19 +2090,21 @@ private:
 
             // Unique-category guard (see ResolveGroundItem): the rarity is read once, when the item is
             // priced.
-            const bool known = IsListed(item.Address, place);
+            const bool known = IsListed(item.Address);
             if (known && !m_Scan.empty()) m_Scan.erase(item.Address);
             const int multiplier = (item.StackCount > 1) ? item.StackCount : 1;
             const bool first = !m_First.empty() && m_First.count(item.Address) != 0;   // asked for by the player
             const bool shown = first || Everything(place) || (place != Market::Place::Inventory && place != Market::Place::Stash) || ShowsKind(KindOfItem(item.Path, price.category));
-            if (!shown && !known) { m_Scan.erase(item.Address); continue; }   // not searched either
+            if (!shown && !known && place == Market::Place::Stash) { m_Scan.erase(item.Address); continue; }   // not searched either
             Market::Price market;
+            bool searched = false;
             float chaos = price.chaos * multiplier;
             float displayValue = GetDisplayValue(price, m_DisplayCurrency) * multiplier;
             if (!known) {
                 const auto found = m_ItemMemo.find(item.Address);
                 if (found == m_ItemMemo.end()) continue;
-                market = MarketPrice(found->second.market, item.Address, quote.english, place);
+                market = StashPrice(found->second.market, item.Address, quote.english);
+                searched = market.state == Market::State::Priced;   // the player had it searched: shown whatever its kind
                 if (memo->rarity == 3) ByName(market, price);
                 if (market.state == Market::State::None || market.state == Market::State::Weak) continue;
                 chaos = market.chaos * multiplier;
@@ -2172,8 +2112,8 @@ private:
             }
             const bool priced = known || market.state == Market::State::Priced;
             if (priced || chaos > 0) { total += chaos; ++pricedItems; }
-            if (!shown) continue;   // its worth still counts in the total
-            if (priced ? !first && !Everything(place) && !ShouldShowPrice(quote.IdentityName(displayName), displayValue) : !m_MarketMarks && !first) continue;
+            if (!shown && !searched) continue;   // its worth still counts in the total
+            if (priced ? !first && !searched && !Everything(place) && !ShouldShowPrice(quote.IdentityName(displayName), displayValue) : !m_MarketMarks && !first) continue;
 
             if (item.ScreenValid && item.ScreenW <= 0.0f) continue;   // scrolled out of view
             // Special stash tabs (currency, fragments, expedition, ...) place their cells freely, not on a
@@ -2215,7 +2155,7 @@ private:
         const bool scanned = !backpack && place == Market::Place::Stash && IsScanned(inv);
         float x = inv.Grid.GridScreenX;
         if (m_ShowTotals && (backpack || scanned)) DrawTotals(inv, x, baseFontSize, total, pricedItems, backpack, own);
-        if (scanned) DrawScanButton(x, inv.Grid.GridScreenY - 4.0f, inv.InventoryId, own);
+        if (scanned || backpack) DrawScanButton(x, inv.Grid.GridScreenY - 4.0f, inv.InventoryId, own, backpack);
     }
 
     void DrawTotals(const PluginSDK::Inventory& inv, float& x, float baseFontSize, float total, int pricedItems, bool backpack, bool own) {
@@ -2228,7 +2168,7 @@ private:
             x += tag.totalW + baseFontSize;
         };
         if (!backpack || pricedItems > 1) draw(I18n::Tr(backpack ? "total" : "total_tab"), total);
-        if (backpack && m_Market && m_MarketSettings.enabled) DrawSlowed(dl, baseFontSize, x, inv.Grid.GridScreenY);
+        if (backpack && m_Market && !m_ScanButton) DrawSlowed(dl, baseFontSize, x, inv.Grid.GridScreenY);
         // And the whole stash next to it.
         if (own && m_Tabs.Count() > 0) draw(I18n::TrF("total_all", { { "count", std::to_string(m_Tabs.Count()) } }), WorthOfAllTabs());
     }
@@ -2801,6 +2741,7 @@ private:
     // everything must be priced again (the first read in an area, a price revision, a custom price saved)
     // over frames; the prices already known are drawn meanwhile, stale ones never.
     bool TakeResolveBudget() {
+        if (m_ScanNow) return true;   // the player asked for all of them, and may close the window next
         if (m_Frame.itemResolves >= kResolvesPerFrame) return false;
         if (m_Frame.itemResolves > 0 && m_Frame.resolveMs >= kResolveBudgetMs) return false;
         ++m_Frame.itemResolves;
@@ -3498,12 +3439,11 @@ private:
             }
 
             // A reward without a price of the program, unless it is only named by its kind ("Unique Belt").
-            if (m_ShowRuneshapePrices && !price.found && MarketAt(Market::Place::Expedition)) {
+            if (m_ShowRuneshapePrices && !price.found && m_Market) {
                 Market::Item reward;
                 reward.base = match.english.empty() ? name : match.english;
-                const bool off = (!m_MarketRunes && Market::IsRune(reward.base)) || (!m_MarketUncut && reward.base.starts_with("Uncut ")) || (!m_MarketWaystones && reward.base.starts_with("Waystone"));
-                if (!off && !reward.base.starts_with("Unique ") && !reward.base.starts_with("Rare ") && !reward.base.starts_with("Random ")) {
-                    const Market::Price p = m_Market->Look(Market::ItemKey(reward), std::make_shared<Market::Item>(reward), Market::Place::Expedition);
+                if (!reward.base.starts_with("Unique ") && !reward.base.starts_with("Rare ") && !reward.base.starts_with("Random ")) {
+                    const Market::Price p = m_Market->Known(Market::ItemKey(reward));
                     const float total = ChaosToDisplay(p.chaos * qty, m_CachedDivineInChaos, m_CachedExaltedInChaos);
                     if (p.state == Market::State::Priced && ShouldShowPrice(reward.base, total)) {
                         rr.total = total;
@@ -3686,15 +3626,13 @@ private:
         j["groundPricePosition"] = static_cast<int>(m_GroundPricePosition);
         j["priceDisplayStyle"] = static_cast<int>(m_PriceDisplayStyle);
         j["scanIntervalMs"] = m_PerfScanIntervalMs;
-        j["scan"] = { { "key", m_ScanKey }, { "allKey", m_ScanAllKey }, { "button", m_ScanButton } };
+        j["scan"] = { { "key", m_ScanKey }, { "allKey", m_ScanAllKey }, { "bagKey", m_BagKey }, { "button", m_ScanButton } };
         j["first"] = { { "key", m_FirstKey }, { "buttons", m_FirstPad } };
         j["check"] = { { "key", m_CheckKey }, { "mods", m_CheckMods }, { "atOnce", m_CheckAtOnce }, { "status", m_CheckStatus } };
-        j["market"] = { { "enabled", m_MarketSettings.enabled }, { "league", m_MarketSettings.league }, { "places", m_MarketPlaces },
-                        { "rares", m_MarketRares }, { "skipWeak", m_MarketSettings.search.skipWeak }, { "jewels", m_MarketJewels },
-                        { "uniques", m_MarketUniques }, { "other", m_MarketOther }, { "white", m_MarketBases }, { "blue", m_MarketSettings.search.allMagic }, { "goodBlue", m_MarketGoodMagic }, { "waystones", m_MarketWaystones }, { "relics", m_MarketRelics }, { "uncut", m_MarketUncut }, { "runes", m_MarketRunes }, { "goodYellow", m_MarketSettings.search.goodRare }, { "exactBase", m_MarketSettings.search.exactBase }, { "runeSockets", m_MarketSettings.search.runeSockets },
-                        { "rareLevel", m_MarketSettings.search.rareLevel }, { "requirement", m_MarketSettings.search.requirement }, { "emptySlots", m_MarketSettings.search.emptySlots },
-                        { "percentBelow", static_cast<int>(m_MarketSettings.search.percentBelow) }, { "renewHours", m_MarketSettings.hours },
-                        { "gap", m_MarketSettings.gap }, { "share", m_MarketSettings.share }, { "marks", m_MarketMarks }, { "totals", m_ShowTotals }, { "stashAll", m_StashAll } };
+        j["market"] = { { "league", m_MarketSettings.league }, { "exactBase", m_MarketSettings.search.exactBase },
+                        { "rareLevel", m_MarketSettings.search.rareLevel }, { "requirement", m_MarketSettings.search.requirement }, { "emptySlots", m_MarketSettings.search.emptySlots }, { "runeSockets", m_MarketSettings.search.runeSockets },
+                        { "percentBelow", static_cast<int>(m_MarketSettings.search.percentBelow) },
+                        { "pause", m_MarketSettings.gap }, { "share", m_MarketSettings.share }, { "marks", m_MarketMarks }, { "totals", m_ShowTotals }, { "stashAll", m_StashAll } };
         return j.dump(2);
     }
 
@@ -3806,6 +3744,7 @@ private:
         if (const auto c = j.find("scan"); c != j.end() && c->is_object()) {
             if (const auto v = c->find("key"); v != c->end() && v->is_number_integer()) m_ScanKey = SavedHotkey(*v);
             if (const auto v = c->find("allKey"); v != c->end() && v->is_number_integer()) m_ScanAllKey = SavedHotkey(*v);
+            if (const auto v = c->find("bagKey"); v != c->end() && v->is_number_integer()) m_BagKey = SavedHotkey(*v);
             if (const auto v = c->find("button"); v != c->end() && v->is_boolean()) m_ScanButton = v->get<bool>();
         }
         if (const auto c = j.find("first"); c != j.end() && c->is_object()) {
@@ -3825,19 +3764,15 @@ private:
             const auto number = [&](const char* key, int& value, int low, int high) {
                 if (const auto v = m->find(key); v != m->end() && v->is_number_integer()) value = std::clamp(v->get<int>(), low, high);
             };
-            flag("enabled", m_MarketSettings.enabled); flag("rares", m_MarketRares); flag("skipWeak", m_MarketSettings.search.skipWeak);
-            flag("jewels", m_MarketJewels); flag("uniques", m_MarketUniques); flag("other", m_MarketOther); flag("white", m_MarketBases);   // new names in 0.5.0: off for everybody
-            flag("blue", m_MarketSettings.search.allMagic); flag("goodBlue", m_MarketGoodMagic); flag("waystones", m_MarketWaystones); flag("relics", m_MarketRelics); flag("uncut", m_MarketUncut); flag("runes", m_MarketRunes); number("goodYellow", m_MarketSettings.search.goodRare, 1, 6); flag("exactBase", m_MarketSettings.search.exactBase); flag("runeSockets", m_MarketSettings.search.runeSockets);
+            flag("exactBase", m_MarketSettings.search.exactBase); flag("runeSockets", m_MarketSettings.search.runeSockets);
             flag("rareLevel", m_MarketSettings.search.rareLevel); flag("requirement", m_MarketSettings.search.requirement); flag("emptySlots", m_MarketSettings.search.emptySlots);
             flag("marks", m_MarketMarks); flag("totals", m_ShowTotals); flag("stashAll", m_StashAll);
-            number("renewHours", m_MarketSettings.hours, 0, 168);   // new names in 0.6.0: never, and two good modifiers, for everybody
-            number("gap", m_MarketSettings.gap, 2, 30); number("share", m_MarketSettings.share, 20, 90);
+            number("pause", m_MarketSettings.gap, 3, 30);   // a new name in 0.8.0: 3 seconds for everybody
+            number("share", m_MarketSettings.share, 20, 90);
             int percent = static_cast<int>(m_MarketSettings.search.percentBelow);
             number("percentBelow", percent, 0, 30);
             m_MarketSettings.search.percentBelow = percent;
             if (const auto v = m->find("league"); v != m->end() && v->is_string()) m_MarketSettings.league = v->get<std::string>();
-            if (const auto v = m->find("places"); v != m->end() && v->is_array() && v->size() == m_MarketPlaces.size())
-                for (size_t i = 0; i < m_MarketPlaces.size(); ++i) if ((*v)[i].is_boolean()) m_MarketPlaces[i] = (*v)[i].get<bool>();
         }
         return true;
     }
@@ -3859,14 +3794,12 @@ private:
 #include "FirstKey.inl"
 #include "ScanStash.inl"
 #include "StashTabs.inl"
-    Market::Settings m_MarketSettings;
+    Market::Settings m_MarketSettings = [] { Market::Settings s; s.enabled = false; return s; }();   // nothing is searched before the player asks
     bool m_StashAll = false;   // Everything
     Market::Tabs m_Tabs;       // what the stash tabs hold
     float m_TabsWorth = 0.0f;
     std::chrono::steady_clock::time_point m_TabsWorthAt{}, m_TabNotedAt{}, m_TabsSavedAt{}, m_StashSeenAt{}, m_StashAskedAt{};
     bool m_StashOpen = false;
-    std::array<bool, 6> m_MarketPlaces{ true, true, true, true, true, true };   // by Market::Place
-    bool m_MarketRares = true, m_MarketJewels = true, m_MarketUniques = true, m_MarketOther = true, m_MarketBases = false, m_MarketGoodMagic = true, m_MarketWaystones = false, m_MarketRelics = false, m_MarketUncut = false, m_MarketRunes = false;
     int  m_SocketsRead = 0, m_SocketsUnknown = 0;   // items whose rune sockets could and could not be read
     bool m_MarketMarks = true;                // "..." and "?" on items without a price
     bool m_ShowTotals = true;                 // the worth of the backpack and of the open tab
@@ -4142,6 +4075,6 @@ extern "C" PLUGIN_API void DestroyPlugin(PluginSDK::Plugin* plugin) {
 POEFIXER_PLUGIN_INFO(
     "MarketPricer",
     "Market Pricer",
-    "0.7.0",
+    "0.8.0",
     "Shinoyami",
     "Shows prices on dropped items, in the inventory, the stash, the Ritual window, shops and Expedition rewards, and looks up rares on the trade site by itself.")

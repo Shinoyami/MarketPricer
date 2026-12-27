@@ -1,6 +1,6 @@
 # Market Pricer
 
-A PoE Fixer plugin for Path of Exile 2. It shows prices on dropped items, in the inventory, the stash, your own merchant tabs, the Ritual window, shops, chests and on the Runeshape (Expedition) panel. Items PoE Fixer has no price for, rares above all, are searched on the trade site by themselves, one by one. It sends no input to the game and does not use the clipboard.
+A PoE Fixer plugin for Path of Exile 2. It shows prices on dropped items, in the inventory, the stash, your own merchant tabs, the Ritual window, shops, chests and on the Runeshape (Expedition) panel. Items PoE Fixer has no price for, rares above all, are searched on the trade site when you ask for it: one item, the whole backpack or the stash. It sends no input to the game and does not use the clipboard.
 
 ## Install
 
@@ -27,17 +27,21 @@ Hover an item, or select it with the controller, in an open inventory, stash, sh
 
 The shortcut is in the Market tab. Only one program can use a shortcut: if the PriceCheck plugin has the same one, change it in one of them. The game does not get the shortcut, nor the numbers typed into the window.
 
-## Search an item first
+## Instant price check
 
-Items wait in one queue and are searched one by one, at least 2 seconds apart. Hover an item and press **F5** (with a controller: select it and press the **left stick in**, L3) and it is searched before all the others, without the 2 seconds. That also works for items the options skip, for prices you want to renew, and with the automatic search off. The trade site's own limits still count: 30 searches in 5 minutes and 600 in 6 hours. When most of the 600 are used, the other items go on slowly, one every few minutes, and a note above the backpack says so.
+Hover an item and press **F5** (with a controller: select it and press the **left stick in**, L3), or press the **Instant price check** button above the backpack and rest the cursor on an item. It is searched with all its modifiers, before everything else that waits. An item that has a price already is searched again. Unique jewels that grant passives, such as Pale Sovereign's Demand, Flesh Crucible or From Nothing, are searched by those passives only, not by their numbers. If the trade site gives no price, a short message says why.
 
 The key and the controller buttons are in the Market tab. The game gets them too, so choose some it does not use. The controller needs to be one that Windows sees as an Xbox controller.
 
+## Price check inventory
+
+Press **Price check inventory** above the backpack, or **F9**: every item the price list does not know is searched, one after the other, but no waystones. You can close the inventory right after, the search goes on.
+
 ## Speed
 
-The trade site allows about 30 searches in 5 minutes per connection. The plugin uses 80% of that and pauses at least 2 seconds between two items: the first few are quick, a long list runs at about one item every 12 seconds. The Ritual window comes first, then shops, Expedition, inventory and ground, and a scan of the stash last.
+The trade site allows about 30 searches in 5 minutes per connection. The plugin uses 80% of that and waits 3 seconds after each item: the first few are quick, a long list runs at about one item every 12 seconds. When the site refuses a search, a wider one of the same item is tried.
 
-A price belongs to the item itself, so it stays when the item moves. Prices are saved in `config/market` and stay there, also after an update: a price is searched again only with F5 or L3, or with a scan of the stash. In the Market tab you can have prices outside the stash renewed after some hours. **Clear all saved prices** in the Market tab starts over.
+A price belongs to the item itself, so it stays when the item moves. Prices are saved in `config/market` and stay there, also after an update: a price is searched again only with F5 or L3, or with F9, F6 or F7 when it is older than 6 hours. **Clear all saved prices** in the Market tab starts over.
 
 ## The stash
 
@@ -49,7 +53,7 @@ Items in the stash are not searched by themselves. Press **Search this tab** abo
 
 ## What is searched
 
-What the price list (poe.ninja) knows is never searched: currency, runes, uncut gems, essences and more. Searched by itself, outside the stash, is the rest of: rare gear with good modifiers, blue gear with two of them, jewels, tablets, idols and identified uniques. White gear, blue gear without two good modifiers, white and blue jewels, waystones, relics, and runes and uncut gems without a listed price are off; each has its own option in the Market tab. The key to search an item first works on all of them.
+What the price list (poe.ninja) knows is never searched: currency, runes, uncut gems, essences and more. Uniques show the poe.ninja price of their name (`~`) until you search them. Nothing is searched on the trade site by itself.
 
 ## How rares are compared
 
@@ -60,8 +64,7 @@ What the price list (poe.ninja) knows is never searched: currency, runes, uncut 
 - Damage added to attacks on rings, gloves and quivers: any of physical, fire, cold and lightning counts.
 - Armour, evasion and energy shield by the item's totals.
 - The prices of waystones, tablets, jewels, uncut gems, fragments, trial keys, currency and socket items (runes, soul cores, idols) can each be hidden in the inventory and the stash.
-- Rare gear needs two good modifiers to be searched, such as life, a resistance or damage; movement speed, levels of skills, spirit and item rarity count as two, and low rolls of life, mana, resistances and attributes do not count. The number can be changed in the Market tab.
-- If you turn them on: magic gear and jewels among magic ones, and normal ones (item level 80 or more only) among normal ones of the same base, both with at least the same item level (82 and up count as 82).
+- Magic gear and jewels among magic ones, and normal ones among normal ones of the same base, both with at least the same item level (82 and up count as 82).
 - Optional: rare and magic gear only among the same base (a Spectral Kris among Spectral Krises).
 - Optional: rares only among items of at least the same item level; gear only among items with at least the same level requirement; gear only among items with at least as many rune sockets.
 - Other search options count for new searches; prices found before stay until you search the item again.

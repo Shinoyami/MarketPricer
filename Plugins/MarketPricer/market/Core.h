@@ -14,6 +14,7 @@
 #include <map>
 #include <numeric>
 #include <optional>
+#include <set>
 #include <sstream>
 #include <string>
 #include <string_view>
@@ -106,6 +107,7 @@ struct Stat {
     bool implicit = false, enchant = false;
     bool fixed = false;         // of a unique: the same on every copy
     float width = -1;           // of a unique: from its lowest to its highest roll, -1 = not known
+    bool drawn = false;         // of a unique: one of several it can have, so having it is what counts
 };
 
 struct Item {
@@ -126,6 +128,35 @@ struct Item {
     std::array<int, 3> defences{};   // the base's own armour, evasion and energy shield
 };
 
+// The lines a unique can have or not, by its name: "Name<tab>Line" of data/drawn.txt.
+class DrawnTable {
+public:
+    void Load(std::istream& in) {
+        for (std::string line; std::getline(in, line);) {
+            if (!line.empty() && line.back() == '\r') line.pop_back();
+            const size_t tab = line.find('\t');
+            if (line.empty() || line[0] == '#' || tab == std::string::npos) continue;
+            auto& of = m_lines[line.substr(0, tab)];
+            const std::string text = Replace(line.substr(tab + 1), "\\n", "\n");
+            of.insert(Shape(text));
+            std::stringstream each(text);   // the game may tell each line by itself
+            for (std::string one; std::getline(each, one);) of.insert(Shape(one));
+            for (const char* kind : { "Small", "Notable" })
+                if (const std::string start = std::string(kind) + " Passive Skills in Radius also grant "; text.starts_with(start)) of.insert(Shape(text.substr(start.size())));
+        }
+    }
+    void Mark(Item& item) const {
+        const auto of = item.rarity == Rarity::Unique ? m_lines.find(item.name) : m_lines.end();
+        if (of == m_lines.end()) return;
+        for (Stat& s : item.stats)
+            if (s.fixed && !s.enchant && !s.text.empty() && of->second.count(Shape(s.text))) { s.fixed = false; s.drawn = true; s.width = 0; }
+    }
+    size_t Size() const { return m_lines.size(); }
+private:
+    static std::string Shape(const std::string& text) { return Replace(Replace(Template(text), "+#", "#"), "-#", "#"); }
+    std::map<std::string, std::set<std::string>> m_lines;
+};
+
 // Two items with the same key are worth the same: the key holds what the item is, never where it lies. An item
 // keeps its price when it moves to the stash, and a changed item gets a new one.
 // A unique whose modifiers are drawn from a large pool: its name says little about its worth.
@@ -140,7 +171,8 @@ inline uint64_t ItemKey(const Item& item) {
     for (const Stat& s : item.stats) {
         if (item.rarity == Rarity::Unique && !IsRoll(s)) continue;
         char v[64];
-        std::snprintf(v, sizeof(v), "|%.4g|%.4g|%d", s.v0, s.v1, s.implicit ? 1 : 0);
+        // A passive's number has five digits: rounded, two different ones would be the same item.
+        std::snprintf(v, sizeof(v), std::fabs(s.v0) >= 10000 ? "|%.9g|%.4g|%d" : "|%.4g|%.4g|%d", s.v0, s.v1, s.implicit ? 1 : 0);
         parts.push_back(s.key + v);
     }
     std::sort(parts.begin(), parts.end());
@@ -334,6 +366,7 @@ private:
     std::optional<Entry> Choice(const Stat& s) const {
         std::string key = s.key;
         if (Has(key, "granted_passive_hash") || Has(key, "grants_notable_hash")) key = "mod_granted_passive_hash";   // the second and third have the first's name on the site
+        else if (key == "local_additional_vivisection_random_keystone_index") key = "local_vivisection_random_keystone_index";
         else if (key.starts_with("local_unique_mages_legacy_")) key = "local_unique_mages_legacy_1";
         const std::string hash = key == kTimeless ? "3418580811" : std::to_string(StatHash({ key }));
         for (const char* group : Groups(s)) {
@@ -681,6 +714,14 @@ inline std::optional<double> RollValue(const Stat& s, std::string_view site) {
     return v;
 }
 
+// A jewel that grants a passive, a keystone, an affinity: bought for which one it is, whatever its numbers.
+inline bool NamesOnly(const Item& item, const std::string& category, const StatTable& table) {
+    return item.rarity == Rarity::Unique && category == "jewel" && std::any_of(item.stats.begin(), item.stats.end(), [&](const Stat& s) {
+        const auto e = IsRoll(s) ? table.Find(s, item.base) : std::nullopt;
+        return e && e->choice;
+    });
+}
+
 inline Search BuildSearch(const Item& item, const std::string& category, const StatTable& table, const SearchOptions& o,
                           const Weapon* base = nullptr) {
     Search out;
@@ -702,6 +743,7 @@ inline Search BuildSearch(const Item& item, const std::string& category, const S
     std::vector<Line> lines;
     double elemental = 0, life = 0;
     int elementalLines = 0;
+    const bool named = drawn && NamesOnly(item, category, table);
     DamageLines extraDamage;   // of a jewel
     bool hasLife = false;
     int score = 0, good = 0, goodLines = 0;
@@ -735,7 +777,11 @@ inline Search BuildSearch(const Item& item, const std::string& category, const S
                 if (std::none_of(lines.begin(), lines.end(), [&](const Line& l) { return l.f.id == e->id; })) lines.push_back({ { e->id, 0, false, 3 } });
                 continue;
             }
-            if (!roll) continue;
+            if (named) continue;
+            if (!roll) {   // it has the line or not
+                if (s.drawn && std::none_of(lines.begin(), lines.end(), [&](const Line& l) { return l.f.id == e->id; })) lines.push_back({ { e->id, 0, false, 3 } });
+                continue;
+            }
             if (!RolledUnique(item.name)) w = (std::max)(w, 2);
             if (Has(e->text, "Charm Slot")) w = 4;   // never one with fewer
             if (w == 0) continue;

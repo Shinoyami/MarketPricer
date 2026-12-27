@@ -42,11 +42,11 @@
         const std::string name = GetItemLookupName(*item);
         const ItemMemo* memo = name.empty() ? nullptr : DrawnItemPrice(*item, name);
         if (!memo) return false;   // read on one of the next frames
-        const bool known = IsListed(item->Address, Market::Place::Stash);
+        const bool known = IsListed(item->Address);
         const float chaos = known || (memo->quote.price.found && memo->rarity == 3) ? memo->quote.price.chaos : 0.0f;
         const std::string english = memo->quote.english;
         MarketItem read;
-        ReadMarketItem(read, item->Address, english, true, true);
+        ReadMarketItem(read, item->Address, english, true);
         if (read.unidentified) { CloseCheck(); m_CheckOpen = true; m_CheckMissed = I18n::Tr("check_unidentified"); return true; }
         if (!read.item) return false;
         CloseCheck();

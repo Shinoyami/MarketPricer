@@ -1,0 +1,108 @@
+# Lines that not every copy of a unique has: one of several it is found with, or drawn from a list of its own. "Name<tab>Line", for all uniques of poe2db.tw. Lines with a range of values are in rolls.txt.
+Voices	Allocates 2 Sinister Jewel sockets
+Grand Spectrum	2% increased Maximum Life per socketed Grand Spectrum
+Grand Spectrum	2% increased Spirit per socketed Grand Spectrum
+Grand Spectrum	+6% to all Elemental Resistances per socketed Grand Spectrum
+Split Personality	Can Allocate Passive Skills from the Warrior's starting point
+Split Personality	Can Allocate Passive Skills from the Ranger's starting point
+Split Personality	Can Allocate Passive Skills from the Sorceress's starting point
+Split Personality	Can Allocate Passive Skills from the Mercenary's starting point
+Split Personality	Can Allocate Passive Skills from the Templar's starting point
+Split Personality	Can Allocate Passive Skills from the Shadow's starting point
+Against the Darkness	Allocated Small Passive Skills in Radius grant nothing
+Against the Darkness	Grants all bonuses of Unallocated Small Passive Skills in Radius
+Against the Darkness	Small Passive Skills in Radius also grant +8 to maximum Life
+Against the Darkness	Small Passive Skills in Radius also grant +8 to maximum Mana
+Against the Darkness	Small Passive Skills in Radius also grant 1% increased maximum Life
+Against the Darkness	Small Passive Skills in Radius also grant 1% increased maximum Mana
+Against the Darkness	Notable Passive Skills in Radius also grant +1% to Maximum Chaos Resistance
+Against the Darkness	Notable Passive Skills in Radius also grant +1% to Maximum Cold Resistance
+Against the Darkness	Notable Passive Skills in Radius also grant +1% to Maximum Fire Resistance
+Against the Darkness	Notable Passive Skills in Radius also grant +1% to Maximum Lightning Resistance
+Heart of the Well	+1% to all Maximum Elemental Resistances
+Heart of the Well	+1% to Maximum Cold Resistance
+Heart of the Well	+1% to Maximum Fire Resistance
+Heart of the Well	+1% to Maximum Lightning Resistance
+Heart of the Well	Gain 1 Rage on Melee Hit
+Cursecarver	+4 to Level of Elemental Weakness Skills
+Cursecarver	+4 to Level of Despair Skills
+Cursecarver	+4 to Level of Enfeeble Skills
+Cursecarver	+4 to Level of Temporal Chains Skills
+Cursecarver	+4 to Level of Vulnerability Skills
+The Unborn Lich	Grants Skill: His Foul Emergence
+The Unborn Lich	Grants Skill: His Grave Command
+The Unborn Lich	Grants Skill: His Scattering Calamity
+The Unborn Lich	Grants Skill: His Vile Intrusion
+The Unborn Lich	Grants Skill: His Winnowing Flame
+The Vertex	Skill Gems have no Attribute Requirements
+The Vertex	Equipment has no Attribute Requirements
+The Auspex	Raven-Touched
+Horror's Flight	Raven-Touched
+Byrnabas	Cannot be Shocked
+Byrnabas	Cannot be Chilled
+Sunsplinter	+1 to Level of all Fire Skills\n+1 to Level of all Cold Skills\n+2 to Level of all Lightning Skills
+Sunsplinter	+1% to Maximum Fire Resistance\n+2% to Maximum Cold Resistance\n+3% to Maximum Lightning Resistance
+Loreweave	Wind Skills which can be boosted by Elemental Ground Surfaces count\nas being boosted by Shocked Ground
+Loreweave	Wind Skills which can be boosted by Elemental Ground Surfaces count\nas being boosted by Chilled Ground
+Loreweave	Wind Skills which can be boosted by Elemental Ground Surfaces count\nas being boosted by Ignited Ground
+Loreweave	Wind Skills which can be boosted by Elemental Ground Surfaces have:\n33% chance to count as being boosted by Ignited Ground,\n33% chance to count as being boosted by Shocked Ground,\n33% chance to count as being boosted by Chilled Ground
+Loreweave	Ignite you inflict deals Chaos Damage instead of Fire Damage
+Loreweave	Withered you inflict also increases Fire Hit Damage Taken
+Loreweave	Withered does not expire on Enemies Ignited by you
+Loreweave	25% chance to Intimidate Enemies for 4 seconds on Hit
+Loreweave	Intimidate Enemies for 4 seconds on Hit
+Loreweave	You take Fire Damage instead of Physical Damage from Bleeding
+Loreweave	Bleeding you inflict deals Fire Damage instead of Physical Damage
+Loreweave	Fire Damage also Contributes to Bleeding Magnitude
+Loreweave	Attacks have added Physical damage equal to 3% of maximum Life
+Loreweave	100% of Lightning Damage Converted to Cold Damage
+Loreweave	100% of Cold Damage Converted to Lightning Damage
+Loreweave	100% of Elemental Damage Converted to Chaos Damage
+Loreweave	Chaos Resistance of Enemies in your Presence is 0
+Loreweave	Ignites you inflict spread to other Enemies that\nstay within 1.5 metres for 0.5 seconds
+Loreweave	You gain Onslaught for 4 seconds on Kill
+Loreweave	You can apply an additional Curse
+Loreweave	You cannot be Chilled or Frozen
+Loreweave	You can only Socket 1 Sapphire Jewel in this item
+Loreweave	You can only Socket 1 Ruby Jewel in this item
+Loreweave	You can only Socket 1 Emerald Jewel in this item
+Loreweave	You have Consecrated Ground around you while stationary
+Loreweave	Using a Mana Flask grants Guard equal to 100% of Flask's recovery amount for 4 seconds
+Loreweave	Inflict Abyssal Wasting on Hit
+Loreweave	Gain Arcane Surge when a Minion Dies
+Loreweave	Gain Onslaught for 4 seconds when a Minion Dies
+Loreweave	All Damage from Hits against Poisoned targets Contributes to Chill Magnitude
+Loreweave	All Damage taken from Hits while Poisoned Contributes to Magnitude of Chill on you
+Loreweave	All Damage from Hits against Bleeding targets Contributes to Chill Magnitude
+Loreweave	All Damage taken from Hits while Bleeding Contributes to Magnitude of Chill on you
+Loreweave	Bleeding Enemies you Kill with Hits Shatter
+Loreweave	Lightning Skills Chain +1 times
+Loreweave	Enemies Chilled by your Hits can be Shattered as though Frozen
+Loreweave	Projectiles from Spells Fork
+Loreweave	Projectiles from Spells Chain +1 times
+Loreweave	Projectiles from Spells cannot Pierce
+Loreweave	Lightning Damage of Enemies Hitting you is Unlucky
+Loreweave	50% reduced Duration of Curses on you
+Loreweave	Curses you inflict spread to enemies within 3 metres when Cursed enemy dies
+Loreweave	Gain 1 Dark Whisper every second there is a Cursed Enemy in your Presence
+Loreweave	Curses you inflict can affect Hexproof Enemies
+Loreweave	Enemies have an Accuracy Penalty against you based on Distance
+Grip of Kulemak	Targets affected by Abyssal Wasting in your Presence have double Power
+Grip of Kulemak	Targets affected by Abyssal Wasting you inflict are Hindered
+Grip of Kulemak	Targets affected by Abyssal Wasting you inflict are Debilitated
+Grip of Kulemak	Targets affected by Abyssal Wasting you inflict are Blinded
+Grip of Kulemak	Abyssal Wasting you inflict has Infinite Duration
+Grip of Kulemak	Abyssal Wasting you inflict also prevents targets from dealing Critical Hits
+Grip of Kulemak	Abyssal Wasting you inflict also prevents targets from inflicting Elemental Ailments
+Grip of Kulemak	Abyssal Wasting you inflict also gives targets 10% chance to explode on death, dealing a tenth of their life as Physical Damage
+Grip of Kulemak	Gain 1 Rage when you kill an enemy affected by Abyssal Wasting
+Grip of Kulemak	Gain 1 Volatility when you kill an enemy affected by Abyssal Wasting
+Grip of Kulemak	10% chance to revive one of your Persistent Minions when you kill an\nenemy affected by Abyssal Wasting
+Grip of Kulemak	Enemies you kill while they are affected by Abyssal Wasting\ngrant 100% increased Flask Charges
+Grip of Kulemak	Gain Arcane Surge when a Minion Dies
+Grip of Kulemak	Gain Onslaught for 4 seconds when a Minion Dies
+Grip of Kulemak	+1 to Maximum Endurance Charges
+Grip of Kulemak	+1 to Maximum Power Charges
+Grip of Kulemak	+1 to Maximum Frenzy Charges
+Grip of Kulemak	2% increased Cast Speed per 20 Spirit
+Grip of Kulemak	1% increased Attack Speed per 20 Spirit

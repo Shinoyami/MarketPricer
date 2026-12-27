@@ -48,7 +48,7 @@
         const ItemMemo* memo = DrawnItemPrice(item, name);
         if (!memo) return false;
         const PluginSDK::PriceResult& price = memo->quote.price;
-        const bool known = IsListed(item.Address, Market::Place::Stash);
+        const bool known = IsListed(item.Address);
         Market::Kept keep;
         keep.place = StableHash(std::to_string(item.SlotX) + ',' + std::to_string(item.SlotY) + '\n' + name);
         keep.rolls = memo->market.rolls;
@@ -59,7 +59,7 @@
         if (known || found == m_ItemMemo.end() || !(Everything(Market::Place::Stash) || ShowsKind(KindOfItem(item.Path, price.category)))) m_Scan.erase(item.Address);   // not searched
         else {
             MarketItem& read = found->second.market;
-            Market::Price market = MarketPrice(read, item.Address, memo->quote.english, Market::Place::Stash);
+            Market::Price market = StashPrice(read, item.Address, memo->quote.english);
             if (read.readAt == std::chrono::steady_clock::time_point{}) return false;
             keep.rolls = read.rolls;
             if (read.item) keep.key = read.key;
@@ -72,7 +72,8 @@
 
     void RunTabs() {
         if (m_FrameNow - m_StashSeenAt > std::chrono::seconds(3)) m_ScanFollow = false;
-        if (m_FrameNow - m_StashSeenAt > std::chrono::milliseconds(500) || (!m_ShowTotals && !m_ScanAll && !m_ScanFollow)) { m_TabPass.clear(); return; }
+        // A search of all tabs goes on with the stash closed: the game keeps the items of the tabs it has loaded.
+        if (!m_ScanAll && (m_FrameNow - m_StashSeenAt > std::chrono::milliseconds(500) || (!m_ShowTotals && !m_ScanFollow))) { m_TabPass.clear(); return; }
         if (m_TabPass.empty()) {
             if (!m_ScanAll && m_FrameNow - m_TabNotedAt < std::chrono::seconds(1)) return;
             m_TabNotedAt = m_FrameNow;

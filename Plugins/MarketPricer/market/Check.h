@@ -93,6 +93,7 @@ inline CheckForm MakeForm(const Item& item, const std::string& category, const S
     const bool weapon = category.starts_with("weapon") && base, body = category.starts_with("armour") && item.defences[0] + item.defences[1] + item.defences[2] > 0;
     static const std::map<std::string, int> resist = { { "#% to Fire Resistance", 1 }, { "#% to Cold Resistance", 1 }, { "#% to Lightning Resistance", 1 }, { "#% to all Elemental Resistances", 3 } };
     std::vector<CheckRow> mods;
+    const bool named = NamesOnly(item, category, table);
     const bool unique = item.rarity == Rarity::Unique;   // compared with the others of its name line by line
     for (const Stat& s : item.stats) {
         const auto e = table.Find(s, item.base);
@@ -108,7 +109,7 @@ inline CheckForm MakeForm(const Item& item, const std::string& category, const S
         CheckRow r{ e->id, shown, v.value_or(0), {}, {}, false, v.has_value(), StatWeight(e->text), kind };
         r.choice = e->choice;
         if (IsModItem(category) && !RolledUnique(item.name)) r.weight = (std::max)(r.weight, 2);
-        if (item.rarity == Rarity::Unique) r.weight = !IsRoll(s) ? 0 : e->choice ? 3 : !v ? 0 : Has(e->text, "Charm Slot") ? 4 : RolledUnique(item.name) ? r.weight : (std::max)(r.weight, 2);
+        if (item.rarity == Rarity::Unique) r.weight = !IsRoll(s) ? 0 : e->choice ? 3 : named ? 0 : !v ? (s.drawn ? 3 : 0) : Has(e->text, "Charm Slot") ? 4 : RolledUnique(item.name) ? r.weight : (std::max)(r.weight, 2);
         if (unique) { r.width = e->choice ? -1 : s.width; r.less = LessIsMore(e->text); }
         else if (v && *v < 0) r.weight = 0;
         bool counted = false;   // part of a sum buyers ask for

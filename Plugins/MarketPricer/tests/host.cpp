@@ -17,6 +17,8 @@ struct Thing { uintptr_t at; int inv, x, y, w, h, stack; const char* base; const
 static std::vector<Thing> g_items = {
     { 1020, 1, 0, 2, 1, 1, 1, "Diamond", "Heart of the Well", 3, 79, true, { { "non_skill_base_all_damage_%_to_gain_as_cold", "Gain 15% of Damage as Extra Cold Damage", 15, 0 }, { "non_skill_base_all_damage_%_to_gain_as_lightning", "Gain 14% of Damage as Extra Lightning Damage", 14, 0 } } },
     { 1023, 1, 3, 3, 2, 1, 1, "Mail Belt", "Coward's Legacy", 3, 79, true, { { "BeltImplicitCharmSlots2", "Has 2 Charm Slots", 2, 0, PSDK_MOD_KIND_IMPLICIT }, { "BeltImplicitCharmSlots1", "Has 1 Charm Slot", 1, 0, PSDK_MOD_KIND_IMPLICIT }, { "additional_dexterity", "+21 to Dexterity", 21, 0 } } },
+    { 1024, 1, 6, 3, 1, 1, 1, "Diamond", "Pale Sovereign's Demand", 3, 82, true, { { "unique_jewel_conquerors_demand_lesser_affinity_selection", "Grants Lesser Aegis Affinity", 11, 0 }, { "unique_jewel_conquerors_demand_medium_affinity_selection", "Grants Moderate Enhancement Affinity", 41, 0 }, { "unique_jewel_conquerors_demand_greater_affinity_selection", "Grants Greater Menace Affinity", 12, 0 } } },
+    { 1025, 1, 7, 3, 1, 1, 1, "Diamond", "Pale Sovereign's Demand", 3, 82, true, { { "unique_jewel_conquerors_demand_lesser_affinity_selection", "", 11, 0 }, { "unique_jewel_conquerors_demand_medium_affinity_selection", "", 41, 0 }, { "unique_jewel_conquerors_demand_greater_affinity_selection", "", 12, 0 } } },   // the program has no text for them
     { 1021, 1, 1, 2, 1, 1, 1, "Diamond", "Heart of the Well", 3, 79, false, {} },
     { 1022, 1, 2, 2, 1, 1, 1, "Diamond", "Alike Gem", 3, 79, true, { { "UniqueGlobalChaosSpellGemsLevel1", "+1 to Level of all Chaos Spell Skills", 1, 0 } } },   // no rolls
     { 1001, 1, 0, 0, 1, 1, 7, "Divine Orb", "", -1, 0, true, {} },
@@ -71,7 +73,8 @@ static int32_t PriceOf(const char* name, PriceResultAbi* out) {
 }
 static const bool g_tabs = std::getenv("HOST_TABS") != nullptr;   // the stash also has lists of its own: 174 is the open tab, 170 to 172 are closed, a negative one is for sale
 static struct { int id; float x, y; int w, h; const char* name; } g_grids[] = { { 1, 40, 60, 12, 5, "MainInventory1" }, { 40, 700, 60, 12, 12, "Stash" }, { PSDK_INVENTORY_ID_RITUAL_SHOP, 40, 380, 6, 2, "Ritual" }, { PSDK_INVENTORY_ID_MERCHANT_TAB_FIRST + 3, 40, 540, 6, 3, "MerchantTab" } };
-static InventoryAbi Grid(int id) { InventoryAbi a{}; for (const auto& g : g_grids) if (g.id == id) { a.inventory_id = id; a.total_boxes_x = g.w; a.total_boxes_y = g.h; a.address = 1; a.grid_screen_x = g.x; a.grid_screen_y = g.y; a.cell_size = 50; a.grid_valid = 1; a.server_request_counter = 1; } return a; }
+static bool g_closed = false;   // the windows, by the script
+static InventoryAbi Grid(int id) { InventoryAbi a{}; for (const auto& g : g_grids) if (g.id == id) { a.inventory_id = id; a.total_boxes_x = g.w; a.total_boxes_y = g.h; a.address = 1; a.grid_screen_x = g.x; a.grid_screen_y = g.y; a.cell_size = 50; a.grid_valid = !g_closed; a.server_request_counter = 1; } return a; }
 static void Items(int id, PsdkInventoryItemVisitorFn cb, void* ud) {
     static const ULONGLONG began = GetTickCount64(); if (id == 172 && GetTickCount64() - began < 8000) return;   // opened later
     for (const Thing& t : g_items) if (id && t.inv == (id == 174 ? 40 : id)) {
@@ -190,7 +193,7 @@ int main(int argc, char** argv) {
         const ULONGLONG t = GetTickCount64() - start; const bool last = t >= length, shot = last || (!early && t > 1500);
         if (argc < 5 && t > length / 2) { io.AddMousePosEvent(822, 167); io.AddMouseButtonEvent(0, frames % 40 < 5); }   // the Market tab
         if (t > 2500) for (Thing& i : g_items) if (i.at == 1009) i.identified = true;
-        if (argc > 4) {   // "<ms> k <key>", "<ms> m <x> <y>", "<ms> c <x> <y>", "<ms> r <x> <y>", "<ms> p <name>", and for "search this first" "<ms> w <key>", "<ms> g <controller buttons>", "<ms> s <item a controller selects>" lines: the script of a player
+        if (argc > 4) {   // "<ms> k <key>", "<ms> m <x> <y>", "<ms> c <x> <y>", "<ms> r <x> <y>", "<ms> p <name>", "<ms> i 0" (the windows close), and for "search this first" "<ms> w <key>", "<ms> g <controller buttons>", "<ms> s <item a controller selects>" lines: the script of a player
             static std::ifstream script(argv[4]); static ULONGLONG due = 0; static char what = 0; static std::string a1, a2; static bool up = false;
             static ULONGLONG held = 0; if (held && t > held + 150) { held = 0; SetEnvironmentVariableA("MARKET_TEST_KEY", nullptr); SetEnvironmentVariableA("MARKET_TEST_PAD", nullptr); }
             if (up) { io.AddMouseButtonEvent(0, false); io.AddMouseButtonEvent(1, false); up = false; }
@@ -201,6 +204,7 @@ int main(int argc, char** argv) {
                 if (what == 'c' || what == 'r') { io.AddMouseButtonEvent(what == 'r', true); up = true; }
                 if (what == 'p') name = a1;
                 if (what == 'w' || what == 'g') { SetEnvironmentVariableA(what == 'w' ? "MARKET_TEST_KEY" : "MARKET_TEST_PAD", a1.c_str()); held = t; }
+                if (what == 'i') g_closed = a1 == "0";
                 if (what == 's') g_selected = static_cast<uintptr_t>(std::atoi(a1.c_str()));
                 what = 0;
             }
