@@ -381,6 +381,21 @@ int main(int argc, char** argv) try {
         q = json::parse(ComposeCheck(f, "any"))["query"]; CHECK(q["filters"]["equipment_filters"]["filters"]["pdps"]["min"] == 36);
         Item b; b.base = "Iron Ring"; b.rarity = Rarity::Normal; b.crafting = b.byLevel = true; b.itemLevel = 80; f = MakeForm(b, "accessory.ring", t, nullptr, 10); q = json::parse(ComposeCheck(f, "any"))["query"];
         CHECK(q["type"] == "Iron Ring" && q["filters"]["type_filters"]["filters"]["ilvl"]["min"] == 80 && q["filters"]["type_filters"]["filters"]["rarity"]["option"] == "normal");
+        {   // unidentified ones: only among those, by the name when its picture tells it
+            const auto of = [](const std::string& body, const char* group, const char* id) { const json e = json::parse(body)["query"]["filters"]; return e.contains(group) && e[group]["filters"].contains(id) ? e[group]["filters"][id] : json(); };
+            const auto unid = [&](const std::string& body) { return of(body, "misc_filters", "identified") == json{ { "option", "false" } }; };
+            Item n; n.base = "Heavy Belt"; n.name = "Headhunter"; n.rarity = Rarity::Unique; n.itemLevel = 80; Item known = n; n.identified = false; CHECK(ItemKey(n) != ItemKey(known));
+            Search s = BuildSearch(n, "accessory.belt", t, {}); json x = json::parse(s.body)["query"]; CHECK(unid(s.body) && x["name"] == "Headhunter" && x["type"] == "Heavy Belt" && x["stats"][0]["filters"].empty() && s.wider.empty() && !s.weak && of(s.body, "type_filters", "ilvl").is_null());
+            CHECK(!unid(BuildSearch(known, "accessory.belt", t, {}).body));
+            CheckForm g = MakeForm(n, "accessory.belt", t, nullptr, 10); CHECK(g.unidentified && unid(ComposeCheck(g, "any")) && json::parse(ComposeCheck(g, "any"))["query"]["name"] == "Headhunter"); g.unidentified = false; CHECK(!unid(ComposeCheck(g, "any")));
+            CHECK(!MakeForm(known, "accessory.belt", t, nullptr, 10).unidentified);
+            n.name.clear(); s = BuildSearch(n, "accessory.belt", t, {}); x = json::parse(s.body)["query"]; CHECK(unid(s.body) && !x.contains("name") && x["type"] == "Heavy Belt" && of(s.body, "type_filters", "rarity")["option"] == "unique");
+            CHECK(!json::parse(ComposeCheck(MakeForm(n, "accessory.belt", t, nullptr, 10), "any"))["query"].contains("name"));
+            Item r = n; r.rarity = Rarity::Rare; r.byLevel = true; s = BuildSearch(r, "accessory.belt", t, {}); CHECK(unid(s.body) && of(s.body, "type_filters", "rarity")["option"] == "rare" && of(s.body, "type_filters", "ilvl")["min"] == 80 && json::parse(s.body)["query"]["type"] == "Heavy Belt");
+            CHECK(s.wider.size() == 1 && unid(s.wider[0]) && of(s.wider[0], "type_filters", "ilvl").is_null());
+            g = MakeForm(r, "accessory.belt", t, nullptr, 10); const std::string b = ComposeCheck(g, "any"); CHECK(!g.canWiden && unid(b) && of(b, "type_filters", "rarity")["option"] == "rare" && of(b, "type_filters", "ilvl")["min"] == 80 && json::parse(b)["query"]["stats"].size() == 1);
+            r.rarity = Rarity::Magic; CHECK(of(BuildSearch(r, "accessory.belt", t, {}).body, "type_filters", "rarity")["option"] == "magic");
+        }
         Item c; c.base = "Divine Orb"; c.rarity = Rarity::Other; f = MakeForm(c, "", t, nullptr, 10); q = json::parse(ComposeCheck(f, "any"))["query"]; CHECK(q["type"] == "Divine Orb" && !q["filters"].contains("misc_filters") && !q["filters"].contains("type_filters"));
         // Empty prefixes and suffixes, and rune sockets: rows like the others
         { const auto statsOf = [&](const char* type) { json out = json::array(); const json all = json::parse(ComposeCheck(f, "any")); for (const json& g : all["query"]["stats"]) if (g["type"] == type) for (const json& e : g["filters"]) if (Has(e["id"].get<std::string>(), "empty_")) out.push_back(e); return out; };

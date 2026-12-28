@@ -108,7 +108,6 @@
         if (IsListed(item->Address)) { Tell(I18n::Tr("first_listed"), corner); return true; }
         MarketItem& read = found->second.market;
         ReadMarketItem(read, item->Address, quote.english);
-        if (read.unidentified) { Tell(I18n::Tr("check_unidentified"), corner); return true; }
         if (!read.item) return false;
         m_First.insert(item->Address);
         const bool asked = m_Market->First(read.key, read.item);

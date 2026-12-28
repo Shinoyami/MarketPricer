@@ -623,7 +623,7 @@ public:
         std::chrono::steady_clock::time_point readAt{};   // read (again) from here on
         bool read = false;                                // looked at once
         bool alike = false;                               // a unique that is the same as every other of its name
-        bool unidentified = false;                        // looked at often: searched as soon as it is identified
+        bool unidentified = false;                        // looked at often: another item to the market once it is identified
     };
 
     // `english`: the name the program knows the item by, "" when it has none. `full`: with every modifier, also of what is priced by its name.
@@ -655,10 +655,8 @@ public:
         item->base = english.empty() || (gear && mods.Rarity == 3) ? base : english;
         const std::string category = m_Market->Category(item->base);
         const bool wearable = Market::IsGear(category), modItem = Market::IsModItem(category);
-        if (gear && mods.Rarity > 0 && !mods.IsIdentified) {   // nothing to search for yet
-            m.unidentified = true;
-            return;
-        }
+        m.unidentified = gear && mods.Rarity > 0 && !mods.IsIdentified;   // searched among the unidentified ones
+        item->identified = !m.unidentified;
         item->itemLevel = mods.ItemLevel;
         item->requiredLevel = mods.RequiredLevel;
         item->corrupted = mods.IsCorrupted;
@@ -672,10 +670,12 @@ public:
         if (gear && mods.Rarity == 3) {
             item->rarity = Market::Rarity::Unique;
             item->name = english.empty() ? ctx()->Inventory.ReadItemUniqueName(address) : english;
-            if (item->name.empty() || item->name == item->base) return;
+            if (item->name == item->base) item->name.clear();
+            if (item->name.empty() && (item->identified || category.empty())) return;   // unidentified, and its picture tells no name: any unique of that base
         } else if (modItem || wearable) {
             if (mods.Rarity == 2) {
                 item->rarity = Market::Rarity::Rare;
+                item->byLevel = m.unidentified && (wearable || category == "jewel");   // all there is to compare it by
             } else if (mods.Rarity == 1) {
                 item->rarity = Market::Rarity::Magic;
                 item->byLevel = wearable || category == "jewel";
@@ -688,8 +688,8 @@ public:
         } else {
             item->rarity = Market::Rarity::Other;
         }
-        const bool rolled = item->rarity == Market::Rarity::Rare || item->rarity == Market::Rarity::Magic || item->rarity == Market::Rarity::Unique;
-        if (rolled || (full && gear)) {
+        const bool rolled = !m.unidentified && (item->rarity == Market::Rarity::Rare || item->rarity == Market::Rarity::Magic || item->rarity == Market::Rarity::Unique);
+        if (rolled || (full && gear && !m.unidentified)) {
             bool anyText = false;
             // The SDK tells two values of a modifier. What shows more is read from the item, once and only when there is such a one.
             std::optional<std::vector<Market::ModValues>> raw;
@@ -742,7 +742,7 @@ public:
             const auto memo = m_ItemMemo.find(address);
             m_Market->MarkDrawn(*item);
             item->listed = memo != m_ItemMemo.end() && memo->second.quote.price.found;
-            m.alike = !Market::HasRolls(*item);
+            m.alike = item->identified && !Market::HasRolls(*item);
         }
         m.key = Market::ItemKey(*item);
         m.item = std::move(item);
@@ -784,18 +784,14 @@ public:
     }
 
     // Whether the price list knows what the item is worth (it must be in the memo). It has one price for all copies of a
-    // unique: the market tells what the rolls of an identified one are worth.
+    // unique: the market tells what the rolls of one, or an unidentified one, are worth.
     bool IsListed(uintptr_t address) {
         const auto it = m_ItemMemo.find(address);
         ItemMemo& memo = address && it != m_ItemMemo.end() ? it->second : m_NoAddressMemo;
         const PluginSDK::PriceResult& price = memo.quote.price;
         if (!price.found || (address && IsUniqueCategory(price.category) && memo.rarity != 3)) return false;
         if (!address || memo.rarity != 3 || !m_Market) return true;
-        if (memo.market.unidentified && m_FrameNow >= memo.market.readAt && m_Frame.marketReads < 4) {
-            ReadMarketItem(memo.market, address, memo.quote.english);
-            if (memo.market.unidentified) memo.market.readAt = m_FrameNow + std::chrono::seconds(1);
-        }
-        return memo.market.unidentified || memo.market.alike;
+        return memo.market.alike;
     }
 
     // A unique the market has no price for (yet) shows the one of its name; "+" when nobody sells one with such rolls.
@@ -2105,7 +2101,7 @@ private:
                 if (found == m_ItemMemo.end()) continue;
                 market = StashPrice(found->second.market, item.Address, quote.english);
                 searched = market.state == Market::State::Priced;   // the player had it searched: shown whatever its kind
-                if (memo->rarity == 3) ByName(market, price);
+                if (memo->rarity == 3) { ByName(market, price); if (found->second.market.unidentified) market.atLeast = false; }   // it has no rolls to be better by
                 if (market.state == Market::State::None || market.state == Market::State::Weak) continue;
                 chaos = market.chaos * multiplier;
                 displayValue = ChaosToDisplay(chaos, m_CachedDivineInChaos, m_CachedExaltedInChaos);
@@ -4075,6 +4071,6 @@ extern "C" PLUGIN_API void DestroyPlugin(PluginSDK::Plugin* plugin) {
 POEFIXER_PLUGIN_INFO(
     "MarketPricer",
     "Market Pricer",
-    "0.8.0",
+    "0.8.1",
     "Shinoyami",
     "Shows prices on dropped items, in the inventory, the stash, the Ritual window, shops and Expedition rewards, and looks up rares on the trade site by itself.")

@@ -28,6 +28,7 @@ struct CheckForm {
     std::vector<CheckRow> rows;
     bool sameBase = true, canWiden = false;   // widen: any base of the same kind
     bool noCorrupted = true;
+    bool unidentified = false;                // only among unidentified ones: offered for such an item
     bool free = true, sockets = false;        // suggested too: its empty prefixes and suffixes, its rune sockets
     int missing = 0;                          // how many of the ticked modifiers a listing may lack
     int Mods() const { return static_cast<int>(std::count_if(rows.begin(), rows.end(), [](const CheckRow& r) { return r.on && r.kind != CheckRow::Property && r.kind != CheckRow::Free; })); }
@@ -53,7 +54,7 @@ inline void Tick(CheckForm& f, Pick pick, double percentBelow) {
         if (!r.Searchable()) continue;
         if (r.choice && r.valued) { if (pick == Pick::Exact) r.min = r.max = r.value; }   // no seed is better than another
         else if (r.valued) (r.less ? r.max : r.min) = pick == Pick::Exact ? r.value : r.width >= 0 ? RollBound(r.value, r.width, percentBelow, r.less) : r.less ? r.value : Below(r.value, percentBelow);
-        if (r.id == "ilvl") { r.on = f.item.crafting || (pick == Pick::Base && f.item.byLevel); r.min = (std::min)(r.value, 82.0); }
+        if (r.id == "ilvl") { r.on = f.item.crafting || (!f.item.identified && f.item.byLevel) || (pick == Pick::Base && f.item.byLevel); r.min = (std::min)(r.value, 82.0); }
         else if (r.id == "rune_sockets") { r.min = (std::max)(1.0, r.value); r.on = f.sockets && pick != Pick::Base && r.value > 0; }
         else if (r.id == "lvl") r.min = r.value;
         else order.push_back(&r);
@@ -79,7 +80,8 @@ inline CheckForm MakeForm(const Item& item, const std::string& category, const S
     f.free = freeSlots; f.sockets = runeSockets;
     f.item = item; f.category = category;
     const bool gear = IsGear(category);
-    f.canWiden = gear && (item.rarity == Rarity::Rare || item.rarity == Rarity::Magic);
+    f.unidentified = !item.identified;
+    f.canWiden = gear && item.identified && (item.rarity == Rarity::Rare || item.rarity == Rarity::Magic);
     f.sameBase = !f.canWiden;
     f.noCorrupted = !item.corrupted && item.rarity != Rarity::Other;
     const auto property = [&](const char* id, const char* text, double value, int weight) {
@@ -90,7 +92,7 @@ inline CheckForm MakeForm(const Item& item, const std::string& category, const S
     DamageLines extraDamage;
     double damageSum = 0;
     int resistances = 0;
-    const bool weapon = category.starts_with("weapon") && base, body = category.starts_with("armour") && item.defences[0] + item.defences[1] + item.defences[2] > 0;
+    const bool weapon = category.starts_with("weapon") && base && item.identified, body = category.starts_with("armour") && item.defences[0] + item.defences[1] + item.defences[2] > 0;
     static const std::map<std::string, int> resist = { { "#% to Fire Resistance", 1 }, { "#% to Cold Resistance", 1 }, { "#% to Lightning Resistance", 1 }, { "#% to all Elemental Resistances", 3 } };
     std::vector<CheckRow> mods;
     const bool named = NamesOnly(item, category, table);
@@ -171,7 +173,7 @@ inline CheckForm MakeForm(const Item& item, const std::string& category, const S
     if (life > 0) f.rows.push_back({ "pseudo.pseudo_total_life", "Total maximum life", life, {}, {}, false, true, 2, CheckRow::Total });
     if (extraDamage.count > 0) f.rows.push_back({ "sum", "Total extra fire, cold, lightning and chaos damage", damageSum, {}, {}, false, true, 3, CheckRow::Total, ExtraDamageIds(table), extraDamage });
     f.rows.insert(f.rows.end(), mods.begin(), mods.end());
-    if ((gear || category == "jewel") && (item.rarity == Rarity::Rare || item.rarity == Rarity::Magic) && !item.crafting) {
+    if ((gear || category == "jewel") && (item.rarity == Rarity::Rare || item.rarity == Rarity::Magic) && !item.crafting && item.identified) {
         const auto open = OpenSlots(item, category);
         for (const bool prefix : { true, false }) {
             f.rows.push_back({ prefix ? kEmptyPrefixes : kEmptySuffixes, prefix ? "Empty prefixes" : "Empty suffixes", static_cast<double>(!open ? 0 : prefix ? open->prefixes : open->suffixes), {}, {}, false, true, 0, CheckRow::Free });
@@ -187,13 +189,14 @@ inline std::string ComposeCheck(const CheckForm& f, const std::string& status, b
     const Item& item = f.item;
     json q, filters = json::object();
     q["status"]["option"] = status;
-    if (item.rarity == Rarity::Unique) q["name"] = item.name;
+    if (item.rarity == Rarity::Unique && !item.name.empty()) q["name"] = item.name;
     if (f.sameBase || !f.canWiden) { if (item.rarity != Rarity::Unique || !f.category.empty()) q["type"] = item.base; }
     else filters["type_filters"]["filters"]["category"]["option"] = f.category;
     static constexpr const char* rarities[] = { "normal", "magic", "nonunique", "unique" };
-    if (item.rarity != Rarity::Other) filters["type_filters"]["filters"]["rarity"]["option"] = IsModItem(f.category) && item.rarity == Rarity::Rare ? "rare" : rarities[static_cast<size_t>(item.rarity)];
+    if (item.rarity != Rarity::Other) filters["type_filters"]["filters"]["rarity"]["option"] = item.rarity == Rarity::Rare && (IsModItem(f.category) || f.unidentified) ? "rare" : rarities[static_cast<size_t>(item.rarity)];
     if (f.noCorrupted) filters["misc_filters"]["filters"]["corrupted"]["option"] = "false";
     if (item.mirrored) filters["misc_filters"]["filters"]["mirrored"]["option"] = "true";
+    if (f.unidentified) filters["misc_filters"]["filters"]["identified"]["option"] = "false";
     filters["trade_filters"]["filters"]["collapse"]["option"] = "true";
     json list = json::array(), sums = json::array(), empty = json::array(), none = json::array();
     for (const CheckRow& r : f.rows) {

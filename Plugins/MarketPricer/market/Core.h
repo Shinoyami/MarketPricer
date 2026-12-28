@@ -117,6 +117,7 @@ struct Item {
     int  itemLevel = 0;
     int  requiredLevel = 0;     // to wear it, 0 when not known
     bool corrupted = false, mirrored = false;
+    bool identified = true;     // not: compared with others nobody has identified, `name` may be empty
     std::vector<Stat> stats;
     bool byLevel = false;       // the item level is part of its worth: normal and magic gear and jewels
     bool crafting = false;      // a normal or magic base, priced as something to craft on
@@ -177,7 +178,7 @@ inline uint64_t ItemKey(const Item& item) {
     }
     std::sort(parts.begin(), parts.end());
     std::string all = item.base + '\n' + item.name + '\n' + std::to_string(static_cast<int>(item.rarity)) +
-                      (item.corrupted ? "c" : "") + (item.mirrored ? "m" : "");
+                      (item.corrupted ? "c" : "") + (item.mirrored ? "m" : "") + (item.identified ? "" : "u");
     if (item.byLevel || item.rarity == Rarity::Rare) all += "\nilvl" + std::to_string((std::min)(item.itemLevel, 82));
     if (item.sockets > 0) all += "\nsockets" + std::to_string(item.sockets);
     for (const std::string& p : parts) all += '\n' + p;
@@ -421,7 +422,7 @@ public:
         return true;
     }
     bool Loaded() const { return !m_types.empty(); }
-    bool Knows(const Item& i) const { return i.rarity == Rarity::Unique ? m_names.contains(i.name) : i.rarity != Rarity::Other || m_types.contains(i.base); }
+    bool Knows(const Item& i) const { return i.rarity == Rarity::Unique && i.name.empty() ? !i.identified && m_types.contains(i.base) : i.rarity == Rarity::Unique ? m_names.contains(i.name) : i.rarity != Rarity::Other || m_types.contains(i.base); }
 private:
     std::unordered_set<std::string> m_types, m_names;
 };
@@ -616,12 +617,15 @@ inline std::string ComposeQuery(const Item& item, const std::string& category, c
     q["status"]["option"] = o.status;
     const bool gear = IsGear(category);
     if (item.rarity == Rarity::Unique) {
-        q["name"] = item.name;
+        if (!item.name.empty()) q["name"] = item.name;
         if (!category.empty()) q["type"] = item.base;   // else a name in the game's language
         f["type_filters"]["filters"]["rarity"]["option"] = "unique";
     } else if (item.crafting) {
         q["type"] = item.base;
         f["type_filters"]["filters"]["rarity"]["option"] = item.rarity == Rarity::Magic ? "magic" : "normal";
+    } else if (!item.identified) {
+        q["type"] = item.base;
+        f["type_filters"]["filters"]["rarity"]["option"] = item.rarity == Rarity::Magic ? "magic" : "rare";
     } else if (gear) {
         if (extra.sameBase || o.exactBase) q["type"] = item.base;
         f["type_filters"]["filters"]["category"]["option"] = category;
@@ -639,13 +643,14 @@ inline std::string ComposeQuery(const Item& item, const std::string& category, c
     }
     const bool worn = gear || category == "jewel";
     const bool byLevel = item.byLevel || (o.rareLevel && worn && item.rarity == Rarity::Rare);
-    if (o.requirement && worn && (item.rarity == Rarity::Rare || item.rarity == Rarity::Magic) && !item.crafting && !extra.anyLevel && item.requiredLevel > 0)
+    if (o.requirement && worn && item.identified && (item.rarity == Rarity::Rare || item.rarity == Rarity::Magic) && !item.crafting && !extra.anyLevel && item.requiredLevel > 0)
         f["req_filters"]["filters"]["lvl"]["min"] = item.requiredLevel;
     if (byLevel && !extra.anyLevel && item.itemLevel > 0) f["type_filters"]["filters"]["ilvl"]["min"] = (std::min)(item.itemLevel, 82);
     if (o.runeSockets && gear && !extra.anyLevel && item.sockets > 0) f["equipment_filters"]["filters"]["rune_sockets"]["min"] = item.sockets;
     if (item.rarity != Rarity::Other) {
         if (!item.corrupted) f["misc_filters"]["filters"]["corrupted"]["option"] = "false";
         if (item.mirrored) f["misc_filters"]["filters"]["mirrored"]["option"] = "true";
+        if (!item.identified) f["misc_filters"]["filters"]["identified"]["option"] = "false";
     }
     f["trade_filters"]["filters"]["collapse"]["option"] = "true";
     q["filters"] = f;
@@ -726,6 +731,13 @@ inline Search BuildSearch(const Item& item, const std::string& category, const S
                           const Weapon* base = nullptr) {
     Search out;
     const bool gear = IsGear(category), mods = IsModItem(category);
+    if (!item.identified) {   // nothing is known but what it is; when nobody sells one of this level: of any level
+        out.body = ComposeQuery(item, category, {}, 0, o);
+        Extra any;
+        any.anyLevel = true;
+        if (std::string wide = ComposeQuery(item, category, {}, 0, o, any); wide != out.body) out.wider.push_back(std::move(wide));
+        return out;
+    }
     const bool drawn = item.rarity == Rarity::Unique && HasRolls(item);
     if ((item.rarity == Rarity::Unique && !drawn) || item.crafting || (!gear && !mods && !drawn)) {
         out.body = ComposeQuery(item, category, {}, 0, o);

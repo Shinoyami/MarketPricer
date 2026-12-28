@@ -20,6 +20,7 @@ static std::vector<Thing> g_items = {
     { 1024, 1, 6, 3, 1, 1, 1, "Diamond", "Pale Sovereign's Demand", 3, 82, true, { { "unique_jewel_conquerors_demand_lesser_affinity_selection", "Grants Lesser Aegis Affinity", 11, 0 }, { "unique_jewel_conquerors_demand_medium_affinity_selection", "Grants Moderate Enhancement Affinity", 41, 0 }, { "unique_jewel_conquerors_demand_greater_affinity_selection", "Grants Greater Menace Affinity", 12, 0 } } },
     { 1025, 1, 7, 3, 1, 1, 1, "Diamond", "Pale Sovereign's Demand", 3, 82, true, { { "unique_jewel_conquerors_demand_lesser_affinity_selection", "", 11, 0 }, { "unique_jewel_conquerors_demand_medium_affinity_selection", "", 41, 0 }, { "unique_jewel_conquerors_demand_greater_affinity_selection", "", 12, 0 } } },   // the program has no text for them
     { 1021, 1, 1, 2, 1, 1, 1, "Diamond", "Heart of the Well", 3, 79, false, {} },
+    { 1026, 1, 8, 3, 2, 1, 1, "Heavy Belt", "", 3, 80, false, {} },   // its picture tells no name
     { 1022, 1, 2, 2, 1, 1, 1, "Diamond", "Alike Gem", 3, 79, true, { { "UniqueGlobalChaosSpellGemsLevel1", "+1 to Level of all Chaos Spell Skills", 1, 0 } } },   // no rolls
     { 1001, 1, 0, 0, 1, 1, 7, "Divine Orb", "", -1, 0, true, {} },
     { 1002, 1, 1, 0, 1, 1, 20, "Exalted Orb", "", -1, 0, true, {} },

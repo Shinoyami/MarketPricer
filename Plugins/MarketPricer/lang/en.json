@@ -187,7 +187,7 @@
   "check_at_once": "Search as soon as the window opens",
   "check_at_once_tip": "Off: only the Search button searches, which saves the trade site's limited searches.",
   "check_no_item": "No item found. Hover one, or select it with the controller, in an open inventory, stash or shop and press the shortcut again.",
-  "check_unidentified": "This item is not identified yet.",
+  "check_unidentified": "Unidentified",
   "check_loading": "Loading the trade site's modifier list...",
   "check_list_price": "price list: {price}",
   "check_suggested": "Suggested",

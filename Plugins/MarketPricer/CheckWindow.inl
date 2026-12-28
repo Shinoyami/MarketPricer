@@ -47,7 +47,6 @@
         const std::string english = memo->quote.english;
         MarketItem read;
         ReadMarketItem(read, item->Address, english, true);
-        if (read.unidentified) { CloseCheck(); m_CheckOpen = true; m_CheckMissed = I18n::Tr("check_unidentified"); return true; }
         if (!read.item) return false;
         CloseCheck();
         m_CheckOpen = true;
@@ -203,6 +202,7 @@
             ImGui::Checkbox((I18n::TrF("check_same_base", { { "base", item.base } }) + "###check_base").c_str(), &f.sameBase);
         }
         if (item.rarity != Market::Rarity::Other && !item.corrupted) { if (f.canWiden) ImGui::SameLine(); ImGui::Checkbox(I18n::TrId("check_no_corrupted"), &f.noCorrupted); }
+        if (!item.identified) { if (!item.corrupted) ImGui::SameLine(); ImGui::Checkbox(I18n::TrId("check_unidentified"), &f.unidentified); }
 
         const float full = ImGui::GetContentRegionAvail().x, box = em * 4.2f;
         if (!f.rows.empty() && ImGui::BeginTable("rows", 3, ImGuiTableFlags_SizingFixedFit | ImGuiTableFlags_RowBg, { full, 0.0f })) {

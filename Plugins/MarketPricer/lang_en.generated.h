@@ -56,7 +56,7 @@ inline constexpr PluginSDK::I18n::Entry kPluginLangEn[] = {
     { "check_suggested", "Suggested" },
     { "check_suggested_tip", "The modifiers that set the price, a little below the item's values." },
     { "check_title", "Price check" },
-    { "check_unidentified", "This item is not identified yet." },
+    { "check_unidentified", "Unidentified" },
     { "check_wait", "The trade site's limit is reached. The search starts in {seconds} s." },
     { "common_no", "No" },
     { "common_yes", "Yes" },
