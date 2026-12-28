@@ -57,6 +57,7 @@ inline void Tick(CheckForm& f, Pick pick, double percentBelow) {
         if (r.id == "ilvl") { r.on = f.item.crafting || (!f.item.identified && f.item.byLevel) || (pick == Pick::Base && f.item.byLevel); r.min = (std::min)(r.value, 82.0); }
         else if (r.id == "rune_sockets") { r.min = (std::max)(1.0, r.value); r.on = f.sockets && pick != Pick::Base && r.value > 0; }
         else if (r.id == "lvl") r.min = r.value;
+        else if (r.id == kUnrevealed) { r.min = r.value; r.on = pick == Pick::Exact || (pick == Pick::Suggested && f.item.rarity == Rarity::Unique); }
         else order.push_back(&r);
     }
     f.missing = 0;
@@ -172,6 +173,7 @@ inline CheckForm MakeForm(const Item& item, const std::string& category, const S
     if (resistances) f.rows.push_back({ "pseudo.pseudo_total_elemental_resistance", "Total elemental resistance", elemental, {}, {}, false, true, 2, CheckRow::Total });
     if (life > 0) f.rows.push_back({ "pseudo.pseudo_total_life", "Total maximum life", life, {}, {}, false, true, 2, CheckRow::Total });
     if (extraDamage.count > 0) f.rows.push_back({ "sum", "Total extra fire, cold, lightning and chaos damage", damageSum, {}, {}, false, true, 3, CheckRow::Total, ExtraDamageIds(table), extraDamage });
+    if (item.unrevealed > 0) f.rows.push_back({ kUnrevealed, "Unrevealed modifiers", static_cast<double>(item.unrevealed), {}, {}, false, true, 0, CheckRow::Total });
     f.rows.insert(f.rows.end(), mods.begin(), mods.end());
     if ((gear || category == "jewel") && (item.rarity == Rarity::Rare || item.rarity == Rarity::Magic) && !item.crafting && item.identified) {
         const auto open = OpenSlots(item, category);

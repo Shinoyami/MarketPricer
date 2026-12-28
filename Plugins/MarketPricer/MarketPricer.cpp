@@ -702,6 +702,7 @@ public:
             };
             const auto add = [&](const std::vector<PluginSDK::Mod>& list, bool implicit, bool enchant = false) {
                 for (const PluginSDK::Mod& mod : list) {
+                    if (Market::IsUnrevealed(mod.Id, mod.StatKey)) { ++item->unrevealed; anyText = true; continue; }   // it never has a text
                     if (mod.StatKey.empty()) continue;
                     if (const auto* lines = m_Market->Lines(mod.Id)) {   // several lines: every one of them
                         for (Market::Stat& s : Market::LineTable::Expand(*lines, values(mod, static_cast<size_t>(Market::LineTable::Needs(*lines))), implicit, enchant)) { if (Market::Service::Cultivated(mod.Id)) Market::Service::Cultivate(s); item->stats.push_back(std::move(s)); }
@@ -727,8 +728,8 @@ public:
             if (full) add(mods.EnchantMods, false, true);
             item->prefixes = item->suffixes = 0;
             for (const PluginSDK::Mod& mod : mods.ExplicitMods) {
-                if (mod.GenerationType == 1) ++item->prefixes;
-                else if (mod.GenerationType == 2) ++item->suffixes;
+                if (mod.GenerationType == 1 || Market::Has(mod.Id, "VeiledPrefix")) ++item->prefixes;
+                else if (mod.GenerationType == 2 || Market::Has(mod.Id, "VeiledSuffix")) ++item->suffixes;
                 else { item->prefixes = item->suffixes = -1; break; }   // of an unknown kind: the free ones can not be told
             }
             if (category.starts_with("armour"))
@@ -742,7 +743,7 @@ public:
             const auto memo = m_ItemMemo.find(address);
             m_Market->MarkDrawn(*item);
             item->listed = memo != m_ItemMemo.end() && memo->second.quote.price.found;
-            m.alike = item->identified && !Market::HasRolls(*item);
+            m.alike = item->identified && !item->unrevealed && !Market::HasRolls(*item);
         }
         m.key = Market::ItemKey(*item);
         m.item = std::move(item);
@@ -4071,6 +4072,6 @@ extern "C" PLUGIN_API void DestroyPlugin(PluginSDK::Plugin* plugin) {
 POEFIXER_PLUGIN_INFO(
     "MarketPricer",
     "Market Pricer",
-    "0.8.1",
+    "0.8.2",
     "Shinoyami",
     "Shows prices on dropped items, in the inventory, the stash, the Ritual window, shops and Expedition rewards, and looks up rares on the trade site by itself.")

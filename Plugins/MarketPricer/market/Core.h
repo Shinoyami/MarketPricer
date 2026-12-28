@@ -124,6 +124,7 @@ struct Item {
     bool all = false;           // searched whatever it is: no rule skips it
     bool listed = false;        // the price list has a price for its name
     int  prefixes = -1, suffixes = -1;   // how many it has; -1 = not known
+    int  unrevealed = 0;        // desecrated modifiers the Well of Souls has yet to reveal
     int  sockets = 0;           // rune sockets, 0 also when not known
     bool socketsKnown = true;
     std::array<int, 3> defences{};   // the base's own armour, evasion and energy shield
@@ -180,6 +181,7 @@ inline uint64_t ItemKey(const Item& item) {
     std::string all = item.base + '\n' + item.name + '\n' + std::to_string(static_cast<int>(item.rarity)) +
                       (item.corrupted ? "c" : "") + (item.mirrored ? "m" : "") + (item.identified ? "" : "u");
     if (item.byLevel || item.rarity == Rarity::Rare) all += "\nilvl" + std::to_string((std::min)(item.itemLevel, 82));
+    if (item.unrevealed > 0) all += "\nunrevealed" + std::to_string(item.unrevealed);
     if (item.sockets > 0) all += "\nsockets" + std::to_string(item.sockets);
     for (const std::string& p : parts) all += '\n' + p;
     if (item.rarity == Rarity::Unique && !parts.empty()) all += "\n3";   // 0.6.4 looked less closely
@@ -188,6 +190,11 @@ inline uint64_t ItemKey(const Item& item) {
     return h ? h : 1;
 }
 
+inline constexpr const char* kUnrevealed = "pseudo.pseudo_number_of_unrevealed_mods";
+// By the modifier's id or first stat: such a one has no text. Not "UniqueWatcherVeiled...", which are ordinary modifiers.
+inline bool IsUnrevealed(std::string_view id, std::string_view key) {
+    return Has(id, "VeiledPrefix") || Has(id, "VeiledSuffix") || Has(id, "VeiledGrantedSkill") || key == "veiled_mod_type" || key == "veiled_mod_seed" || key == "unveiled_mod_level_range_percent_override_from_essence";
+}
 inline constexpr const char* kEmptyPrefixes = "pseudo.pseudo_number_of_empty_prefix_mods";
 inline constexpr const char* kEmptySuffixes = "pseudo.pseudo_number_of_empty_suffix_mods";
 
@@ -580,6 +587,7 @@ struct SearchOptions {
 struct Extra {
     std::array<int, 3> defences{};   // at least this much armour, evasion, energy shield; 0 = any
     bool sameBase = false, anyLevel = false;   // anyLevel: of any item level, requirement and number of rune sockets
+    bool fewerUnrevealed = false;   // one unrevealed modifier is enough
     int emptyPrefixes = 0, emptySuffixes = 0;   // free to craft on, at least
     int dps = 0, physical = 0, elemental = 0;   // a weapon's damage per second at least; 0 = any
     // Damage added to attacks: `lines` of these four stats, each at least `least`, one of them at least `most`.
@@ -666,6 +674,7 @@ inline std::string ComposeQuery(const Item& item, const std::string& category, c
     const auto open = [&](const char* id, int count) {
         if (count > 0) all.push_back({ { "id", id }, { "value", { { "min", count } } } });
     };
+    if (item.rarity == Rarity::Unique) open(kUnrevealed, extra.fewerUnrevealed ? (std::min)(1, item.unrevealed) : item.unrevealed);
     open(kEmptyPrefixes, extra.emptyPrefixes);
     open(kEmptySuffixes, extra.emptySuffixes);
     q["stats"] = json::array({ json{ { "type", "and" }, { "filters", all } } });
@@ -739,6 +748,13 @@ inline Search BuildSearch(const Item& item, const std::string& category, const S
         return out;
     }
     const bool drawn = item.rarity == Rarity::Unique && HasRolls(item);
+    if (item.rarity == Rarity::Unique && !drawn && item.unrevealed > 0) {
+        out.body = ComposeQuery(item, category, {}, 0, o);
+        Extra any;
+        any.anyLevel = any.fewerUnrevealed = true;
+        if (std::string wide = ComposeQuery(item, category, {}, 0, o, any); wide != out.body) out.wider.push_back(std::move(wide));
+        return out;
+    }
     if ((item.rarity == Rarity::Unique && !drawn) || item.crafting || (!gear && !mods && !drawn)) {
         out.body = ComposeQuery(item, category, {}, 0, o);
         if (o.runeSockets && gear && item.sockets > 0) {   // when nobody sells one with as many: any number, the rest as asked
@@ -839,7 +855,7 @@ inline Search BuildSearch(const Item& item, const std::string& category, const S
     if (hasLife) lines.push_back({ { "pseudo.pseudo_total_life", 0, true, 2 }, life });
 
     if (drawn && lines.empty() && !extraDamage.count) {   // nothing the site can be asked for: its name
-        if (item.listed) out.weak = true;
+        if (item.listed && !item.unrevealed) out.weak = true;
         else out.body = ComposeQuery(item, category, {}, 0, o);
         return out;
     }

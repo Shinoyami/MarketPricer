@@ -381,6 +381,15 @@ int main(int argc, char** argv) try {
         q = json::parse(ComposeCheck(f, "any"))["query"]; CHECK(q["filters"]["equipment_filters"]["filters"]["pdps"]["min"] == 36);
         Item b; b.base = "Iron Ring"; b.rarity = Rarity::Normal; b.crafting = b.byLevel = true; b.itemLevel = 80; f = MakeForm(b, "accessory.ring", t, nullptr, 10); q = json::parse(ComposeCheck(f, "any"))["query"];
         CHECK(q["type"] == "Iron Ring" && q["filters"]["type_filters"]["filters"]["ilvl"]["min"] == 80 && q["filters"]["type_filters"]["filters"]["rarity"]["option"] == "normal");
+        {   // modifiers still to be revealed: asked for by how many there are
+            CHECK(IsUnrevealed("UniqueHeartJewelVeiledPrefix1", "") && IsUnrevealed("VeiledSuffix", "") && IsUnrevealed("", "veiled_mod_type") && !IsUnrevealed("UniqueWatcherVeiledMinionLife", "minion_maximum_life_+%") && !IsUnrevealed("", ""));
+            const auto count = [](const std::string& body) { const json all = json::parse(body)["query"]["stats"]; for (const json& g : all) for (const json& s : g["filters"]) if (s["id"] == kUnrevealed) return s["value"]["min"].get<double>(); return 0.0; };
+            Item n; n.base = "Diamond"; n.name = "Heart of the Well"; n.rarity = Rarity::Unique; n.listed = true; Item none = n; n.unrevealed = 4; CHECK(ItemKey(n) != ItemKey(none));
+            Search s = BuildSearch(n, "jewel", t, {}); CHECK(!s.weak && count(s.body) == 4 && json::parse(s.body)["query"]["name"] == "Heart of the Well" && s.wider.size() == 1 && count(s.wider[0]) == 1); CHECK(count(BuildSearch(none, "jewel", t, {}).body) == 0);
+            CheckForm g = MakeForm(n, "jewel", t, nullptr, 10); CHECK(g.Mods() == 1 && count(ComposeCheck(g, "any")) == 4); Tick(g, Pick::Base, 10); CHECK(count(ComposeCheck(g, "any")) == 0); Tick(g, Pick::Exact, 10); CHECK(count(ComposeCheck(g, "any")) == 4);
+            n.stats = { { "base_maximum_life", "+60 to maximum Life", 60, 0 } }; s = BuildSearch(n, "jewel", t, {}); CHECK(!s.weak && count(s.body) == 4);
+            Item r; r.base = "Sapphire Ring"; r.rarity = Rarity::Rare; r.all = true; r.unrevealed = 1; r.stats = n.stats; CHECK(count(BuildSearch(r, "accessory.ring", t, {}).body) == 0); g = MakeForm(r, "accessory.ring", t, nullptr, 10); CHECK(count(ComposeCheck(g, "any")) == 0); Tick(g, Pick::Exact, 10); CHECK(count(ComposeCheck(g, "any")) == 1);
+        }
         {   // unidentified ones: only among those, by the name when its picture tells it
             const auto of = [](const std::string& body, const char* group, const char* id) { const json e = json::parse(body)["query"]["filters"]; return e.contains(group) && e[group]["filters"].contains(id) ? e[group]["filters"][id] : json(); };
             const auto unid = [&](const std::string& body) { return of(body, "misc_filters", "identified") == json{ { "option", "false" } }; };
