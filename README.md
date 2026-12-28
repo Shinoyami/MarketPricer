@@ -76,4 +76,4 @@ What the price list (poe.ninja) knows is never searched: currency, runes, uncut 
 
 ## Credits
 
-Built on [NinjaPricer](https://github.com/POEFixer/NinjaPricer) 1.1.2 by POEFixer. Other parts: see `THIRD_PARTY.txt`.
+The parts made by others are listed in `THIRD_PARTY.txt`.
